@@ -106,8 +106,8 @@ export default function OccupancyCalendar({
   }, [])
 
   return (
-    <div className="rounded-xl border border-[#f1f5f9] bg-white p-3 shadow-[0_2px_8px_rgba(19,23,25,0.06)] sm:p-4">
-      <h2 className="mb-3 text-base font-black text-[#131719] sm:mb-4 sm:text-lg">Kapasite ve Doluluk Takvimi</h2>
+    <div className="rounded-lg border border-[#e3e6ea] bg-white p-3 sm:p-4">
+      <h2 className="mb-3 text-[15px] font-semibold text-[#16191d] sm:mb-4">Kapasite ve doluluk takvimi</h2>
       <div className="mb-3 flex flex-col gap-3 sm:mb-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <label className="text-sm font-bold text-zinc-500">Tur</label>

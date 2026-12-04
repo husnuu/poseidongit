@@ -47,8 +47,8 @@ const STATUS_OPTIONS: { value: BookingStatus | ''; label: string }[] = [
 ]
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-[#131719] placeholder:text-zinc-400 focus:border-primary focus:outline-none'
-const LABEL_CLASS = 'text-sm font-bold text-zinc-500'
+  'w-full rounded-md border border-[#d4d8dd] bg-white px-3 py-2.5 text-sm text-[#16191d] placeholder:text-[#9aa1a9] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15'
+const LABEL_CLASS = 'text-[13px] font-medium text-[#3b4149]'
 
 export default function BookingsFilterBar({
   dateFrom,
@@ -75,7 +75,7 @@ export default function BookingsFilterBar({
   onLogout,
 }: BookingsFilterBarProps) {
   return (
-    <div className="rounded-xl border border-[#f1f5f9] bg-white p-3 shadow-[0_2px_8px_rgba(19,23,25,0.06)] sm:p-5">
+    <div className="border-b border-[#e9ebee] pb-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="w-full sm:w-auto sm:min-w-0">
           <label className={`sr-only sm:not-sr-only sm:mb-1 sm:block ${LABEL_CLASS}`}>Arama</label>
@@ -96,14 +96,14 @@ export default function BookingsFilterBar({
                 type="date"
                 value={dateFrom}
                 onChange={(e) => onDateFromChange(e.target.value)}
-                className={`min-w-0 flex-1 sm:flex-none ${INPUT_CLASS}`}
+                className={`min-w-0 flex-1 sm:flex-none ${INPUT_CLASS} sm:w-[165px]`}
               />
               <span className="text-zinc-400">–</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => onDateToChange(e.target.value)}
-                className={`min-w-0 flex-1 sm:flex-none ${INPUT_CLASS}`}
+                className={`min-w-0 flex-1 sm:flex-none ${INPUT_CLASS} sm:w-[165px]`}
               />
             </div>
           </div>
@@ -171,27 +171,27 @@ export default function BookingsFilterBar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#f1f5f9] pt-3 sm:ml-auto sm:border-0 sm:pt-0">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#e9ebee] pt-3 sm:ml-auto sm:border-0 sm:pt-0">
           <button
             type="button"
             onClick={onExportPdf}
             disabled={exportDisabled || pdfExporting}
-            className="min-h-[44px] rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-50"
+            className="h-10 rounded-md border border-[#d4d8dd] bg-white px-3.5 text-sm font-medium text-[#16191d] hover:bg-[#f6f7f9] disabled:opacity-50"
           >
-            {pdfExporting ? 'PDF…' : 'PDF'}
+            {pdfExporting ? 'PDF hazırlanıyor…' : 'PDF indir'}
           </button>
           <button
             type="button"
             onClick={onExportCsv}
             disabled={exportDisabled || csvExporting}
-            className="min-h-[44px] rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-bold text-[#131719] hover:bg-zinc-50 disabled:opacity-50"
+            className="h-10 rounded-md border border-[#d4d8dd] bg-white px-3.5 text-sm font-medium text-[#16191d] hover:bg-[#f6f7f9] disabled:opacity-50"
           >
-            {csvExporting ? 'CSV…' : 'CSV'}
+            {csvExporting ? 'CSV hazırlanıyor…' : 'CSV indir'}
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="min-h-[44px] rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-bold text-zinc-500 hover:bg-zinc-50"
+            className="h-10 rounded-md px-3 text-sm font-medium text-[#646b75] hover:bg-[#f3f4f6] hover:text-[#16191d]"
           >
             Çıkış
           </button>

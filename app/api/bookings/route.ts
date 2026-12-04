@@ -14,6 +14,10 @@ import { supabase } from '@/lib/supabase'
 import { PRIVATE_TOUR_CLASS_ID, PRIVATE_TOUR_CLASS_NAME } from '@/lib/sanity/privateTour'
 import { resolvePartnerBookingFields } from '@/lib/partner/partners'
 import {
+  resolveAdditionalTravelerMealPreferencesForBooking,
+  resolveMealPreferenceForBooking,
+} from '@/lib/bookingMealPreference'
+import {
   BOOKING_STATUSES_COUNTING_TOWARD_CAPACITY,
   firstClassLocasFromRow,
   normalizeDateOnly,
@@ -29,6 +33,15 @@ async function resolveTourIdToSanityId(tourId: string): Promise<string> {
   const tour = await client.fetch<{ _id?: string } | null>(tourForAvailabilityQuery, { tourId })
   const raw = (tour?._id && String(tour._id).trim()) ? String(tour._id).trim() : tourId
   return raw.replace(/^drafts\./, '')
+}
+
+/** Ana yolcunun menü seçimi: { mealPreference: { key } } (tur menüsü açıkken zorunlu). */
+function parseMealPreferenceKey(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined
+  const mp = (body as Record<string, unknown>).mealPreference
+  if (!mp || typeof mp !== 'object') return undefined
+  const k = (mp as Record<string, unknown>).key
+  return typeof k === 'string' ? k.trim().slice(0, 80) || undefined : undefined
 }
 
 function normalizeClassKey(classId: string): string {
@@ -66,11 +79,35 @@ export async function POST(request: Request) {
     }
     const payload = parsedBody.payload
     const firestoreTourId = await resolveTourIdToSanityId(payload.tourId)
-    const additionalTravelersStored = (payload.additionalTravelers ?? []).map((t) => ({
+    // Menü (Balık / Tavuk …): tur menüsü açıksa her yolcu için zorunlu; Sanity'deki seçeneklerle doğrulanır.
+    const mealResolve = await resolveMealPreferenceForBooking(firestoreTourId, parseMealPreferenceKey(body))
+    if (!mealResolve.ok) {
+      return NextResponse.json({ error: mealResolve.message }, { status: 400 })
+    }
+    const travelerMealResolve = await resolveAdditionalTravelerMealPreferencesForBooking(
+      firestoreTourId,
+      payload.additionalTravelers ?? []
+    )
+    if (!travelerMealResolve.ok) {
+      return NextResponse.json({ error: travelerMealResolve.message }, { status: 400 })
+    }
+    const additionalTravelersStored = (payload.additionalTravelers ?? []).map((t, i) => ({
       firstName: t.firstName,
       lastName: t.lastName,
       ...(t.gender && { gender: t.gender }),
+      ...(travelerMealResolve.stored[i] && { mealPreference: travelerMealResolve.stored[i] }),
     }))
+    // Menü dökümü (mutfak / check-in sayımı): ana yolcu + diğer yolcular.
+    const mealTally = new Map<string, { key: string; label: string; count: number }>()
+    for (const m of [mealResolve.stored, ...travelerMealResolve.stored]) {
+      if (!m) continue
+      const cur = mealTally.get(m.key)
+      if (cur) cur.count += 1
+      else mealTally.set(m.key, { key: m.key, label: m.label, count: 1 })
+    }
+    const mealPreferenceStored = mealResolve.stored
+      ? { ...mealResolve.stored, counts: [...mealTally.values()] }
+      : undefined
     const { unitPrice, totalPrice, depositAmount, cashPaymentEnabled, extras, extrasTotal, singleClass, privateTour } = await computeBookingPrices(
       firestoreTourId,
       payload.date,
@@ -203,6 +240,7 @@ export async function POST(request: Request) {
       ...(additionalTravelersStored.length > 0 && {
         additional_travelers: additionalTravelersStored,
       }),
+      ...(mealPreferenceStored && { meal_preference: mealPreferenceStored }),
       ...(payload.customer.gender && { customer_gender: payload.customer.gender }),
       ...(payload.infantGenders && payload.infantGenders.length > 0 && {
         infant_genders: payload.infantGenders,
@@ -314,6 +352,7 @@ export async function POST(request: Request) {
             ...(customer.note ? { note: customer.note } : {}),
           },
           ...(payload.meetingPoint && { pickup: payload.meetingPoint }),
+          ...(mealPreferenceStored && { mealPreference: mealPreferenceStored }),
           siteLocale: payload.uiLocale ?? 'tr',
         })
       } catch (emailErr) {

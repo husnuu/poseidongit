@@ -6,8 +6,9 @@ import { computeBookableCapacityForDate, type TourCapacitySource } from '@/lib/a
 import { sendBookingPaidEmails, sendManualBookingAdminNotification } from '@/lib/email'
 import { getBaseUrl } from '@/lib/seo'
 import { urlFor } from '@/lib/sanity'
-import { getAuthToken, getAdminEmail } from '@/lib/adminAuth'
 import { authorizeAdminOrAgent } from '@/lib/adminAuthServer'
+import { verifyAdminSessionFromRequest } from '@/lib/adminSession'
+import { getAgentFromRequest, type AgentIdentity } from '@/lib/staff/agentAuth'
 import { resolveMealPreferenceCountsForBooking, resolveMealPreferenceForBooking } from '@/lib/bookingMealPreference'
 import { supabase } from '@/lib/supabase'
 import { paxCountFromRow, BOOKING_STATUSES_COUNTING_TOWARD_CAPACITY, type SupabaseBookingRow } from '@/lib/bookingsSupabase'
@@ -65,6 +66,7 @@ function parseBody(body: unknown): {
   firstClassLocas?: string[]
   mealPreferenceKey?: string
   mealPreferenceCounts?: Record<string, number>
+  payment?: { cash: number; card: number }
 } | { error: string } {
   if (!body || typeof body !== 'object') return { error: 'Geçersiz istek' }
   const b = body as Record<string, unknown>
@@ -138,6 +140,16 @@ function parseBody(body: unknown): {
       if (Object.keys(out).length > 0) mealPreferenceCounts = out
     }
   }
+  let payment: { cash: number; card: number } | undefined
+  if (b.payment && typeof b.payment === 'object') {
+    const pr = b.payment as Record<string, unknown>
+    const cash = Number(pr.cash ?? 0)
+    const card = Number(pr.card ?? 0)
+    if (!Number.isFinite(cash) || !Number.isFinite(card) || cash < 0 || card < 0) {
+      return { error: 'Nakit ve kart tutarı 0 veya pozitif olmalı' }
+    }
+    payment = { cash: Math.round(cash * 100) / 100, card: Math.round(card * 100) / 100 }
+  }
   return {
     tourId,
     tourTitle: title,
@@ -159,8 +171,14 @@ function parseBody(body: unknown): {
     firstClassLocas,
     mealPreferenceKey,
     mealPreferenceCounts,
+    payment,
   }
 }
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Biletçi satışında bu sütunlar olmadan kayıt açılmaz (ödeme dökümü kaybolmasın). */
+const AGENT_REQUIRED_COLUMNS = new Set(['agent_id', 'agent_name', 'agent_email', 'payment_cash', 'payment_card'])
 
 export const dynamic = 'force-dynamic'
 
@@ -168,8 +186,9 @@ export async function POST(request: NextRequest) {
   if (!(await authorizeAdminOrAgent(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  const token = getAuthToken(request)
-  const email = getAdminEmail(request)
+  // Admin oturumu yoksa istek biletçiden gelir: satış onun adına kaydedilir.
+  const isAdminSession = !!(await verifyAdminSessionFromRequest(request).catch(() => null))
+  const agent: AgentIdentity | null = isAdminSession ? null : await getAgentFromRequest(request)
   let body: unknown
   try {
     body = await request.json()
@@ -201,9 +220,33 @@ export async function POST(request: NextRequest) {
     firstClassLocas: firstClassLocasParsed,
     mealPreferenceKey,
     mealPreferenceCounts,
+    payment,
   } = parsed
 
   const totalPax = counts.adult + counts.child + counts.infant
+
+  // Biletçi: e-posta zorunlu (bilet gönderilir), alınan para nakit/kart olarak kaydedilir.
+  let agentPaid = 0
+  if (agent) {
+    if (!customer.email || !EMAIL_REGEX.test(customer.email)) {
+      return NextResponse.json({ error: 'Bilet gönderimi için geçerli bir e-posta adresi girin.' }, { status: 400 })
+    }
+    if (!customer.phone) {
+      return NextResponse.json({ error: 'Telefon numarası zorunludur.' }, { status: 400 })
+    }
+    const cash = payment?.cash ?? 0
+    const card = payment?.card ?? 0
+    agentPaid = Math.round((cash + card) * 100) / 100
+    if (agentPaid > totalPrice + 0.009) {
+      return NextResponse.json(
+        { error: `Alınan tutar (${agentPaid} ₺) toplam tutardan (${totalPrice} ₺) fazla olamaz.` },
+        { status: 400 }
+      )
+    }
+    if (totalPrice > 0 && agentPaid <= 0) {
+      return NextResponse.json({ error: 'Alınan nakit, kart veya kapora tutarını girin.' }, { status: 400 })
+    }
+  }
 
   const sanityTour = await client.fetch<
     (TourCapacitySource & { _id?: string; quickFacts?: { startTime?: string | null } }) | null
@@ -230,7 +273,8 @@ export async function POST(request: NextRequest) {
     const mealCountsResolve = await resolveMealPreferenceCountsForBooking(
       firestoreTourId,
       mealPreferenceCounts,
-      totalPax
+      totalPax,
+      counts.adult + counts.child
     )
     if (!mealCountsResolve.ok) {
       return NextResponse.json({ error: mealCountsResolve.message }, { status: 400 })
@@ -285,7 +329,9 @@ export async function POST(request: NextRequest) {
   const accessToken = generateBookingAccessToken()
 
   let depositPaidNow = totalPrice
-  if (totalPrice > 0) {
+  if (agent) {
+    depositPaidNow = agentPaid
+  } else if (totalPrice > 0) {
     try {
       const tourDepositMeta = await client.fetch<{ deposit?: { enabled?: boolean; type?: string; value?: number } } | null>(
         `*[_id == $tourId][0]{ deposit }`,
@@ -297,9 +343,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Biletçi satışı her zaman onaylı koltuktur; tamamı ödenmediyse kalan binişte tahsil edilir.
+  const finalStatus = agent ? 'paid' : status
   let manualInsertPayload: Record<string, unknown> = {
     created_at: new Date().toISOString(),
-    status,
+    status: finalStatus,
     tour_id: firestoreTourId,
     tour_title: tourTitle,
     date,
@@ -322,7 +370,16 @@ export async function POST(request: NextRequest) {
     ...(adminNote != null && adminNote !== '' && { admin_note: adminNote }),
     reference,
     access_token: accessToken,
-    ...(status === 'paid' && totalPrice > 0 && { paid_now: depositPaidNow }),
+    ...(agent
+      ? {
+          paid_now: agentPaid,
+          payment_cash: payment?.cash ?? 0,
+          payment_card: payment?.card ?? 0,
+          ...(agent.agentId && { agent_id: agent.agentId }),
+          agent_name: agent.name,
+          agent_email: agent.email,
+        }
+      : status === 'paid' && totalPrice > 0 && { paid_now: depositPaidNow }),
     ...(firstClassLocasParsed && firstClassLocasParsed.length > 0 && { first_class_locas: firstClassLocasParsed }),
     ...(mealPreference && {
       meal_preference: {
@@ -344,6 +401,13 @@ export async function POST(request: NextRequest) {
     }
     if (error) {
       const missingColumn = parseMissingColumnFromSupabaseError(error.message)
+      if (agent && missingColumn && AGENT_REQUIRED_COLUMNS.has(missingColumn)) {
+        console.error('[manual booking] Biletçi sütunları eksik — docs/supabase-biletci-checkin.sql çalıştırılmalı')
+        return NextResponse.json(
+          { error: 'Veritabanı güncellemesi eksik (docs/supabase-biletci-checkin.sql). Yöneticiye haber verin.' },
+          { status: 503 }
+        )
+      }
       if (missingColumn && Object.prototype.hasOwnProperty.call(manualInsertPayload, missingColumn)) {
         delete manualInsertPayload[missingColumn]
         continue
@@ -355,7 +419,11 @@ export async function POST(request: NextRequest) {
     throw new Error('Supabase manual booking insert failed: No id returned')
   }
 
-  if (status === 'paid' && sendEmail && customer.email && totalPrice > 0) {
+  let emailSent = false
+  const shouldEmailCustomer = agent
+    ? !!customer.email
+    : status === 'paid' && sendEmail && !!customer.email && totalPrice > 0
+  if (shouldEmailCustomer) {
     let tourImageUrl: string | undefined
     let pickup: string | undefined
     let logoUrl: string | undefined
@@ -392,13 +460,13 @@ export async function POST(request: NextRequest) {
             ...(mealPreferenceCountsStored?.length ? { counts: mealPreferenceCountsStored } : {}),
           }
         : undefined
-    await sendBookingPaidEmails({
+    const emailResult = await sendBookingPaidEmails({
       bookingId: insertedBooking.id,
       accessToken,
       tourTitle,
       date,
       time: tourStartTime,
-      status,
+      status: finalStatus,
       className,
       counts,
       totalPrice,
@@ -417,10 +485,14 @@ export async function POST(request: NextRequest) {
       siteBaseUrl,
       ...(firstClassLocasParsed && firstClassLocasParsed.length > 0 && { firstClassLocas: firstClassLocasParsed }),
       ...(mealPreferenceForEmail && { mealPreference: mealPreferenceForEmail }),
+    }, { notifyAdmin: !agent }).catch((e) => {
+      console.error('[manual booking] bilet e-postası gönderilemedi', e)
+      return { customerSent: false }
     })
+    emailSent = emailResult.customerSent
   }
 
-  if (sendEmailToAdmin) {
+  if (sendEmailToAdmin && !agent) {
     const mealPreferenceForEmail =
       mealPreference && mealPreference.key && mealPreference.label
         ? {
@@ -454,5 +526,12 @@ export async function POST(request: NextRequest) {
     ok: true,
     bookingId: insertedBooking.id,
     reference,
+    ...(agent && {
+      accessToken,
+      emailSent,
+      totalPrice,
+      paid: agentPaid,
+      balance: Math.max(0, Math.round((totalPrice - agentPaid) * 100) / 100),
+    }),
   })
 }

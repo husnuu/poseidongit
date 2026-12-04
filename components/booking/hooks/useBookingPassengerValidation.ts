@@ -11,7 +11,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function computePassengerErrors(
   state: BookingWizardState,
-  ui: BookingWizardUi
+  ui: BookingWizardUi,
+  requireMeal: boolean
 ): Record<string, string> {
   const next: Record<string, string> = {}
   const c = state.customer
@@ -26,9 +27,11 @@ function computePassengerErrors(
   Object.assign(
     next,
     validateAdditionalTravelers(state.additionalTravelers, state.counts, {
-      messages: { firstName: v.travelerFirst, lastName: v.travelerLast },
+      requireMealPreference: requireMeal,
+      messages: { firstName: v.travelerFirst, lastName: v.travelerLast, meal: v.mealPreference },
     })
   )
+  if (requireMeal && !state.mealPreferenceKey?.trim()) next.meal = v.mealPreference
   Object.assign(next, validatePassengerGenders(state, { gender: v.gender }))
   return next
 }
@@ -36,12 +39,14 @@ function computePassengerErrors(
 export function useBookingPassengerValidation(
   state: BookingWizardState,
   ui: BookingWizardUi,
-  onValidationChange: (valid: boolean) => void
+  onValidationChange: (valid: boolean) => void,
+  /** Tur menüsü (Balık / Tavuk …) açıksa her yolcu için seçim zorunlu. */
+  requireMeal = false
 ) {
   const [touched, setTouched] = useState<Set<string>>(() => new Set())
   const [submitAttempted, setSubmitAttempted] = useState(false)
 
-  const allErrors = useMemo(() => computePassengerErrors(state, ui), [state, ui])
+  const allErrors = useMemo(() => computePassengerErrors(state, ui, requireMeal), [state, ui, requireMeal])
 
   useEffect(() => {
     onValidationChange(Object.keys(allErrors).length === 0)

@@ -846,3 +846,17 @@ summary:focus-visible,
 @media (min-width: 768px) {
   .pageSectionLead { font-size: 1.0625rem; }
 }
+
+/* ────────────────────────────────────────────────────────────────────────
+   ADMIN PANELİ — sayfa başlıkları tek yerden: sade, koyu, normal yazım.
+   ──────────────────────────────────────────────────────────────────────── */
+@media screen {
+  .admin-shell main h1 {
+    font-family: var(--font-family), sans-serif;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: #16191d;
+  }
+}

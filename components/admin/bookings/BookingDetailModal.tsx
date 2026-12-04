@@ -499,6 +499,49 @@ export default function BookingDetailModal({
               )}
             </div>
 
+            {booking.staff && (booking.staff.channel === 'ticketer' || booking.staff.checkedInAt || booking.staff.collectedCash + booking.staff.collectedCard > 0) && (
+              <div className="rounded-xl border border-[#e3ebf5] bg-[#f4f7fb] p-3.5 text-sm">
+                <p className="mb-2 text-[11px] font-black uppercase tracking-wide text-primary">Satış &amp; tahsilat</p>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                  <dt className="text-zinc-500">Satan</dt>
+                  <dd className="font-semibold text-[#131719]">{booking.staff.sellerName}</dd>
+                  {booking.staff.paidCash > 0 && (
+                    <>
+                      <dt className="text-zinc-500">Nakit</dt>
+                      <dd className="font-semibold text-[#131719]">{booking.staff.paidCash.toLocaleString('tr-TR')} ₺</dd>
+                    </>
+                  )}
+                  {booking.staff.paidCard > 0 && (
+                    <>
+                      <dt className="text-zinc-500">Kart</dt>
+                      <dd className="font-semibold text-[#131719]">{booking.staff.paidCard.toLocaleString('tr-TR')} ₺</dd>
+                    </>
+                  )}
+                  {booking.staff.collectedCash + booking.staff.collectedCard > 0 && (
+                    <>
+                      <dt className="text-zinc-500">Binişte tahsil</dt>
+                      <dd className="font-semibold text-[#131719]">
+                        {(booking.staff.collectedCash + booking.staff.collectedCard).toLocaleString('tr-TR')} ₺
+                      </dd>
+                    </>
+                  )}
+                  <dt className="text-zinc-500">Kalan</dt>
+                  <dd className={`font-bold ${booking.staff.balance > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                    {booking.staff.balance > 0 ? `${booking.staff.balance.toLocaleString('tr-TR')} ₺` : 'Yok'}
+                  </dd>
+                  {booking.staff.checkedInAt && (
+                    <>
+                      <dt className="text-zinc-500">Bindi</dt>
+                      <dd className="font-semibold text-[#131719]">
+                        {new Date(booking.staff.checkedInAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                        {booking.staff.checkedInBy ? ` · ${booking.staff.checkedInBy}` : ''}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              </div>
+            )}
+
             {booking.createdAt && (
               <p className="text-xs text-zinc-400">
                 Oluşturulma: {new Date(booking.createdAt).toLocaleString('tr-TR')}

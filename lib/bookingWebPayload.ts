@@ -247,6 +247,8 @@ export function parseBookingWebPayload(body: unknown): ParseWebBookingResult {
           additionalTravelers: parsedExtras.map((t) => ({
             firstName: t.firstName,
             lastName: t.lastName,
+            // Menülü turlarda her ek yolcunun seçimi API'de doğrulanır; burada düşürülmemeli.
+            ...(t.mealPreferenceKey ? { mealPreferenceKey: t.mealPreferenceKey } : {}),
             ...(t.gender === 'male' || t.gender === 'female' ? { gender: t.gender } : {}),
           })),
         }

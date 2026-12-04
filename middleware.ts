@@ -76,6 +76,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/ekip') ||
     pathname.startsWith('/biletci') ||
+    pathname === '/checkin' ||
+    pathname.startsWith('/checkin/') ||
     pathname === '/partner' ||
     pathname.startsWith('/partner/') ||
     pathname.startsWith('/studio') ||

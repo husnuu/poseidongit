@@ -358,11 +358,13 @@ export default function BookingWizardModal({
                 ? { gender: state.customer.gender }
                 : {}),
             },
+            ...(state.mealPreferenceKey?.trim() && { mealPreference: { key: state.mealPreferenceKey.trim() } }),
             ...(additionalTravelerSlotCount(state.counts) > 0 && {
               additionalTravelers: (state.additionalTravelers ?? []).map((t) => ({
                 firstName: t.firstName?.trim() ?? '',
                 lastName: t.lastName?.trim() ?? '',
                 ...(t.gender === 'male' || t.gender === 'female' ? { gender: t.gender } : {}),
+                ...(t.mealPreferenceKey?.trim() && { mealPreferenceKey: t.mealPreferenceKey.trim() }),
               })),
             }),
             ...(state.counts.baby > 0 && {

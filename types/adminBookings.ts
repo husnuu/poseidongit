@@ -68,6 +68,8 @@ export interface AdminBookingRow {
   refundedBy?: string | null
   /** Müşterinin iade talebi gönderdiği zaman damgası. */
   refundRequestedAt?: string | null
+  /** Satışı yapan (web / biletçi / ofis) ve tahsilat dökümü. */
+  staff?: import('@/lib/staff/bookingMoney').AdminStaffInfo
 }
 
 export const MANUAL_SOURCE_LABELS: Record<string, string> = {

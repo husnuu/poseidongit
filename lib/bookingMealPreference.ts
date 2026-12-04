@@ -90,7 +90,9 @@ export async function resolveAdditionalTravelerMealPreferencesForBooking(
 export async function resolveMealPreferenceCountsForBooking(
   tourSanityId: string,
   countsByKey: Record<string, number> | undefined,
-  totalPax: number
+  totalPax: number,
+  /** Bebekler menü almayabilir: toplam bu sayıya (yetişkin + çocuk) eşitse de kabul edilir. */
+  mealEligiblePax?: number
 ): Promise<
   | { ok: true; stored: Array<{ key: string; label: string; count: number }>; primary: StoredMealPreference | undefined }
   | { ok: false; message: string }
@@ -121,8 +123,9 @@ export async function resolveMealPreferenceCountsForBooking(
   if (stored.length === 0) {
     return { ok: false, message: 'Yemek dağılımında en az bir seçenek için adet girin.' }
   }
-  if (total !== totalPax) {
-    return { ok: false, message: `Yemek dağılımı toplamı (${total}) yolcu sayısına (${totalPax}) eşit olmalı.` }
+  if (total !== totalPax && total !== mealEligiblePax) {
+    const expected = mealEligiblePax != null && mealEligiblePax !== totalPax ? mealEligiblePax : totalPax
+    return { ok: false, message: `Menü toplamı (${total}) kişi sayısına (${expected}) eşit olmalı.` }
   }
 
   const primary = [...stored].sort((a, b) => b.count - a.count)[0]

@@ -5,6 +5,7 @@ import { client, urlFor } from '@/lib/sanity'
 import { tourCoversByIdsQuery } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { mapBookingRowToApi, type SupabaseBookingRow } from '@/lib/bookingsSupabase'
+import { adminStaffInfo } from '@/lib/staff/bookingMoney'
 import { runBookingPaidEmailSideEffects } from '@/lib/services/bookingPaidEmailSideEffects'
 import { smartRefund, parseProcReturnCodeMessage } from '@/lib/nestpay-refund'
 import { sendBookingCancelledEmails } from '@/lib/email'
@@ -105,7 +106,9 @@ export async function GET(request: NextRequest) {
       manualSource?: string
       [k: string]: unknown
     }
-    let list: DocRow[] = normalizedRows.map((row) => mapBookingRowToApi(row) as DocRow)
+    let list: DocRow[] = normalizedRows.map(
+      (row) => ({ ...mapBookingRowToApi(row), staff: adminStaffInfo(row) }) as unknown as DocRow
+    )
     if (statusFilter && ['pending', 'paid', 'failed', 'cancelled'].includes(statusFilter)) {
       list = list.filter((b) => b.status === statusFilter)
     }

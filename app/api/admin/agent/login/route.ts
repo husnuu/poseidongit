@@ -1,6 +1,7 @@
 /**
  * POST /api/admin/agent/login
- * Biletçi paneli: AGENT_LOGIN_EMAIL + şifre → JWT (Bearer + X-Admin-Email ile API).
+ * Biletçi paneli: önce Personel tablosundaki biletçi hesapları (staff_users, role=ticketer),
+ * bulunamazsa eski tek hesap (AGENT_LOGIN_EMAIL + şifre) → JWT (Bearer ile API).
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
@@ -8,6 +9,7 @@ import bcrypt from 'bcryptjs'
 import { rateLimitResponse } from '@/lib/rateLimit'
 import { signAgentSessionToken } from '@/lib/agentSession'
 import { isAgentEmailAllowed } from '@/lib/adminAuth'
+import { verifyStaffLogin } from '@/lib/staff/staffUsers'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -57,19 +59,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'E-posta ve şifre gerekli.' }, { status: 400 })
     }
 
-    const configuredEmail = process.env.AGENT_LOGIN_EMAIL?.trim().toLowerCase()
-    if (!configuredEmail) {
-      console.error('[agent/login] AGENT_LOGIN_EMAIL tanımlı değil')
-      return NextResponse.json(
-        { error: 'Biletçi girişi sunucuda yapılandırılmamış (AGENT_LOGIN_EMAIL).' },
-        { status: 503 }
-      )
-    }
-
     if (!process.env.AGENT_JWT_SECRET?.trim() || process.env.AGENT_JWT_SECRET.trim().length < 24) {
       console.error('[agent/login] AGENT_JWT_SECRET eksik veya çok kısa')
       return NextResponse.json(
         { error: 'Biletçi oturumu sunucuda yapılandırılmamış (AGENT_JWT_SECRET).' },
+        { status: 503 }
+      )
+    }
+
+    // 1) Personel tablosundaki biletçi hesabı
+    let staffTableMissing = false
+    try {
+      const staff = await verifyStaffLogin(email, password, 'ticketer')
+      staffTableMissing = staff.tableMissing
+      if (staff.user) {
+        const token = await signAgentSessionToken(staff.user.email, { id: staff.user.id, name: staff.user.name })
+        return NextResponse.json({ ok: true, token, email: staff.user.email, name: staff.user.name })
+      }
+    } catch (e) {
+      // Supabase erişilemiyorsa eski env girişine düş.
+      console.error('[agent/login] staff_users kontrolü başarısız', e)
+    }
+
+    // 2) Eski tek hesap (env)
+    const configuredEmail = process.env.AGENT_LOGIN_EMAIL?.trim().toLowerCase()
+    if (!configuredEmail) {
+      if (!staffTableMissing) {
+        return NextResponse.json({ error: 'E-posta veya şifre hatalı.' }, { status: 401 })
+      }
+      console.error('[agent/login] AGENT_LOGIN_EMAIL tanımlı değil')
+      return NextResponse.json(
+        { error: 'Biletçi girişi sunucuda yapılandırılmamış (AGENT_LOGIN_EMAIL).' },
         { status: 503 }
       )
     }
@@ -99,7 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     const token = await signAgentSessionToken(email)
-    return NextResponse.json({ ok: true, token, email })
+    return NextResponse.json({ ok: true, token, email, name: null })
   } catch (e) {
     console.error('[agent/login]', e)
     return NextResponse.json({ error: 'Sunucu hatası' }, { status: 500 })

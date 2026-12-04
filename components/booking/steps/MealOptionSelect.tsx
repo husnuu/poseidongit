@@ -17,6 +17,9 @@ interface MealOptionSelectProps {
   namePrefix: string
   /** Validasyon hatası: seçim yokken çerçeve vurgusu. */
   showError?: boolean
+  /** Boş seçenek metni (dile göre). */
+  placeholder?: string
+  onBlur?: () => void
 }
 
 export default function MealOptionSelect({
@@ -27,6 +30,8 @@ export default function MealOptionSelect({
   label = 'Yemek tercihi *',
   namePrefix,
   showError,
+  placeholder = 'Seçin',
+  onBlur,
 }: MealOptionSelectProps) {
   const id = `${namePrefix}-select`
   const invalid = Boolean(showError && !value.trim())
@@ -38,11 +43,12 @@ export default function MealOptionSelect({
         className={`${styles.input} ${styles.select} ${styles.mealOptionSelect} ${invalid ? styles.inputError : ''}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         aria-label={ariaLabel}
         aria-invalid={invalid}
         style={{ width: '100%' }}
       >
-        <option value="">Seçin</option>
+        <option value="">{placeholder}</option>
         {options.map((o) => (
           <option key={o.key} value={o.key}>
             {o.label}

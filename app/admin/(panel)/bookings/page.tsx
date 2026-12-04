@@ -933,23 +933,21 @@ export default function AdminBookingsPage() {
   }
 
   return (
-    <div className="p-3 sm:p-4 lg:p-6">
+    <div className="px-4 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto max-w-[1600px]">
-        <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             {/* Yalnızca admin panelinde görünür (vergi levhasındaki ticaret unvanı). */}
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#2168b8]">
-              PS Tour Turizm Seyahat Limited Şirketi
-            </p>
-            <h1 className="text-lg font-black text-[#131719] sm:text-xl">Rezervasyonlar & Kapasite</h1>
+            <h1 className="text-[22px] sm:text-2xl">Rezervasyonlar ve kapasite</h1>
+            <p className="mt-1 text-sm text-[#646b75]">PS Tour Turizm Seyahat Limited Şirketi</p>
           </div>
           <button
             type="button"
             onClick={() => setManualDrawerOpen(true)}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_2px_8px_rgba(19,23,25,0.12)] hover:bg-primary-dark sm:w-auto"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark sm:w-auto"
           >
-            <Plus className="h-5 w-5 shrink-0" aria-hidden />
-            Manuel Rezervasyon Ekle
+            <Plus className="h-4 w-4 shrink-0" aria-hidden />
+            Manuel rezervasyon
           </button>
         </div>
 
@@ -1017,13 +1015,13 @@ export default function AdminBookingsPage() {
         </div>
 
         <div className="mb-6">
-          <h2 className="mb-3 text-base font-black text-[#131719] sm:text-lg">Rezervasyon Listesi</h2>
+          <h2 className="mb-3 text-[15px] font-semibold text-[#16191d]">Rezervasyon listesi</h2>
           {loading && bookings.length === 0 ? (
-            <div className="rounded-xl border border-[#f1f5f9] bg-white p-12 text-center text-zinc-400">
+            <div className="border-y border-[#e9ebee] p-12 text-center text-sm text-[#646b75]">
               Yükleniyor…
             </div>
           ) : filteredBookings.length === 0 ? (
-            <div className="rounded-xl border border-[#f1f5f9] bg-white p-12 text-center text-zinc-400">
+            <div className="border-y border-[#e9ebee] p-12 text-center text-sm text-[#646b75]">
               Kayıt yok.
             </div>
           ) : (

@@ -8,6 +8,7 @@ import FloatingInput from '@/components/ui/FloatingInput'
 import styles from '../booking.module.css'
 import { TravelerCardTitle, TravelerGenderRow } from './TravelerGenderRow'
 import type { PassengerGender } from '@/lib/bookingPassengerGender'
+import MealOptionSelect from './MealOptionSelect'
 
 interface AdditionalTravelersFieldsProps {
   state: BookingWizardState
@@ -17,6 +18,8 @@ interface AdditionalTravelersFieldsProps {
   compact?: boolean
   variant?: 'default' | 'outlined'
   ui: BookingWizardUi
+  /** Tur menüsü açıksa her yolcu kartında menü seçimi. */
+  meal?: { options: Array<{ key: string; label: string }>; label: string; placeholder: string }
 }
 
 function travelerLabelUpper(label: string, locale: SiteLocale): string {
@@ -32,6 +35,7 @@ export default function AdditionalTravelersFields({
   compact = true,
   variant = 'default',
   ui,
+  meal,
 }: AdditionalTravelersFieldsProps) {
   const labels = additionalTravelerLabels(state.counts, ui.locale)
   if (labels.length === 0) return null
@@ -40,7 +44,7 @@ export default function AdditionalTravelersFields({
 
   const setTraveler = (
     index: number,
-    field: 'firstName' | 'lastName' | 'gender',
+    field: 'firstName' | 'lastName' | 'gender' | 'mealPreferenceKey',
     value: string
   ) => {
     const next = [...list]
@@ -88,6 +92,27 @@ export default function AdditionalTravelersFields({
             ui={ui}
             ariaLabel={`${label} ${ui.genderAriaSuffix}`}
           />
+
+          {meal && meal.options.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <MealOptionSelect
+                options={meal.options}
+                value={list[i]?.mealPreferenceKey ?? ''}
+                onChange={(key) => setTraveler(i, 'mealPreferenceKey', key)}
+                onBlur={() => onTouch?.(`traveler${i}Meal`)}
+                ariaLabel={`${label} ${meal.label}`}
+                label={meal.label}
+                placeholder={meal.placeholder}
+                namePrefix={`booking-traveler-${i}-meal`}
+                showError={Boolean(errors[`traveler${i}Meal`])}
+              />
+              {errors[`traveler${i}Meal`] ? (
+                <p className={styles.errorText} style={{ marginTop: 6 }}>
+                  {errors[`traveler${i}Meal`]}
+                </p>
+              ) : null}
+            </div>
+          )}
         </article>
       ))}
     </div>

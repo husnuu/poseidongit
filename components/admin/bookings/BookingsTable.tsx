@@ -185,11 +185,11 @@ export default function BookingsTable({
   return (
     <>
       {/* Mobil: kart listesi */}
-      <div className="space-y-3 rounded-xl border border-[#f1f5f9] bg-white p-3 shadow-[0_2px_8px_rgba(19,23,25,0.06)] md:hidden">
+      <div className="space-y-3 md:hidden">
         {sorted.map((b) => (
           <div
             key={b.id}
-            className="rounded-lg border border-[#f1f5f9] bg-zinc-50/50 p-3"
+            className="rounded-lg border border-[#e3e6ea] bg-white p-3"
           >
             <div className="flex gap-3">
               <ThumbImage url={b.tourCoverImageUrl} size={44} />
@@ -246,10 +246,10 @@ export default function BookingsTable({
       </div>
 
       {/* Masaüstü: tablo */}
-      <div className="hidden overflow-x-auto rounded-xl border border-[#f1f5f9] bg-white shadow-[0_2px_8px_rgba(19,23,25,0.06)] md:block">
+      <div className="hidden overflow-x-auto border-y border-[#e9ebee] md:block">
       <table className="w-full min-w-[900px] text-left text-sm">
         <thead>
-          <tr className="border-b border-[#f1f5f9]">
+          <tr className="border-b border-[#e9ebee]">
             <th className="sticky top-0 z-10 w-[44px] bg-zinc-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
               Görsel
             </th>
@@ -277,7 +277,7 @@ export default function BookingsTable({
           {sorted.map((b) => (
             <tr
               key={b.id}
-              className="border-b border-[#f1f5f9] transition-colors hover:bg-zinc-50/80"
+              className="border-b border-[#e9ebee] transition-colors last:border-b-0 hover:bg-[#f6f7f9]"
             >
               <td className="px-4 py-2.5">
                 <ThumbImage url={b.tourCoverImageUrl} size={44} />

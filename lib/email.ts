@@ -1436,11 +1436,14 @@ function buildAdminPaidEmailHtml(p: BookingEmailPayload): string {
  * Rezervasyon "ödendi" olarak işaretlendiğinde müşteri ve admin'e e-posta gönderir.
  * RESEND_API_KEY yoksa e-posta gönderilmez (konsola uyarı yazılır).
  */
-export async function sendBookingPaidEmails(payload: BookingEmailPayload): Promise<void> {
+export async function sendBookingPaidEmails(
+  payload: BookingEmailPayload,
+  options: { notifyAdmin?: boolean } = {}
+): Promise<{ customerSent: boolean }> {
   const resend = getResend()
   if (!resend) {
     console.warn('[email] E-posta gönderilmedi: RESEND_API_KEY .env içinde tanımlı değil.')
-    return
+    return { customerSent: false }
   }
 
   const from = getFrom()
@@ -1512,12 +1515,16 @@ export async function sendBookingPaidEmails(payload: BookingEmailPayload): Promi
     console.error('[email] Ödendi müşteri e-postası gönderilemedi:', enrichedPayload.bookingId, customerError)
   }
 
+  // Biletçi satışlarında yöneticiye ayrıca e-posta gitmez (gün sonu raporunda görünür).
+  if (options.notifyAdmin === false) return { customerSent: !customerError }
+
   await sendToAdminRecipients(resend, {
     from,
     subject: `Rezervasyon ödendi: ${enrichedPayload.tourTitle} – ${enrichedPayload.date}`,
     html: buildAdminPaidEmailHtml(enrichedPayload),
     logContext: enrichedPayload.bookingId,
   })
+  return { customerSent: !customerError }
 }
 
 // ─── İptal e-postaları ────────────────────────────────────────────────────────

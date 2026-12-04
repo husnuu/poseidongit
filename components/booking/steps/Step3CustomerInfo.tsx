@@ -16,9 +16,18 @@ import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import { useBookingPassengerValidation } from '../hooks/useBookingPassengerValidation'
 import { isFirstClassKey } from '@/lib/sanity/bookingPricing'
 import LegalDocModal from '@/components/legal/LegalDocModal'
+import MealOptionSelect from './MealOptionSelect'
+import { isTourMealMenuActive, tourMealOptions } from './MealPreferenceFields'
 import styles from '../booking.module.css'
 
 /** Kullanıcı isteğiyle sadeleştirildi: sadece "Özel istekler" (alerji ibaresi kaldırıldı). */
+const MEAL_PLACEHOLDER: Record<string, string> = {
+  tr: 'Menü seçin',
+  en: 'Choose a menu',
+  de: 'Menü wählen',
+  ru: 'Выберите меню',
+}
+
 const SPECIAL_REQUESTS_HEADING: Record<string, string> = {
   tr: 'Özel istekler',
   en: 'Special requests',
@@ -67,11 +76,35 @@ export default function Step3CustomerInfo({
     e.preventDefault()
     setLegalHref(href)
   }
+  /** Tur menüsü (Balık / Tavuk …) Sanity'de açıksa her yolcu kartında seçim istenir. */
+  const mealActive = isTourMealMenuActive(tour)
+  const mealConfig = mealActive
+    ? {
+        options: tourMealOptions(tour),
+        label: ui.locale === 'tr' ? `${tour.mealMenu?.sectionTitle?.trim() || ui.mealFallbackTitle} *` : ui.labelMealPreference,
+        placeholder: MEAL_PLACEHOLDER[ui.locale] ?? MEAL_PLACEHOLDER.tr,
+      }
+    : undefined
   const { visibleErrors, touch, attemptSubmit } = useBookingPassengerValidation(
     state,
     ui,
-    onValidationChange
+    onValidationChange,
+    mealActive
   )
+
+  // Menü tek seçenekliyse herkes için otomatik seç.
+  const singleMealKey = mealConfig?.options.length === 1 ? mealConfig.options[0].key : null
+  useEffect(() => {
+    if (!singleMealKey) return
+    const travelers = state.additionalTravelers ?? []
+    const needsMain = state.mealPreferenceKey !== singleMealKey
+    const needsTravelers = travelers.some((t) => t.mealPreferenceKey !== singleMealKey)
+    if (!needsMain && !needsTravelers) return
+    onUpdate({
+      mealPreferenceKey: singleMealKey,
+      additionalTravelers: travelers.map((t) => ({ ...t, mealPreferenceKey: singleMealKey })),
+    })
+  }, [singleMealKey, state.mealPreferenceKey, state.additionalTravelers, onUpdate])
 
   useEffect(() => {
     onTermsAcceptanceChange?.(termsAccepted)
@@ -241,6 +274,26 @@ export default function Step3CustomerInfo({
               ui={ui}
               ariaLabel={`${ui.adult} 1 ${ui.genderAriaSuffix}`}
             />
+            {mealConfig && (
+              <div style={{ marginTop: 12 }}>
+                <MealOptionSelect
+                  options={mealConfig.options}
+                  value={state.mealPreferenceKey ?? ''}
+                  onChange={(key) => onUpdate({ mealPreferenceKey: key || undefined })}
+                  onBlur={() => touch('meal')}
+                  ariaLabel={`${ui.adult} 1 ${mealConfig.label}`}
+                  label={mealConfig.label}
+                  placeholder={mealConfig.placeholder}
+                  namePrefix="booking-meal"
+                  showError={Boolean(visibleErrors.meal)}
+                />
+                {visibleErrors.meal ? (
+                  <p className={styles.errorText} style={{ marginTop: 6 }}>
+                    {visibleErrors.meal}
+                  </p>
+                ) : null}
+              </div>
+            )}
             <div className={styles.formGrid2} style={{ marginTop: 12 }}>
               <FloatingInput
                 id="booking-email"
@@ -273,6 +326,7 @@ export default function Step3CustomerInfo({
           compact={false}
           variant="default"
           ui={ui}
+          meal={mealConfig}
         />
 
         {hasPickupPoints && (
