@@ -65,8 +65,10 @@ const DISALLOW: string[] = [
   '/ru/билет/',
   '/odeme/',
   '/payment/',
-  // Biletçi/acente iç paneli ve giriş ekranı.
+  // Biletçi, check-in, Sanity Studio ve giriş ekranı (iç kullanım).
   '/biletci',
+  '/checkin',
+  '/studio',
   '/login',
   // Yapılandırılmış veri önizleme sayfası (zaten noindex de var).
   '/seo/schema',

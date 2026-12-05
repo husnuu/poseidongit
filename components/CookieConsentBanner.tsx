@@ -88,8 +88,8 @@ export default function CookieConsentBanner({ policyHref }: Props) {
     }
   }, [])
 
-  // Personel panelleri (ekip, biletçi, check-in, admin): ziyaretçi çerez bildirimi gerekmez.
-  if (/^\/(ekip|biletci|checkin|admin|login)(\/|$)/.test(pathname ?? '')) return null
+  // Personel panelleri (ekip, biletçi, check-in, admin, Studio): ziyaretçi çerez bildirimi gerekmez.
+  if (/^\/(ekip|biletci|checkin|admin|login|studio)(\/|$)/.test(pathname ?? '')) return null
   // Partner sitelerine gömülen widget: çerez bildirimi dış sitenin sorumluluğunda.
   if (pathname?.startsWith('/embed/')) return null
   if (!ready || !showBanner) return null

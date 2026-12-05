@@ -12,6 +12,7 @@ import {
   Bot,
   Handshake,
   Code2,
+  PenSquare,
   ScanLine,
   Ticket,
   UsersRound,
@@ -32,7 +33,7 @@ const COLLAPSED_STORAGE_KEY = 'poseidon_admin_sidebar_collapsed'
 
 type NavItem = { href: string; label: string; icon: LucideIcon; external?: boolean }
 
-/** Yalnızca gerçekten var olan rotalar. Biletçi ve Check-in ayrı girişli panellerdir (yeni sekmede açılır). */
+/** Yalnızca gerçekten var olan rotalar. Biletçi, Check-in ve Studio ayrı girişli panellerdir (yeni sekmede açılır). */
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Operasyon',
@@ -50,6 +51,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/personel', label: 'Personel', icon: UsersRound },
       { href: '/admin/partners', label: 'Partnerler', icon: Handshake },
       { href: '/admin/widget', label: 'Web sitesi widget', icon: Code2 },
+      { href: '/studio', label: 'Site içeriği (Studio)', icon: PenSquare, external: true },
     ],
   },
   {
