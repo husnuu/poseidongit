@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { client, safeSanityImageUrl } from '@/lib/sanity'
+import { client, safeSanityImageUrl, urlFor } from '@/lib/sanity'
 import { footerPopularToursQuery, siteFooterQuery, siteSettingsLogoQuery } from '@/lib/queries'
 import { mergeTourForLocale, tourFieldHasManualTranslation } from '@/lib/i18n/mergeTourForLocale'
 import { translateText } from '@/lib/i18n/runtimeTranslate'
@@ -25,6 +25,8 @@ import FooterLegal from '@/components/layout/FooterLegal'
 import FooterLanguageLinks from '@/components/layout/FooterLanguageLinks'
 import type { FooterLegalData } from '@/components/layout/FooterLegal'
 import InstagramModern from '@/components/icons/InstagramModern'
+import TikTokOutline from '@/components/icons/TikTokOutline'
+import { activeSocialItems } from '@/lib/siteSocialDefaults'
 import {
   Youtube,
   Facebook,
@@ -178,9 +180,19 @@ const SOCIAL_ICONS: Record<string, LucideIcon | typeof InstagramModern> = {
   instagram: InstagramModern,
   youtube: Youtube,
   facebook: Facebook,
-  tiktok: Youtube,
+  tiktok: TikTokOutline,
   x: Youtube,
   linkedin: Youtube,
+}
+
+/** Görünen ad (ilk harfi büyütmek "Tiktok", "Youtube" yazıyordu). */
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: 'Instagram',
+  youtube: 'YouTube',
+  facebook: 'Facebook',
+  tiktok: 'TikTok',
+  x: 'X',
+  linkedin: 'LinkedIn',
 }
 
 /** Üstüne gelince ikonun kendi marka rengine dönmesi için (referans site ile birebir). */
@@ -312,6 +324,18 @@ const ETBIS_LABEL: Record<SiteLocale, string> = {
   en: 'Registered with ETBİS',
   de: 'Bei ETBİS registriert',
   ru: 'Зарегистрирован в ETBİS',
+}
+
+/** Sitenin ETBİS kaydı (T.C. Ticaret Bakanlığı). Sanity'de footerLegal.etbisUrl doluysa o kullanılır.
+    ETBİS'in İngilizce sayfası yarım çevrili olduğu için her dilde Türkçe sayfa açılır. */
+const ETBIS_VERIFY_URL =
+  'https://etbis.ticaret.gov.tr/tr/SiteSorgulamaSonuc?siteId=d1e20057-1af8-4368-9e31-acaa93bc3ac7'
+
+const ETBIS_AUTHORITY: Record<SiteLocale, string> = {
+  tr: 'T.C. Ticaret Bakanlığı',
+  en: 'Ministry of Trade of Türkiye',
+  de: 'Handelsministerium der Türkei',
+  ru: 'Министерство торговли Турции',
 }
 
 function locHref(locale: SiteLocale, href: string | null | undefined): string {
@@ -448,8 +472,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
             })
         )
 
-  const socialItems =
-    data?.social?.items?.filter((i) => i?.enabled !== false && i?.href) ?? []
+  const socialItems = activeSocialItems(data?.social?.items)
 
   const showBragSection = data?.brag?.enabled !== false
   const bragTitle = await pickLocalizedStringTranslated(
@@ -512,6 +535,9 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
   const legalLinks = [...legalLinksBase, ...extraLegalLinks]
 
   const footerLegalMerged = await mergeFooterLegal(data?.footerLegal ?? null, locale)
+  const sanityEtbisUrl = footerLegalMerged?.etbisUrl
+  const etbisHref = sanityEtbisUrl && /^https:\/\//i.test(sanityEtbisUrl) ? sanityEtbisUrl : ETBIS_VERIFY_URL
+  const etbisQr = footerLegalMerged?.etbisQr?._ref ? footerLegalMerged.etbisQr : null
 
   return (
     <footer
@@ -644,7 +670,9 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
                   const platform = (item?.platform ?? '').toLowerCase()
                   const Icon = SOCIAL_ICONS[platform] ?? InstagramModern
                   const href = item?.href ?? '#'
-                  const label = item?.platform ? item.platform.charAt(0).toUpperCase() + item.platform.slice(1) : 'Social'
+                  const label =
+                    SOCIAL_LABELS[platform] ??
+                    (item?.platform ? item.platform.charAt(0).toUpperCase() + item.platform.slice(1) : 'Social')
                   return (
                     <a
                       key={`${platform}-${index}`}
@@ -801,6 +829,43 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
                 />
                 <span className="relative inline-block text-xs font-semibold uppercase leading-snug tracking-wide text-white after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-px after:origin-center after:scale-x-0 after:bg-current after:transition-transform after:duration-200 group-hover:after:scale-x-100">
                   {MEMBERSHIP_BADGE_LABELS[locale].chamber}
+                </span>
+              </a>
+              <a
+                href={etbisHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${ETBIS_LABEL[locale]} · ${ETBIS_AUTHORITY[locale]}`}
+                className="group relative col-span-2 flex flex-col items-center justify-center gap-3 rounded-xl bg-white/10 p-5 text-center transition-colors hover:bg-white/15"
+              >
+                <ExternalLink
+                  aria-hidden
+                  className="absolute right-3 top-3 h-3.5 w-3.5 text-white/70 transition-colors group-hover:text-white/85"
+                />
+                {etbisQr ? (
+                  <span className="flex h-16 w-16 items-center justify-center rounded-lg bg-white p-1">
+                    <Image
+                      src={urlFor(etbisQr).width(128).height(128).url()}
+                      alt="ETBİS"
+                      width={64}
+                      height={64}
+                      className="h-full w-full object-contain"
+                    />
+                  </span>
+                ) : (
+                  <Image
+                    src="/memberships/etbis.png"
+                    alt="ETBİS"
+                    width={200}
+                    height={70}
+                    className="h-10 w-auto object-contain brightness-0 invert opacity-70"
+                  />
+                )}
+                <span className="flex flex-col items-center gap-1">
+                  <span className="relative inline-block text-xs font-semibold uppercase leading-snug tracking-wide text-white after:absolute after:-bottom-0.5 after:left-0 after:right-0 after:h-px after:origin-center after:scale-x-0 after:bg-current after:transition-transform after:duration-200 group-hover:after:scale-x-100">
+                    {ETBIS_LABEL[locale]}
+                  </span>
+                  <span className="text-xs font-medium leading-snug text-white/70">{ETBIS_AUTHORITY[locale]}</span>
                 </span>
               </a>
             </div>

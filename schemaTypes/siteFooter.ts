@@ -621,13 +621,13 @@ export default defineType({
                     title: 'ETBİS Doğrulama Bağlantısı',
                     type: 'url',
                     description:
-                        'ETBİS (Elektronik Ticaret Bilgi Sistemi) kaydından sonra verilen doğrulama adresi — karekodun açtığı sayfa. Doldurulunca footer’da “ETBİS’e kayıtlıdır” rozeti görünür.',
+                        'Footer’daki “ETBİS’e kayıtlıdır” rozeti (Yetkili Üyeliklerimiz bölümü) her zaman görünür ve sitenin ETBİS kayıt sayfasını açar. Bu alan yalnızca adresi değiştirmek için; boş bırakılabilir.',
                 }),
                 defineField({
                     name: 'etbisQr',
                     title: 'ETBİS Karekodu',
                     type: 'image',
-                    description: 'ETBİS panelinden indirilen karekod görseli (rozetin yanında gösterilir).',
+                    description: 'İsteğe bağlı: ETBİS panelinden indirilen karekod. Yüklenirse rozette ETBİS logosu yerine karekod görünür.',
                 }),
             ],
         }),

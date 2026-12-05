@@ -12,7 +12,7 @@ export type FooterLegalData = {
     alt?: string | null
     filename?: string | null
   }> | null
-  /** ETBİS doğrulama adresi (Sanity'de doldurulunca rozet görünür). */
+  /** ETBİS doğrulama adresi ve karekodu: rozet bu bantta değil, Footer'daki "Yetkili Üyeliklerimiz" bölümünde gösterilir. */
   etbisUrl?: string | null
   etbisQr?: { _ref?: string } | null
   etbisLabel?: string | null
@@ -50,9 +50,7 @@ export default function FooterLegal({ data, inline, regionAriaLabel = 'Legal and
   const hasSecureLabel = data.secure3dLabel
   const logos = data.paymentLogos?.filter((item) => item?.asset) ?? []
 
-  const etbisUrl = data.etbisUrl && /^https?:\/\//i.test(data.etbisUrl) ? data.etbisUrl : null
-
-  if (!hasText && !hasSecureLabel && logos.length === 0 && !etbisUrl) return null
+  if (!hasText && !hasSecureLabel && logos.length === 0) return null
 
   const textItems = [data.copyrightText, data.companyLine1, data.companyLine2].filter(
     (t): t is string => Boolean(t?.trim()),
@@ -77,7 +75,7 @@ export default function FooterLegal({ data, inline, regionAriaLabel = 'Legal and
         </div>
       )}
 
-      {(hasSecureLabel || logos.length > 0 || etbisUrl) && (
+      {(hasSecureLabel || logos.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:shrink-0 lg:justify-end">
           {hasSecureLabel && (
             <p className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-white">
@@ -109,26 +107,6 @@ export default function FooterLegal({ data, inline, regionAriaLabel = 'Legal and
                 )
               })}
             </div>
-          )}
-
-          {etbisUrl && (
-            <a
-              href={etbisUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 rounded-lg bg-white py-1.5 pl-1.5 pr-3 text-[11px] font-bold uppercase leading-tight tracking-wide text-[#131719] shadow-sm transition-opacity hover:opacity-90"
-            >
-              {data.etbisQr?._ref ? (
-                <Image
-                  src={urlFor(data.etbisQr).width(112).height(112).url()}
-                  alt="ETBİS"
-                  width={56}
-                  height={56}
-                  className="h-14 w-14 object-contain"
-                />
-              ) : null}
-              <span>{data.etbisLabel || "ETBİS'e kayıtlıdır"}</span>
-            </a>
           )}
         </div>
       )}
