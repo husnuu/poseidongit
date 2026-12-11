@@ -129,9 +129,13 @@ function modalAvatarColor(name: string): string {
   return `hsl(${hash}, 62%, 46%)`
 }
 
-function GoogleMark({ size = 18 }: { size?: number }) {
+/** "Google yorumları" ve "Instagram'da takip et" butonlarının ortak ölçüsü (renkler ayrı). */
+const SOCIAL_BTN =
+  'inline-flex w-full items-center justify-center gap-2 text-center sm:whitespace-nowrap rounded-lg border-2 bg-transparent px-5 py-2 text-[14px] font-extrabold uppercase tracking-wide transition duration-200 hover:scale-105 hover:text-white sm:gap-2.5 sm:px-6 sm:py-2.5 sm:text-[16px]'
+
+function GoogleMark({ size = 18, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false" className={className}>
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -332,19 +336,23 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
             {SUBTEXT[locale](totalCount.toLocaleString(numLocale), avgRating.toFixed(1))}
           </p>
           {(googleReviewsUrl || instagramUrl) && (
-            /* gap 12→16px mobil, 16→20px masaüstü: iki buton birbirine fazla yakındı. */
-            <div className="mt-5 flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-5">
+            /* İki buton aynı ölçüde: mobilde alt alta, masaüstünde yan yana; ızgara sütunları
+               eşit olduğu için genişlikleri de eşit (uzun olan etiket belirler). */
+            <div
+              className={`mx-auto mt-5 grid w-full max-w-[320px] gap-4 sm:inline-grid sm:w-auto sm:max-w-none sm:gap-5 ${
+                googleReviewsUrl && instagramUrl ? 'sm:grid-cols-2' : ''
+              }`}
+            >
               {googleReviewsUrl && (
                 <a
                   href={googleReviewsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  // Referans: şeffaf zemin (mint görünür), 2px #366deb çerçeve, aynı mavi
-                  // büyük harf metin, küçük köşe yuvarlaklığı — beyaz "hap" değil. Üstüne
+                  // Şeffaf zemin, 2px #366deb çerçeve, aynı mavi büyük harf metin; üstüne
                   // gelince dolgu maviye dönüyor + hafif büyüme efekti.
-                  className="inline-flex items-center gap-2.5 rounded-lg border-2 border-[#366deb] bg-transparent px-6 py-2.5 text-[16px] font-extrabold uppercase tracking-wide text-[#366deb] transition duration-200 hover:scale-105 hover:bg-[#366deb] hover:text-white"
+                  className={`${SOCIAL_BTN} border-[#366deb] text-[#366deb] hover:bg-[#366deb]`}
                 >
-                  <GoogleMark size={21} />
+                  <GoogleMark size={21} className="h-[17px] w-[17px] shrink-0 sm:h-[21px] sm:w-[21px]" />
                   {GOOGLE_LABEL[locale](totalCount.toLocaleString(numLocale))}
                 </a>
               )}
@@ -353,15 +361,11 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
                   href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  // Google butonuyla birebir aynı dil: şeffaf zemin + 2px tek renk (Instagram
-                  // pembesi) çerçeve, üstüne gelince/basınca dolgu AYNI pembeye dönüyor + beyaz
-                  // metin (gradyan yok — Google butonundaki gibi tek renk). Mobilde Google
-                  // butonunun altında, hâlâ biraz daha küçük ama eskisinden bir tık büyük
-                  // (px-4/py-1.5/12px → px-5/py-2/13px, ikon 15→17); masaüstünde yan yana
-                  // ve aynı boyutta.
-                  className="inline-flex max-w-full items-center gap-2 overflow-hidden rounded-lg border-2 border-[#d62976] bg-transparent px-5 py-2 text-[14px] font-extrabold uppercase tracking-wide text-[#d62976] transition duration-200 hover:scale-105 hover:bg-[#d62976] hover:text-white sm:gap-2.5 sm:px-6 sm:py-2.5 sm:text-[16px]"
+                  // Google butonuyla aynı dil: şeffaf zemin + 2px Instagram pembesi çerçeve,
+                  // üstüne gelince dolgu aynı pembeye dönüyor + beyaz metin.
+                  className={`${SOCIAL_BTN} border-[#d62976] text-[#d62976] hover:bg-[#d62976]`}
                 >
-                  <InstagramModern className="h-[17px] w-[17px] sm:h-[21px] sm:w-[21px]" />
+                  <InstagramModern className="h-[17px] w-[17px] shrink-0 sm:h-[21px] sm:w-[21px]" />
                   {instagramFollowerCount
                     ? INSTAGRAM_LABEL[locale](instagramFollowerCount)
                     : INSTAGRAM_FOLLOW_LABEL[locale]}
@@ -386,38 +390,38 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
               return (
                 <div
                   key={review.id}
-                  // Referans: ~360px genişlik, ~400px yükseklik, krem zemin, kalın mavi sol kenar;
+                  // ~300px genişlik, ~310px yükseklik, krem zemin, kalın mavi sol kenar;
                   // alıntı üst satır ile alt (isim) bloğu arasında dikeyde ortalanır.
-                  className="flex min-h-[400px] w-[78vw] max-w-[360px] shrink-0 snap-start flex-col rounded-2xl border-l-[5px] p-7 shadow-sm sm:w-[360px]"
+                  className="flex min-h-[310px] w-[72vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border-l-4 p-5 shadow-sm sm:w-[300px]"
                   style={{ borderLeftColor: '#5384ed', background: '#fefaf1' }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <StarRow value={review.rating} />
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-md"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-md"
                       aria-label="Google"
                     >
-                      <GoogleMark size={19} />
+                      <GoogleMark size={16} />
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-center gap-3 py-6">
+                  <div className="flex flex-1 flex-col justify-center gap-2.5 py-4">
                     <p
-                      className="line-clamp-6 text-[17px] italic leading-relaxed"
+                      className="line-clamp-5 text-[15px] italic leading-relaxed"
                       style={{ color: 'var(--text-color, #58595b)' }}
                     >
                       “{shownDescription}”
                     </p>
 
-                    {shownDescription.length > 180 && (
+                    {shownDescription.length > 150 && (
                       <button
                         type="button"
                         onClick={() => setOpenReviewId(review.id)}
-                        className="inline-flex w-fit items-center gap-1.5 text-[15px] font-bold transition hover:opacity-75"
+                        className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-bold transition hover:opacity-75"
                         style={{ color: 'var(--primary, #2168b8)' }}
                       >
                         {READ_FULL_LABEL[locale]}
-                        <ArrowRight className="h-4 w-4" aria-hidden />
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                       </button>
                     )}
 
@@ -433,20 +437,20 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
                     )}
                   </div>
 
-                  <div className="mt-auto flex items-center gap-4">
+                  <div className="mt-auto flex items-center gap-3">
                     {review.avatarUrl ? (
                       <Image
                         src={review.avatarUrl}
                         alt={review.name}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 shrink-0 rounded-full object-cover"
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover"
                         placeholder={review.avatarLqip ? 'blur' : 'empty'}
                         blurDataURL={review.avatarLqip ?? undefined}
                       />
                     ) : (
                       <span
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-bold"
                         style={{ background: palette.bg, color: palette.fg }}
                         aria-hidden
                       >
@@ -454,12 +458,12 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[17px] font-bold uppercase tracking-wide" style={{ color: 'var(--secondary, #131719)' }}>
+                      <p className="truncate text-[15px] font-bold uppercase tracking-wide" style={{ color: 'var(--secondary, #131719)' }}>
                         {review.name}
                       </p>
                       <Link
                         href={tourHref}
-                        className="block truncate text-[13px] no-underline hover:underline"
+                        className="block truncate text-[12px] no-underline hover:underline"
                         style={{ color: 'var(--muted, #81848b)' }}
                       >
                         {review.tourTitle}

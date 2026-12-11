@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Sanity CDN görselleri, boyut URL parametresiyle */
 import { useRef, useState } from 'react'
-import { ArrowRight, CalendarDays, ChevronLeft, Users } from 'lucide-react'
+import { ArrowRight, Camera, CalendarDays, ChevronLeft, Users } from 'lucide-react'
 import type { BookingWizardState } from '@/lib/sanity/bookingTypes'
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import { privateBoatBlockReason, type PrivateBoatOption } from '@/lib/sanity/privateBoats'
@@ -109,13 +109,23 @@ export default function StepBoatSelect({ boats, state, onUpdate, onBack, onNext,
                     disabled={reason !== null}
                     onChange={() => onUpdate({ selectedBoatKey: boat.key })}
                   />
-                  {thumb ? (
-                    <img className={boatStyles.thumb} src={sanityImageSized(thumb, 'w=160&h=160&fit=crop')} alt="" loading="lazy" />
-                  ) : (
-                    <span className={boatStyles.thumb} aria-hidden />
-                  )}
+                  <span className={boatStyles.thumb}>
+                    {thumb && (
+                      // Oranı koruyan küçük görsel; kutuyu object-fit: cover doldurur (dikey fotoğraflar da düzgün kırpılır).
+                      <img src={sanityImageSized(thumb, 'w=360&h=360&fit=max')} alt="" loading="lazy" />
+                    )}
+                    {boat.images.length > 1 && (
+                      <span className={boatStyles.photoCount} aria-hidden>
+                        <Camera width={12} height={12} />
+                        {boat.images.length}
+                      </span>
+                    )}
+                  </span>
                   <span className={boatStyles.info}>
-                    <span className={boatStyles.name}>{boat.name}</span>
+                    <span className={boatStyles.titleRow}>
+                      <span className={boatStyles.name}>{boat.name}</span>
+                      <span className={boatStyles.price}>{`${boat.price.toLocaleString(ui.numberLocale)} ₺`}</span>
+                    </span>
                     {specs.length > 0 && (
                       <span className={boatStyles.specs}>
                         {specs.map((s) => (
@@ -128,9 +138,6 @@ export default function StepBoatSelect({ boats, state, onUpdate, onBack, onNext,
                         {reason === 'capacity' && boat.capacity ? ui.boatCapacityShort(boat.capacity) : ui.boatUnavailableOnDate}
                       </span>
                     )}
-                  </span>
-                  <span className={boatStyles.priceCol}>
-                    <span className={boatStyles.price}>{`${boat.price.toLocaleString(ui.numberLocale)} ₺`}</span>
                   </span>
                 </label>
                 <button

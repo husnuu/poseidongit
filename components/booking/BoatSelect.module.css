@@ -63,16 +63,15 @@
 
 .cardMain {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 16px 16px 14px;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+  padding: 12px 16px 12px 12px;
   cursor: pointer;
-  min-height: 96px;
 }
 
 .cardSelected .cardMain {
-  padding: 15px 15px 15px 13px;
+  padding: 11px 15px 11px 11px;
 }
 
 .radio {
@@ -92,24 +91,60 @@
   border-radius: 12px;
 }
 
+/* Fotoğraf kartın yüksekliğini doldurur; dikey/yatay her fotoğraf kutuya ortalanarak kırpılır. */
 .thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 9999px;
-  object-fit: cover;
+  position: relative;
+  display: block;
+  min-height: 112px;
+  border-radius: 10px;
+  overflow: hidden;
   background: #e9eef4;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px #d6dfe9;
 }
 
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photoCount {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.62);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alttaki boşluk "Detaylar" düğmesine ayrılır (düğme etiketin dışında, mutlak konumlu). */
 .info {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 4px 0 42px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .name {
+  min-width: 0;
   font-size: 17px;
   font-weight: 700;
   color: var(--secondary, #131719);
@@ -147,15 +182,8 @@
   color: #b45309;
 }
 
-/* Fiyat sağ üstte, "Detaylar" altında. Düğme etiketin dışında (iç içe etkileşimli öğe olmasın),
-   bu yüzden fiyat sütununun altına mutlak konumla yerleşir. */
-.priceCol {
-  align-self: start;
-  text-align: right;
-  padding-bottom: 38px;
-}
-
 .price {
+  flex-shrink: 0;
   font-size: 17px;
   font-weight: 800;
   color: var(--secondary, #131719);
@@ -166,7 +194,7 @@
 .detailsBtn {
   position: absolute;
   right: 14px;
-  bottom: 14px;
+  bottom: 12px;
   padding: 6px 12px;
   border: 0;
   border-radius: 8px;
@@ -180,7 +208,7 @@
 
 .cardSelected .detailsBtn {
   right: 13px;
-  bottom: 13px;
+  bottom: 11px;
 }
 
 .detailsBtn:hover {
@@ -204,16 +232,16 @@
 
 @media (max-width: 480px) {
   .cardMain {
-    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-columns: 104px minmax(0, 1fr);
     gap: 12px;
-    padding: 14px 12px;
+    padding: 10px 12px 10px 10px;
   }
   .cardSelected .cardMain {
-    padding: 13px 11px;
+    padding: 9px 11px 9px 9px;
   }
   .thumb {
-    width: 52px;
-    height: 52px;
+    min-height: 108px;
+    border-radius: 9px;
   }
   .name,
   .price {
@@ -230,11 +258,11 @@
   }
   .detailsBtn {
     right: 10px;
-    bottom: 12px;
+    bottom: 10px;
   }
   .cardSelected .detailsBtn {
     right: 9px;
-    bottom: 11px;
+    bottom: 9px;
   }
 }
 
@@ -558,4 +586,91 @@
   .lightboxNext {
     right: 16px;
   }
+}
+
+/* ---------- Mobil fotoğraf şeridi (BoatDetailsDialog, dar ekran) ---------- */
+
+.carousel {
+  position: relative;
+}
+
+.carouselTrack {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.carouselTrack::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  position: relative;
+  flex: 0 0 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #1e293b;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  cursor: zoom-in;
+}
+
+.slide:focus-visible {
+  outline: 3px solid var(--primary, #2168b8);
+  outline-offset: -3px;
+}
+
+.slideCover,
+.slideBackdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Dikey fotoğraf çerçevesi: tam yükseklik, oranı satır içi stilden (en fazla 3:4'e kadar kırpılır). */
+.slideFrame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  max-width: 100%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+}
+
+.slideFrame img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Dikey fotoğrafın arkasındaki bulanık dolgu. */
+.slideBackdrop {
+  object-fit: cover;
+  transform: scale(1.15);
+  filter: blur(18px) brightness(0.75);
+}
+
+.carouselCount {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.66);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }

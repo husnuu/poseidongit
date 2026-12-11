@@ -16,7 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import type { PrivateBoatOption } from '@/lib/sanity/privateBoats'
+import type { PrivateBoatImage, PrivateBoatOption } from '@/lib/sanity/privateBoats'
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import styles from './BoatSelect.module.css'
 import wizardStyles from './booking.module.css'
@@ -24,6 +24,107 @@ import wizardStyles from './booking.module.css'
 /** Sanity CDN görselini istenen boyutta ister. */
 export function sanityImageSized(url: string, params: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}${params}&auto=format`
+}
+
+/** Sanity görsel adresindeki boyuttan (…-922x2000.jpg) en/boy oranı; bulunamazsa null. */
+function imageAspect(url: string): number | null {
+  const m = /-(\d+)x(\d+)\.[a-z0-9]+(?:\?|$)/i.exec(url)
+  if (!m) return null
+  const w = Number(m[1])
+  const h = Number(m[2])
+  return w > 0 && h > 0 ? w / h : null
+}
+
+/** Dikey fotoğraf en fazla bu orana (3:4) kırpılır; daha uzunsa yalnız fazlası (gökyüzü/zemin) kesilir. */
+const PORTRAIT_MIN_ASPECT = 3 / 4
+
+/** Dar ekran (mobil alt pencere) — fotoğraflar ızgara yerine kaydırılabilir şeritte gösterilir. */
+function useNarrowScreen(query = '(max-width: 560px)'): boolean {
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const update = () => setNarrow(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [query])
+  return narrow
+}
+
+interface PhotoCarouselProps {
+  images: PrivateBoatImage[]
+  boatName: string
+  /** Görüntüleyici kapanınca şerit en son bakılan fotoğrafa kayar (her kapanışta yeni nesne). */
+  sync: { index: number } | null
+  onOpen: (index: number) => void
+  ui: BookingWizardUi
+}
+
+/**
+ * Mobil fotoğraf şeridi: parmakla kaydırılır, her fotoğraf tam genişlikte.
+ * Dikey fotoğraflar ortada en fazla 3:4 çerçevede, yanları aynı fotoğrafın bulanık hâliyle dolu.
+ */
+function PhotoCarousel({ images, boatName, sync, onOpen, ui }: PhotoCarouselProps) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    const el = trackRef.current
+    if (!el || sync === null) return
+    el.scrollTo({ left: sync.index * el.clientWidth })
+    setIndex(sync.index)
+  }, [sync])
+
+  const onScroll = () => {
+    const el = trackRef.current
+    if (!el || el.clientWidth === 0) return
+    setIndex(Math.min(images.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))))
+  }
+
+  return (
+    <div className={styles.carousel}>
+      <div ref={trackRef} className={styles.carouselTrack} onScroll={onScroll}>
+        {images.map((img, i) => {
+          const aspect = imageAspect(img.url)
+          const portrait = aspect !== null && aspect < 0.95
+          return (
+            <button
+              key={img.url}
+              type="button"
+              className={styles.slide}
+              onClick={() => onOpen(i)}
+              aria-label={ui.boatPhotoAlt(boatName, i + 1)}
+            >
+              {portrait && (
+                <img className={styles.slideBackdrop} src={sanityImageSized(img.url, 'w=64&blur=20')} alt="" aria-hidden />
+              )}
+              {portrait ? (
+                <span className={styles.slideFrame} style={{ aspectRatio: String(Math.max(aspect, PORTRAIT_MIN_ASPECT)) }}>
+                  <img
+                    src={sanityImageSized(img.url, 'h=800&fit=max')}
+                    alt={img.alt || ui.boatPhotoAlt(boatName, i + 1)}
+                    loading={i < 2 ? 'eager' : 'lazy'}
+                  />
+                </span>
+              ) : (
+                <img
+                  className={styles.slideCover}
+                  src={sanityImageSized(img.url, 'w=900&h=675&fit=crop')}
+                  alt={img.alt || ui.boatPhotoAlt(boatName, i + 1)}
+                  loading={i < 2 ? 'eager' : 'lazy'}
+                />
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {images.length > 1 && (
+        <span className={styles.carouselCount} aria-hidden>
+          {index + 1} / {images.length}
+        </span>
+      )}
+    </div>
+  )
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -60,6 +161,9 @@ interface BoatDetailsDialogProps {
 export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatDetailsDialogProps) {
   const [mounted, setMounted] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [carouselSync, setCarouselSync] = useState<{ index: number } | null>(null)
+  const narrow = useNarrowScreen()
+  const touchStartX = useRef<number | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const lightboxRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
@@ -69,8 +173,17 @@ export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatD
   useEffect(() => setMounted(true), [])
 
   useEffect(() => {
-    if (!open) setLightboxIndex(null)
+    if (!open) {
+      setLightboxIndex(null)
+      setCarouselSync(null)
+    }
   }, [open])
+
+  /** Görüntüleyiciyi kapatır; mobil şerit en son bakılan fotoğrafa kayar. */
+  const closeLightbox = useCallback(() => {
+    if (lightboxIndex !== null) setCarouselSync({ index: lightboxIndex })
+    setLightboxIndex(null)
+  }, [lightboxIndex])
 
   const step = useCallback(
     (delta: number) => {
@@ -86,7 +199,7 @@ export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatD
       if (lightboxIndex !== null) {
         if (e.key === 'Escape') {
           e.stopPropagation()
-          setLightboxIndex(null)
+          closeLightbox()
         } else if (e.key === 'ArrowLeft') step(-1)
         else if (e.key === 'ArrowRight') step(1)
         else trapTab(e, lightboxRef.current)
@@ -101,7 +214,7 @@ export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatD
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [open, lightboxIndex, onClose, step])
+  }, [open, lightboxIndex, onClose, step, closeLightbox])
 
   useEffect(() => {
     if (!open) return
@@ -160,7 +273,11 @@ export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatD
           </div>
 
           <div className={styles.dialogBody}>
-            {grid.length > 0 && (
+            {narrow && images.length > 0 && (
+              <PhotoCarousel images={images} boatName={boat.name} sync={carouselSync} onOpen={setLightboxIndex} ui={ui} />
+            )}
+
+            {!narrow && grid.length > 0 && (
               <div className={`${styles.photoGrid} ${gridClass}`}>
                 {grid.map((img, i) => (
                   <button
@@ -235,10 +352,20 @@ export default function BoatDetailsDialog({ boat, onClose, onChoose, ui }: BoatD
           aria-modal="true"
           aria-label={ui.boatPhotoAlt(boat.name, lightboxIndex + 1)}
           onClick={(e) => {
-            if (e.target === e.currentTarget) setLightboxIndex(null)
+            if (e.target === e.currentTarget) closeLightbox()
+          }}
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches.length === 1 ? e.touches[0].clientX : null
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartX.current
+            touchStartX.current = null
+            if (start === null || images.length < 2) return
+            const dx = e.changedTouches[0].clientX - start
+            if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1)
           }}
         >
-          <button type="button" className={styles.lightboxClose} onClick={() => setLightboxIndex(null)} aria-label={ui.modalCloseAria}>
+          <button type="button" className={styles.lightboxClose} onClick={closeLightbox} aria-label={ui.modalCloseAria}>
             <X width={22} height={22} aria-hidden />
           </button>
           {images.length > 1 && (
