@@ -13,6 +13,7 @@ interface FerryBookingCardProps {
   extraFees?: FerryExtraFee[] | null
   bulletItems?: string[] | null
   ctaLabel: string
+  perPersonLabel: string
   onReserve: () => void
 }
 
@@ -25,6 +26,7 @@ export default function FerryBookingCard({
   extraFees,
   bulletItems,
   ctaLabel,
+  perPersonLabel,
   onReserve,
 }: FerryBookingCardProps) {
   const hasFees = Array.isArray(extraFees) && extraFees.length > 0
@@ -38,7 +40,7 @@ export default function FerryBookingCard({
       <div className={styles.priceBlock}>
         {fromPrice != null && (
           <>
-            <span className={styles.priceFrom}>Kişi Başı</span>
+            <span className={styles.priceFrom}>{perPersonLabel}</span>
             <span className={styles.priceValue}>
               {fromPrice.toLocaleString(numberLocale)} {currency}
             </span>

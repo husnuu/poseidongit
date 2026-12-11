@@ -8,6 +8,7 @@ import type { FerryRouteListItem } from '@/components/ferry/FerryRouteCard'
 import { cheapestVessel, vesselAgeTiers, type FerryAgeTier } from '@/components/ferry/ferryTypes'
 import { getTuryolRoute, TURYOL_ROUTES } from './turyolRoutes'
 import { ISLAND_PHOTOS } from './islandGuides'
+import { catalogTextsFor } from './catalogTexts'
 
 type FerryRouteRaw = {
   _id: string
@@ -38,20 +39,26 @@ export async function getFerryRouteList(locale: SiteLocale): Promise<FerryRouteL
       list.map(async (item) => {
         const rawItem = item as unknown as Record<string, unknown>
         const merged = mergeFerryRouteLocale(rawItem, locale) as unknown as FerryRouteRaw
+        // Belge yalnızca Türkçeyse önce kodda elle yazılmış çeviri (feribot sayfasıyla
+        // aynı metinler; bkz. catalogTexts.ts), o da yoksa makine çevirisi. Kart
+        // açıklaması yalnızca Türkçede de varsa doldurulur, kartlar dillerde aynı kalsın.
+        const catalog = catalogTextsFor(item.slug, locale)
+        const localized = (
+          field: 'title' | 'cardDescription' | 'durationLabel' | 'routeLabel',
+          fromCatalog: string | null | undefined,
+        ): Promise<string | null | undefined> | string | null | undefined => {
+          if (ferryRouteFieldHasManualTranslation(rawItem, locale, field)) return merged[field]
+          if (fromCatalog && merged[field]?.trim()) return fromCatalog
+          return translateText(merged[field], locale)
+        }
         const [title, cardDescription, durationLabel, routeLabel] = await Promise.all([
-          ferryRouteFieldHasManualTranslation(rawItem, locale, 'title')
-            ? merged.title
-            : translateText(merged.title, locale),
-          ferryRouteFieldHasManualTranslation(rawItem, locale, 'cardDescription')
-            ? merged.cardDescription
-            : translateText(merged.cardDescription, locale),
-          ferryRouteFieldHasManualTranslation(rawItem, locale, 'durationLabel')
-            ? merged.durationLabel
-            : translateText(merged.durationLabel, locale),
-          ferryRouteFieldHasManualTranslation(rawItem, locale, 'routeLabel')
-            ? merged.routeLabel
-            : translateText(merged.routeLabel, locale),
+          localized('title', catalog?.title),
+          localized('cardDescription', catalog?.cardDescription),
+          localized('durationLabel', catalog?.durationLabel),
+          localized('routeLabel', catalog?.routeLabel),
         ])
+        const portFromCatalog = (field: 'departurePort' | 'arrivalPort') =>
+          catalog && !ferryRouteFieldHasManualTranslation(rawItem, locale, field) ? catalog[field] : merged[field]
         return {
           _id: merged._id,
           title: (title || merged.title) ?? null,
@@ -61,8 +68,8 @@ export async function getFerryRouteList(locale: SiteLocale): Promise<FerryRouteL
           coverImageAlt: merged.mainImage?.alt ?? null,
           durationLabel: (durationLabel || merged.durationLabel) ?? null,
           routeLabel: (routeLabel || merged.routeLabel) ?? null,
-          departurePort: merged.departurePort ?? null,
-          arrivalPort: merged.arrivalPort ?? null,
+          departurePort: portFromCatalog('departurePort') ?? null,
+          arrivalPort: portFromCatalog('arrivalPort') ?? null,
           currency: merged.currency ?? null,
           ageTiers: merged.ageTiers ?? null,
         } satisfies FerryRouteListItem

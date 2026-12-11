@@ -1,3 +1,4 @@
+import type { PrivateBoatRaw } from '@/lib/sanity/privateBoats'
 /**
  * Types for the booking wizard. Aligned with Sanity tour schema
  * (ticketClasses, seasonRules, deposit, bookingRules, availability, baseCapacity, availabilityOverrides).
@@ -218,6 +219,9 @@ export interface TourForBooking {
   /** Sanity: özel tur — grup fiyatı, ödeme yok, yalnızca talep (bkz. lib/sanity/privateTour.ts). */
   privateTour?: boolean
   privateTourPrice?: number
+  /** Özel turda seçilebilecek tekneler (bkz. lib/sanity/privateBoats.ts). */
+  privateBoatPricing?: string | null
+  privateBoats?: PrivateBoatRaw[] | null
   quickFacts?: TourQuickFactsForBooking
   /** Tur kaptanı/host — gerçek veri varsa biletin "Tekneniz" satırında gösterilir. */
   host?: TourHostForBooking
@@ -278,6 +282,8 @@ export interface PricingSummary {
   cashPaymentEnabled?: boolean
   /** Özel tur: total = grup fiyatı, kapora/ödeme yok. */
   privateTour?: boolean
+  /** Özel turda seçilen teknenin adı (tekne seçimi varsa). */
+  privateBoatName?: string
 }
 
 export interface BookingWizardState {
@@ -285,6 +291,8 @@ export interface BookingWizardState {
   counts: { adult: number; child: number; baby: number }
   selectedDate: string | null
   selectedClassKey: string | null
+  /** Özel turda seçilen tekne (turun privateBoats[]._key değeri). */
+  selectedBoatKey?: string | null
   /** Seçilen ekstraların (Sanity `extras[]._key`) anahtar listesi. */
   selectedExtraKeys: string[]
   /** requiresNote açık ekstralar için girilen serbest metin (key → metin). */
@@ -329,6 +337,7 @@ export const DEFAULT_BOOKING_STATE: Omit<BookingWizardState, 'tourSlug'> = {
   counts: { adult: 1, child: 0, baby: 0 },
   selectedDate: null,
   selectedClassKey: null,
+  selectedBoatKey: null,
   selectedExtraKeys: [],
   extraNotes: {},
   extraQuantities: {},

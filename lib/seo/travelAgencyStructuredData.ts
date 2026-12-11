@@ -28,8 +28,18 @@ const BUSINESS_NAME = 'Çeşme Yachting'
 const BUSINESS_ALTERNATE_NAME = 'cesmetekneturu.net'
 
 /** Online bilet vurgusu eklendi */
+/** İşletmenin hizmet anlayışı (işletme sahibinin verdiği bilgiler). Tek kaynak:
+ * TravelAgency açıklaması ve /llms.txt buradan okur; anasayfa "bir bakışta"
+ * bölümündeki 4 dilli özet (components/home/HomeAtAGlance.tsx) aynı bilgiyi
+ * söyler — biri değişirse diğerini de güncelleyin. */
+const SERVICE_HIGHLIGHTS = [
+  'TÜRSAB üyesi bir aile işletmesi.',
+  "Kaliteli zaman anlayışı: müşteri konforu için teknelere kapasitenin yalnızca %60'ı kadar yolcu alınır.",
+  'Teknelerde VIP şezlonglar, cabanalar ve premium hizmet sunulur.',
+] as const
+
 const DESCRIPTION =
-  "Çeşme'nin en kapsamlı online tekne turu rezervasyonu ve güvenli bilet satış platformu. Poseidon ile Ege koylarını keşfedin."
+  "Çeşme'de günlük tekne turları ve özel yat kiralama hizmeti sunan, TÜRSAB üyesi bir aile işletmesi. Kaliteli zaman anlayışıyla, müşteri konforu için teknelere kapasitenin yalnızca %60'ı kadar yolcu alınır; teknelerde VIP şezlonglar, cabanalar ve premium hizmet sunulur. Biletler online alınır."
 
 /** Sitede (footer, WhatsApp butonu) ve Gizlilik Politikası'ndaki veri sorumlusu
  * bilgisinde görünen numara — şema görünen içerikle aynı olmalı (eskiden burada
@@ -284,4 +294,6 @@ export const BUSINESS_FACTS = {
   whatsappUrl: `https://wa.me/${WHATSAPP_E164}`,
   address: FULL_ADDRESS_LINE,
   sameAs: mergeSameAs(SAME_AS),
+  description: DESCRIPTION,
+  highlights: SERVICE_HIGHLIGHTS,
 } as const

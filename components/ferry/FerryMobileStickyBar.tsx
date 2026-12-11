@@ -8,6 +8,8 @@ interface FerryMobileStickyBarProps {
   currency: string
   numberLocale: string
   ctaLabel: string
+  perPersonLabel: string
+  continueForPriceLabel: string
   onReserve: () => void
   isModalOpen: boolean
 }
@@ -17,6 +19,8 @@ export default function FerryMobileStickyBar({
   currency,
   numberLocale,
   ctaLabel,
+  perPersonLabel,
+  continueForPriceLabel,
   onReserve,
   isModalOpen,
 }: FerryMobileStickyBarProps) {
@@ -26,13 +30,13 @@ export default function FerryMobileStickyBar({
     <div id={MOBILE_BOTTOM_CTA_BAR_ID} className={styles.bookingBar}>
       <div className={styles.bookingBarInner}>
         <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>Kişi Başı</span>
+          <span className={styles.priceFrom}>{perPersonLabel}</span>
           {fromPrice != null ? (
             <span className={styles.priceValue}>
               {fromPrice.toLocaleString(numberLocale)} {currency}
             </span>
           ) : (
-            <span className={styles.priceValueSmall}>Fiyat için devam edin</span>
+            <span className={styles.priceValueSmall}>{continueForPriceLabel}</span>
           )}
         </div>
         <div className={styles.rightBlock}>

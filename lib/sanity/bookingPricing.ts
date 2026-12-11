@@ -4,6 +4,7 @@
  */
 import { getEarliestBookableDateStr } from '@/lib/booking/bookingWindow'
 import { privateTourGroupPrice } from '@/lib/sanity/privateTour'
+import { findPrivateBoat } from '@/lib/sanity/privateBoats'
 import type {
   TourForBooking,
   TicketClassForBooking,
@@ -379,21 +380,26 @@ export function computePricingForSelection(
   counts: { adult: number; child: number; baby: number },
   selectedExtraKeys?: string[],
   extraNotes?: Record<string, string>,
-  extraQuantities?: Record<string, number>
+  extraQuantities?: Record<string, number>,
+  /** Özel turda seçilen tekne (privateBoats[]._key) — fiyatı teknenin fiyatıdır. */
+  privateBoatKey?: string | null
 ): PricingSummary | null {
   // Özel tur: kişi sayısından bağımsız tek grup fiyatı; sınıf, ekstra ve kapora yok.
   const groupPrice = privateTourGroupPrice(tour)
   if (tour && dateStr && groupPrice !== null) {
+    const boat = findPrivateBoat(tour, privateBoatKey)
+    const total = boat?.price ?? groupPrice
     return {
       unitPrices: [],
       extras: [],
       extrasTotal: 0,
-      total: groupPrice,
+      total,
       depositPercent: 0,
       depositAmount: 0,
-      remainingAmount: groupPrice,
+      remainingAmount: total,
       currency: 'TRY',
       privateTour: true,
+      ...(boat ? { privateBoatName: boat.name } : {}),
     }
   }
   if (!tour || !dateStr || !classKey) return null

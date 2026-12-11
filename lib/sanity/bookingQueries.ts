@@ -1,3 +1,4 @@
+import { PRIVATE_BOATS_GROQ } from '@/lib/sanity/privateBoatsGroq'
 import { client } from '@/lib/sanity'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { mergeTourForLocale } from '@/lib/i18n/mergeTourForLocale'
@@ -139,6 +140,7 @@ export const tourForBookingProjection = `{
   ticketBoatName,
   privateTour,
   privateTourPrice,
+  ${PRIVATE_BOATS_GROQ},
   extras[]{
     "key": _key,
     title,

@@ -1185,7 +1185,8 @@ export default defineType({
       name: 'privateTourPrice',
       title: 'Grup fiyatı (₺)',
       type: 'number',
-      description: 'Tüm grup için toplam fiyat — kişi sayısından bağımsız.',
+      description:
+        'Tüm grup için toplam fiyat — kişi sayısından bağımsız. Aşağıda tekne listesi doluysa ve "Her teknenin kendi fiyatı" seçiliyse, fiyatı olmayan teknelerde bu kullanılır.',
       hidden: ({ document }) => !document?.privateTour,
       validation: (Rule) =>
         Rule.min(1).custom((value, context) => {
@@ -1193,6 +1194,70 @@ export default defineType({
           if (doc?.privateTour && (value == null || value <= 0)) return 'Özel tur için grup fiyatı zorunludur'
           return true
         }),
+    }),
+    defineField({
+      name: 'privateBoats',
+      title: 'Seçilebilecek tekneler',
+      description:
+        'Doluysa müşteri rezervasyonda kişi sayısı ve tarihten sonra tekne seçer (fotoğraflar, olanaklar ve özellikler "Yat kiralama" kaydından gelir). Boş bırakılırsa tekne seçimi adımı çıkmaz.',
+      type: 'array',
+      hidden: ({ document }) => !document?.privateTour,
+      of: [
+        {
+          type: 'object',
+          name: 'privateBoatOption',
+          title: 'Tekne',
+          fields: [
+            defineField({
+              name: 'yacht',
+              title: 'Tekne',
+              type: 'reference',
+              to: [{ type: 'yachtRental' }],
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'recommended',
+              title: 'Kaptanın tavsiyesi',
+              description: 'Açıksa tekne listede "Kaptanın tavsiyesi" etiketiyle çıkar ve önceden seçili gelir.',
+              type: 'boolean',
+              initialValue: false,
+            }),
+            defineField({
+              name: 'price',
+              title: 'Bu turdaki fiyatı (₺, isteğe bağlı)',
+              description:
+                'Boş bırakılırsa aşağıdaki "Tekne fiyatı" ayarına göre teknenin günlük başlangıç fiyatı ya da turun grup fiyatı kullanılır.',
+              type: 'number',
+              validation: (Rule) => Rule.min(1),
+            }),
+          ],
+          preview: {
+            select: { title: 'yacht.name', recommended: 'recommended', price: 'price', media: 'yacht.mainImage' },
+            prepare({ title, recommended, price, media }) {
+              const parts = [
+                recommended ? 'Kaptanın tavsiyesi' : null,
+                typeof price === 'number' ? `${price.toLocaleString('tr-TR')} ₺` : null,
+              ].filter(Boolean)
+              return { title: title || 'Tekne seçilmedi', subtitle: parts.join(' · ') || undefined, media }
+            },
+          },
+        },
+      ],
+    }),
+    defineField({
+      name: 'privateBoatPricing',
+      title: 'Tekne fiyatı',
+      description: 'Tekne seçiminde her teknenin fiyatı nereden gelsin? Teknede "Bu turdaki fiyatı" girildiyse her zaman o kullanılır.',
+      type: 'string',
+      options: {
+        list: [
+          { title: 'Tüm teknelerde aynı: yukarıdaki grup fiyatı', value: 'fixed' },
+          { title: 'Her teknenin kendi fiyatı: yat kiralamadaki günlük başlangıç fiyatı', value: 'perBoat' },
+        ],
+        layout: 'radio',
+      },
+      initialValue: 'fixed',
+      hidden: ({ document }) => !document?.privateTour || !(document?.privateBoats as unknown[] | undefined)?.length,
     }),
 
     // 12) Bilet Sınıfları ve Yaşa Göre Fiyat

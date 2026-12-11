@@ -21,6 +21,7 @@ import FerryIslandGuide from '@/components/ferry/FerryIslandGuide'
 import { cheapestVessel, vesselAgeTiers } from '@/components/ferry/ferryTypes'
 import { getTuryolRoute, TURYOL_FARES_PERIOD, TURYOL_ROUTES, type TuryolRoute } from '@/lib/ferry/turyolRoutes'
 import { getIslandGuide, ISLAND_PHOTOS, type IslandPhotoKey } from '@/lib/ferry/islandGuides'
+import { applyCatalogTexts } from '@/lib/ferry/catalogTexts'
 
 type SanityImageish = {
   asset?: { _ref?: string }
@@ -152,7 +153,29 @@ async function getFerryRoute(slug: string, locale: SiteLocale): Promise<FerryRou
   } catch {
     raw = null
   }
-  if (raw) return mergeFerryRouteLocale(raw as unknown as Record<string, unknown>, locale) as unknown as FerryRouteData
+  if (raw) {
+    const rawRecord = raw as unknown as Record<string, unknown>
+    const merged = mergeFerryRouteLocale(rawRecord, locale) as unknown as FerryRouteData
+    // Belge yalnızca Türkçeyse diğer dillerde kodda yazılı çeviriler (Studio çevirisi öncelikli).
+    // Başlık alanları boş bırakılınca sayfa dilin varsayılan başlığını gösterir.
+    return applyCatalogTexts(merged, rawRecord, slug, locale, {
+      title: (t) => t.title,
+      seo: (t) => ({ ...(merged.seo ?? {}), metaTitle: null, metaDescription: t.metaDescription }),
+      durationLabel: (t) => t.durationLabel,
+      routeLabel: (t) => t.routeLabel,
+      departurePort: (t) => t.departurePort,
+      arrivalPort: (t) => t.arrivalPort,
+      bookingBullets: (t) => t.bookingBullets,
+      ctaButtonLabel: () => null,
+      aboutTitle: () => null,
+      aboutBody: (t) => t.about.map(textBlock),
+      knowBeforeYouGoTitle: () => null,
+      knowBeforeYouGo: (t) => t.knowBefore,
+      included: (t) => t.included,
+      notIncluded: (t) => t.notIncluded,
+      faqs: (t) => t.faqs,
+    })
+  }
   const catalog = getTuryolRoute(slug)
   return catalog ? ferryRouteFromCatalog(catalog, locale) : null
 }
@@ -226,7 +249,9 @@ export default async function FerryRoutePage({
       ? `Merhaba, ${data.title} hakkında bilgi almak istiyorum.`
       : locale === 'de'
         ? `Hallo, ich möchte Informationen zu ${data.title}.`
-        : `Hi, I'd like some information about ${data.title}.`)
+        : locale === 'ru'
+          ? `Здравствуйте, я хотел(а) бы узнать подробнее: ${data.title}.`
+          : `Hi, I'd like some information about ${data.title}.`)
   const ctaHref = baseWaHref ? `${baseWaHref}?text=${encodeURIComponent(waMessage)}` : '#'
 
   const ctaLabel = data.ctaButtonLabel?.trim() || ui.defaultCtaLabel

@@ -24,6 +24,8 @@ export type FerryPageUiStrings = {
   listEmptyMessage: string
   viewRouteButton: string
   perPersonLabel: string
+  /** Mobil alt şeritte fiyat yokken. */
+  continueForPriceLabel: string
   cardNoImage: string
   faresTitle: string
   faresOneWay: string
@@ -63,6 +65,7 @@ const TR: FerryPageUiStrings = {
   listEmptyMessage: 'Henüz feribot hattı eklenmemiş.',
   viewRouteButton: 'Seferi Görüntüle',
   perPersonLabel: 'Kişi Başı',
+  continueForPriceLabel: 'Fiyat için devam edin',
   cardNoImage: 'Görsel yok',
   faresTitle: 'Tekneler ve Fiyatlar',
   faresOneWay: 'Tek Yön',
@@ -102,6 +105,7 @@ const EN: FerryPageUiStrings = {
   listEmptyMessage: 'No ferry routes have been added yet.',
   viewRouteButton: 'View Route',
   perPersonLabel: 'Per Person',
+  continueForPriceLabel: 'Continue for prices',
   cardNoImage: 'No image',
   faresTitle: 'Vessels & Fares',
   faresOneWay: 'One Way',
@@ -140,6 +144,7 @@ const DE: FerryPageUiStrings = {
   listEmptyMessage: 'Es wurden noch keine Fährverbindungen hinzugefügt.',
   viewRouteButton: 'Route ansehen',
   perPersonLabel: 'Pro Person',
+  continueForPriceLabel: 'Weiter zu den Preisen',
   cardNoImage: 'Kein Bild',
   faresTitle: 'Schiffe & Preise',
   faresOneWay: 'Einfache Fahrt',
@@ -178,6 +183,7 @@ const RU: FerryPageUiStrings = {
   listEmptyMessage: 'Паромные маршруты пока не добавлены.',
   viewRouteButton: 'Посмотреть маршрут',
   perPersonLabel: 'За человека',
+  continueForPriceLabel: 'Цена — на следующем шаге',
   cardNoImage: 'Нет фото',
   faresTitle: 'Суда и цены',
   faresOneWay: 'В одну сторону',

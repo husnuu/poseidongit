@@ -90,6 +90,7 @@ export async function loadToursForLocale(locale: SiteLocale): Promise<TourListIt
         durationLabel: durationLabel || durationLabelRaw,
         priceFrom: merged.priceFrom,
         privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
+        privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
         category: isTourCategory((merged as { category?: unknown }).category)
           ? ((merged as { category?: unknown }).category as TourCategory)
           : 'daily',

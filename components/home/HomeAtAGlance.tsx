@@ -1,5 +1,9 @@
+import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Star } from 'lucide-react'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildItemListSchema } from '@/lib/seo'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 import type { TourListItem } from '@/components/tours/TourCard'
@@ -10,10 +14,20 @@ const NUMBER_LOCALE: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-GB', de
 /** Gizlilik Politikası'ndaki ticari marka adı (veri sorumlusu bölümü). */
 const BRAND = 'Poseidon Tekne Turu'
 
+/** Özet cümlesindeki iç bağlantılar (anahtar kelimeli bağlantı metni). */
+type SummaryLinks = {
+  tours: (text: string) => ReactNode
+  /** Yat bölümü kapalıysa null: cümleden yat kısmı tamamen çıkar. */
+  yachts: ((text: string) => ReactNode) | null
+}
+
 type Copy = {
   heading: string
   /** Tanım cümlesi ("X, … olan bir …dır") + kısa cevap. */
-  summary: (o: { hasYachts: boolean; minPrice: string | null }) => string
+  summary: (l: SummaryLinks) => ReactNode
+  /** Anasayfadaki yorumlar bölümüyle aynı puan/sayı biçimi. */
+  rating: (rating: string, count: string) => string
+  reviewsLink: string
   caption: string
   cols: { tour: string; duration: string; departure: string; price: string }
   perPerson: string
@@ -25,10 +39,17 @@ type Copy = {
 const COPY: Record<SiteLocale, Copy> = {
   tr: {
     heading: 'Çeşme tekne turları bir bakışta',
-    summary: ({ hasYachts, minPrice }) =>
-      `${BRAND}, Çeşme'de günlük tekne turları${hasYachts ? ' ve özel yat kiralama' : ''} hizmeti sunan, TÜRSAB üyesi bir tur işletmesidir. Biletler online alınır, rezervasyon onayı e-postayla gönderilir.${
-        minPrice ? ` Tur fiyatları kişi başı ${minPrice}'den başlar.` : ''
-      }`,
+    summary: ({ tours, yachts }) => (
+      <>
+        {BRAND}, Çeşme&apos;de {tours('günlük tekne turları')}
+        {yachts && <> ve {yachts('özel yat kiralama')}</>} hizmeti sunan, TÜRSAB üyesi bir aile işletmesidir. Kaliteli
+        zaman anlayışıyla, müşteri konforu için teknelerine kapasitesinin yalnızca %60&apos;ı kadar yolcu alır; teknelerde
+        VIP şezlonglar, cabanalar ve premium hizmet sunar. Biletler online alınır, rezervasyon onayı e-postayla
+        gönderilir.
+      </>
+    ),
+    rating: (rating, count) => `${rating} / 5.0 puan · ${count}+ doğrulanmış misafir yorumu`,
+    reviewsLink: 'Google yorumları',
     caption: 'Popüler turların süre, kalkış noktası ve fiyat karşılaştırması',
     cols: { tour: 'Tur', duration: 'Süre', departure: 'Kalkış', price: 'Başlangıç fiyatı' },
     perPerson: 'kişi başı',
@@ -38,10 +59,16 @@ const COPY: Record<SiteLocale, Copy> = {
   },
   en: {
     heading: 'Çeşme boat tours at a glance',
-    summary: ({ hasYachts, minPrice }) =>
-      `${BRAND} is a TÜRSAB-member tour operator in Çeşme offering daily boat tours${hasYachts ? ' and private yacht charters' : ''}. Tickets are booked online and confirmed by email.${
-        minPrice ? ` Tour prices start from ${minPrice} per person.` : ''
-      }`,
+    summary: ({ tours, yachts }) => (
+      <>
+        {BRAND} is a family-run, TÜRSAB-member tour operator in Çeşme offering {tours('daily boat tours')}
+        {yachts && <> and {yachts('private yacht charters')}</>}. Built around quality time, it fills its boats to only
+        60% of capacity for guests&apos; comfort and offers VIP sun loungers, cabanas and premium service on board.
+        Tickets are booked online and confirmed by email.
+      </>
+    ),
+    rating: (rating, count) => `Rated ${rating} / 5.0 by ${count}+ verified guests`,
+    reviewsLink: 'Google reviews',
     caption: 'Duration, departure point and price of our most popular tours',
     cols: { tour: 'Tour', duration: 'Duration', departure: 'Departure', price: 'From' },
     perPerson: 'per person',
@@ -51,10 +78,17 @@ const COPY: Record<SiteLocale, Copy> = {
   },
   de: {
     heading: 'Bootstouren in Çeşme auf einen Blick',
-    summary: ({ hasYachts, minPrice }) =>
-      `${BRAND} ist ein TÜRSAB-Mitglied und Tourveranstalter in Çeşme mit täglichen Bootstouren${hasYachts ? ' und privaten Yachtcharters' : ''}. Tickets werden online gebucht und per E-Mail bestätigt.${
-        minPrice ? ` Die Tourpreise beginnen bei ${minPrice} pro Person.` : ''
-      }`,
+    summary: ({ tours, yachts }) => (
+      <>
+        {BRAND} ist ein familiengeführter Tourveranstalter und TÜRSAB-Mitglied in Çeşme mit{' '}
+        {tours('täglichen Bootstouren')}
+        {yachts && <> und {yachts('privaten Yachtcharters')}</>}. Für hochwertige, entspannte Zeit an Bord und den Komfort
+        der Gäste werden die Boote nur zu 60 % ihrer Kapazität belegt; an Bord gibt es VIP-Sonnenliegen, Cabanas und
+        Premium-Service. Tickets werden online gebucht und per E-Mail bestätigt.
+      </>
+    ),
+    rating: (rating, count) => `Bewertet mit ${rating} / 5.0 von über ${count} verifizierten Gästen`,
+    reviewsLink: 'Google-Bewertungen',
     caption: 'Dauer, Abfahrtsort und Preis unserer beliebtesten Touren',
     cols: { tour: 'Tour', duration: 'Dauer', departure: 'Abfahrt', price: 'Ab' },
     perPerson: 'pro Person',
@@ -64,10 +98,17 @@ const COPY: Record<SiteLocale, Copy> = {
   },
   ru: {
     heading: 'Морские прогулки в Чешме: коротко',
-    summary: ({ hasYachts, minPrice }) =>
-      `${BRAND} — туроператор в Чешме, член TÜRSAB, который проводит ежедневные морские прогулки${hasYachts ? ' и сдаёт яхты в частную аренду' : ''}. Билеты бронируются онлайн, подтверждение приходит по электронной почте.${
-        minPrice ? ` Цены на туры — от ${minPrice} с человека.` : ''
-      }`,
+    summary: ({ tours, yachts }) => (
+      <>
+        {BRAND} — семейный туроператор в Чешме, член TÜRSAB, который проводит{' '}
+        {tours('ежедневные морские прогулки')}
+        {yachts && <> и сдаёт {yachts('яхты в частную аренду')}</>}. Ради качественного отдыха и комфорта гостей лодки
+        заполняются лишь на 60% вместимости; на борту — VIP-шезлонги, беседки-кабаны и премиальный сервис. Билеты
+        бронируются онлайн, подтверждение приходит по электронной почте.
+      </>
+    ),
+    rating: (rating, count) => `Оценка ${rating} / 5.0 от более чем ${count} проверенных гостей`,
+    reviewsLink: 'Отзывы Google',
     caption: 'Продолжительность, место отправления и цена популярных туров',
     cols: { tour: 'Тур', duration: 'Длительность', departure: 'Отправление', price: 'Цена от' },
     perPerson: 'с человека',
@@ -86,17 +127,24 @@ const COPY: Record<SiteLocale, Copy> = {
  * HTML'de gerçek bir <table> (başlıklar ekran okuyucu/tarayıcı botları için
  * sr-only) ama görünümde küçük fotoğraflı sade bir liste: her satır blok/flex,
  * küçük görsel satıra göre mutlak konumlu, tur linki tüm satırı kaplar.
+ *
+ * Arama için ek olarak: özet cümlesinde tur/yat sayfalarına anahtar kelimeli iç
+ * bağlantılar, yorumlar bölümüyle aynı (TravelAgency şemasındaki) puan satırı ve
+ * tablodaki turların ItemList şeması.
  */
 export default function HomeAtAGlance({
   tours,
   hasYachts,
   updatedAt,
+  rating,
   locale,
 }: {
   tours: TourListItem[]
   hasYachts: boolean
   /** Tablodaki turların en yeni güncellenme zamanı (Sanity _updatedAt). */
   updatedAt: string | null
+  /** Anasayfa yorumlar bölümünün canlı toplamı; şemadaki aggregateRating ile aynı. */
+  rating?: { value: number; count: number; url: string | null } | null
   locale: SiteLocale
 }) {
   const rows = tours.filter((t) => t.title && t.slug)
@@ -107,16 +155,33 @@ export default function HomeAtAGlance({
   const price = (n: number) => `${n.toLocaleString(numLoc)} ₺`
   // Kartlarla aynı fiyat (Sanity'de kart indirimi açıksa indirimli).
   const shownPrice = (t: TourListItem) => tourCardDisplayPrice(t)
-  const perPersonPrices = rows
-    .filter((t) => !t.privateTour)
-    .map(shownPrice)
-    .filter((n): n is number => n != null)
-  const minPrice = perPersonPrices.length ? price(Math.min(...perPersonPrices)) : null
   const updated = updatedAt ? new Date(updatedAt) : null
   const updatedValid = updated && !Number.isNaN(updated.getTime()) ? updated : null
+  const showRating = rating != null && rating.count > 0 && Number.isFinite(rating.value)
+
+  const inlineLink = (href: string) => (text: string) => (
+    <Link
+      href={withLocalePath(locale, href)}
+      className="font-semibold text-[var(--secondary,#131719)] underline decoration-primary/40 decoration-2 underline-offset-[3px] transition-colors hover:text-[var(--primary,#2168b8)] hover:decoration-primary"
+    >
+      {text}
+    </Link>
+  )
+
+  const itemListSchema = {
+    ...buildItemListSchema(
+      rows.map((t) => ({
+        name: t.title!.replace(/\s+/g, ' ').trim(),
+        url: withLocalePath(locale, `/tur/${t.slug}`),
+        ...(t.coverImageUrl ? { image: t.coverImageUrl } : {}),
+      })),
+    ),
+    name: copy.heading,
+  }
 
   return (
     <section className="w-full bg-white py-14 md:py-20" aria-labelledby="home-glance-heading">
+      <JsonLd data={itemListSchema} />
       {/* Mobil sıra: giriş → liste → buton/tarih. lg'de giriş + buton solda, liste sağda. */}
       <div className="mx-auto max-w-[1200px] px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr] lg:gap-x-16">
         {/* Başlık/metin stili ana sayfanın diğer bölümleriyle aynı (Hakkımızda, SSS, Popüler Turlar). */}
@@ -129,8 +194,33 @@ export default function HomeAtAGlance({
             {copy.heading}
           </h2>
           <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-[var(--text-color,#58595b)] md:mt-5 md:text-base lg:mx-0">
-            {copy.summary({ hasYachts, minPrice })}
+            {copy.summary({ tours: inlineLink('/turlar'), yachts: hasYachts ? inlineLink('/yat-kiralama') : null })}
           </p>
+          {showRating && (
+            <p className="mx-auto mt-4 flex max-w-[560px] flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[14px] text-[var(--secondary,#131719)] lg:mx-0 lg:justify-start">
+              <span className="inline-flex items-center gap-0.5" aria-hidden>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Star
+                    key={i}
+                    className={`h-4 w-4 ${i < Math.round(rating!.value) ? 'fill-[#f5b301] text-[#f5b301]' : 'fill-[#e5e5e5] text-[#e5e5e5]'}`}
+                  />
+                ))}
+              </span>
+              <span className="font-semibold">
+                {copy.rating(rating!.value.toFixed(1), rating!.count.toLocaleString(numLoc))}
+              </span>
+              {rating!.url && (
+                <a
+                  href={rating!.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[var(--primary,#2168b8)] underline decoration-primary/40 underline-offset-[3px] hover:decoration-primary"
+                >
+                  {copy.reviewsLink}
+                </a>
+              )}
+            </p>
+          )}
         </div>
 
         <table className="mt-8 w-full border-collapse text-left lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-4">

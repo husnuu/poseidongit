@@ -10,8 +10,9 @@ import type { IslandKey, IslandPhotoKey } from './islandGuides'
  *
  * Sanity'de aynı slug'la bir "Feribot Hattı" belgesi varsa (örn. cesme-sakiz)
  * sayfa metinleri ve galeri Sanity'den gelir; fiyatlar, tekne seçimi ve "Ada
- * hakkında" bölümü buradan. Belgesi olmayan hatlar (`page` dolu) tamamen
- * buradaki metinlerle kurulur.
+ * hakkında" bölümü buradan. O hattın `page.texts` çevirileri, Studio'da elle
+ * çevirisi girilmemiş dillerde Sanity metninin yerine kullanılır (catalogTexts.ts).
+ * Belgesi olmayan hatlar tamamen buradaki metinlerle kurulur.
  */
 
 /** Fiyatların referans alındığı sefer dönemi (sayfadaki fiyat notunda gösterilir). */
@@ -78,6 +79,13 @@ const notIncluded = (local: Localized<string>): Localized<string[]> => ({
   ru: ['Шенгенская виза / виза острова', 'Выездной сбор Турции', local.ru, 'Экскурсии и развлечения на острове', 'Личные расходы'],
 })
 
+const CHIOS_NOT_INCLUDED = notIncluded({
+  tr: 'Sakız Adası’ndaki transfer ve ulaşım',
+  en: 'Transfers and transport on Chios',
+  de: 'Transfers und Verkehrsmittel auf Chios',
+  ru: 'Трансферы и транспорт на Хиосе',
+})
+
 const LESVOS_NOT_INCLUDED = notIncluded({
   tr: 'Midilli’deki transfer ve ulaşım',
   en: 'Transfers and transport on Lesvos',
@@ -119,6 +127,111 @@ export const TURYOL_ROUTES: TuryolRoute[] = [
         vehicleFares: { oneWay: vehicle(100, 50), roundTrip: vehicle(150, 80), sameDay: vehicle(150, 80) },
       },
     ],
+    /* Bu hattın Sanity belgesi var ve Türkçe sayfa Sanity'den gelir. Belgede
+       elle girilmiş çeviri olmayan dillerde (EN/DE/RU) metinler buradan alınır
+       (bkz. feribot/[slug]/page.tsx ve listFerryRoutes.ts); belge silinirse
+       sayfa tamamen buradan kurulur. TR metni Sanity'deki içeriğin aynısıdır. */
+    page: {
+      images: ['sakiz/mesta', 'sakiz/pirgi', 'sakiz/nea-moni'],
+      texts: {
+        tr: {
+          title: 'Çeşme ↔ Sakız Feribot Bileti',
+          cardDescription: 'Imbros katamaranıyla yaklaşık 17 dakikada ya da Chios araçlı feribotuyla Çeşme’den Sakız’a.',
+          metaDescription: 'Çeşme – Sakız (Chios) feribot bileti: Imbros katamaran ve Chios araçlı feribot Euro fiyatları, yaklaşık 17 dakikalık yolculuk ve Sakız gezi rehberi.',
+          durationLabel: '17 Dakikalık Deniz Yolculuğu',
+          routeLabel: 'Çeşme Ulusoy Limanı ↔ Sakız (Chios) Limanı',
+          departurePort: 'Çeşme Ulusoy Limanı',
+          arrivalPort: 'Sakız (Chios) Limanı',
+          bookingBullets: ['Feribot bileti, Çeşme ↔ Sakız', 'Hızlı Katamaran ile sadece 17 dakika'],
+          about: [
+            'Çeşme’nin hemen karşısında, Ege’nin en güzel Yunan adalarından biri sizi bekliyor: Sakız Adası (Chios). Kısa bir deniz yolculuğuyla Türkiye’den Yunanistan’a geçin; ister günübirlik keşfedin, ister birkaç gün kalıp adanın farklı köşelerini gezin.',
+            'Sakız, yalnızca güzel plajlarıyla değil; taş köyleri, dar sokakları, tavernaları ve adaya adını veren dünyaca ünlü damla sakızıyla da tanınıyor. Limana vardığınızda kafeler, restoranlar ve alışveriş noktaları sizi karşılıyor.',
+            'Biraz daha zamanınız varsa adanın güneyindeki Pyrgi ve Mesta gibi Orta Çağ köylerini keşfedebilir, Ege koylarında yüzebilir ve geleneksel Yunan tavernalarında deniz ürünlerinin tadını çıkarabilirsiniz.',
+            'Çeşme’den Sakız’a tek yön, aynı gün gidiş-dönüş veya farklı gün dönüş seçeneklerinden seyahat planınıza uygun olan bileti seçebilirsiniz.',
+            'Pasaport ve gerekli vize/seyahat belgelerinizi yanınıza almayı unutmayın.',
+          ],
+          knowBefore: [PASSPORT.tr],
+          included: ['Çeşme ↔ Sakız (Chios) feribot bileti', ONE_WAY_OR_RETURN.tr],
+          notIncluded: CHIOS_NOT_INCLUDED.tr,
+          faqs: [
+            { question: 'Çeşme’den Sakız Adası’na feribot yolculuğu ne kadar sürüyor?', answer: 'Sefer süresi kullanılan feribot ve sefere göre değişiklik gösterebilir. Hızlı feribotlarda yolculuk yaklaşık 17 dakika sürerken arabalı vapurlu seferlerde süre daha uzun olabilir.' },
+            { question: 'Sakız Adası’na günübirlik gidilebilir mi?', answer: 'Evet. Uygun gidiş ve dönüş seferlerini seçerek Çeşme’den Sakız Adası’na günübirlik seyahat edebilirsiniz.' },
+          ],
+        },
+        en: {
+          title: 'Çeşme ↔ Chios Ferry Ticket',
+          cardDescription: 'From Çeşme to Chios in about 17 minutes on the Imbros catamaran, or on the Chios car ferry.',
+          metaDescription: 'Çeşme – Chios ferry tickets: fares in euros for the Imbros catamaran and the Chios car ferry, a crossing of about 17 minutes and a Chios travel guide.',
+          durationLabel: '17-minute crossing',
+          routeLabel: 'Çeşme Ulusoy Port ↔ Chios Port',
+          departurePort: 'Çeşme Ulusoy Port',
+          arrivalPort: 'Chios Port',
+          bookingBullets: ['Ferry ticket, Çeşme ↔ Chios', 'Only 17 minutes by fast catamaran'],
+          about: [
+            'Right across from Çeşme, one of the most beautiful Greek islands in the Aegean is waiting for you: Chios. A short sea crossing takes you from Türkiye to Greece — explore the island on a day trip, or stay a few days and discover its different corners.',
+            'Chios is known not only for its beaches but also for its stone villages, narrow lanes, tavernas and its world-famous mastic, which gives the island its Turkish name, Sakız. Cafés, restaurants and shops are waiting for you as soon as you reach the port.',
+            'If you have a little more time, you can visit medieval villages such as Pyrgi and Mesta in the south of the island, swim in Aegean coves and enjoy seafood in traditional Greek tavernas.',
+            'For Çeşme to Chios you can choose the ticket that suits your plans: one-way, same-day return or return on a different day.',
+            'Don’t forget your passport and any visa or travel documents you need.',
+          ],
+          knowBefore: [PASSPORT.en],
+          included: ['Çeşme ↔ Chios ferry ticket', ONE_WAY_OR_RETURN.en],
+          notIncluded: CHIOS_NOT_INCLUDED.en,
+          faqs: [
+            { question: 'How long is the ferry from Çeşme to Chios?', answer: 'It depends on the vessel and the sailing. The fast ferry takes about 17 minutes; sailings on the car ferry can take longer.' },
+            { question: 'Can I visit Chios on a day trip?', answer: 'Yes. Choose suitable outbound and return sailings and you can go from Çeşme to Chios and back on the same day.' },
+          ],
+        },
+        de: {
+          title: 'Çeşme ↔ Chios Fährticket',
+          cardDescription: 'Mit dem Katamaran Imbros in rund 17 Minuten oder mit der Autofähre Chios von Çeşme nach Chios.',
+          metaDescription: 'Çeşme – Chios Fährtickets: Preise in Euro für den Katamaran Imbros und die Autofähre Chios, rund 17 Minuten Überfahrt und Reiseinfos zu Chios.',
+          durationLabel: '17 Minuten Überfahrt',
+          routeLabel: 'Hafen Çeşme Ulusoy ↔ Hafen Chios',
+          departurePort: 'Hafen Çeşme Ulusoy',
+          arrivalPort: 'Hafen Chios',
+          bookingBullets: ['Fährticket, Çeşme ↔ Chios', 'Mit dem schnellen Katamaran in nur 17 Minuten'],
+          about: [
+            'Direkt gegenüber von Çeşme wartet eine der schönsten griechischen Inseln der Ägäis auf Sie: Chios. Eine kurze Überfahrt bringt Sie von der Türkei nach Griechenland – entdecken Sie die Insel an einem Tag oder bleiben Sie ein paar Tage und erkunden Sie ihre verschiedenen Ecken.',
+            'Chios ist nicht nur für seine Strände bekannt, sondern auch für Steindörfer, enge Gassen, Tavernen und den weltberühmten Mastix, dem die Insel ihren türkischen Namen Sakız verdankt. Am Hafen erwarten Sie gleich Cafés, Restaurants und Geschäfte.',
+            'Wenn Sie etwas mehr Zeit haben, besuchen Sie im Süden der Insel mittelalterliche Dörfer wie Pyrgi und Mesta, schwimmen in den Buchten der Ägäis und genießen Meeresfrüchte in traditionellen griechischen Tavernen.',
+            'Für die Strecke Çeşme–Chios wählen Sie das passende Ticket: einfache Fahrt, Hin- und Rückfahrt am selben Tag oder Rückfahrt an einem anderen Tag.',
+            'Vergessen Sie nicht Ihren Reisepass und die nötigen Visa- bzw. Reisedokumente.',
+          ],
+          knowBefore: [PASSPORT.de],
+          included: ['Fährticket Çeşme ↔ Chios', ONE_WAY_OR_RETURN.de],
+          notIncluded: CHIOS_NOT_INCLUDED.de,
+          faqs: [
+            { question: 'Wie lange dauert die Fähre von Çeşme nach Chios?', answer: 'Das hängt vom Schiff und der Abfahrt ab. Mit der Schnellfähre dauert die Überfahrt etwa 17 Minuten, mit der Autofähre kann es länger dauern.' },
+            { question: 'Kann man Chios als Tagesausflug besuchen?', answer: 'Ja. Mit passenden Hin- und Rückfahrten reisen Sie von Çeşme aus an einem Tag nach Chios und zurück.' },
+          ],
+        },
+        ru: {
+          title: 'Билет на паром Чешме ↔ Хиос',
+          cardDescription: 'Из Чешме на Хиос примерно за 17 минут на катамаране «Имброс» или на автомобильном пароме «Хиос».',
+          metaDescription: 'Билеты на паром Чешме – Хиос: цены в евро на катамаран «Имброс» и автомобильный паром «Хиос», переправа около 17 минут и путеводитель по Хиосу.',
+          durationLabel: 'Переправа за 17 минут',
+          routeLabel: 'Порт Чешме Улусой ↔ порт Хиос',
+          departurePort: 'Порт Чешме Улусой',
+          arrivalPort: 'Порт Хиос',
+          bookingBullets: ['Билет на паром Чешме ↔ Хиос', 'Всего 17 минут на скоростном катамаране'],
+          about: [
+            'Прямо напротив Чешме вас ждёт один из самых красивых греческих островов Эгейского моря — Хиос. Короткая морская переправа — и вы уже в Греции: можно съездить на один день или остаться на несколько дней и посмотреть разные уголки острова.',
+            'Хиос известен не только пляжами, но и каменными деревнями, узкими улочками, тавернами и всемирно известной мастикой — по-турецки остров так и называется: Сакыз. В порту вас сразу встретят кафе, рестораны и магазины.',
+            'Если у вас есть чуть больше времени, загляните в средневековые деревни Пирги и Места на юге острова, искупайтесь в эгейских бухтах и попробуйте морепродукты в традиционных греческих тавернах.',
+            'На направлении Чешме – Хиос можно выбрать подходящий билет: в одну сторону, туда и обратно в тот же день или с возвращением в другой день.',
+            'Не забудьте загранпаспорт и необходимые визы и документы для поездки.',
+          ],
+          knowBefore: [PASSPORT.ru],
+          included: ['Билет на паром Чешме ↔ Хиос', ONE_WAY_OR_RETURN.ru],
+          notIncluded: CHIOS_NOT_INCLUDED.ru,
+          faqs: [
+            { question: 'Сколько идёт паром из Чешме на Хиос?', answer: 'Зависит от судна и рейса. На скоростном пароме дорога занимает около 17 минут, на автомобильном пароме — дольше.' },
+            { question: 'Можно ли съездить на Хиос на один день?', answer: 'Да. Выберите подходящие рейсы туда и обратно — и можно съездить из Чешме на Хиос и вернуться в тот же день.' },
+          ],
+        },
+      },
+    },
   },
   {
     slug: 'ayvalik-midilli',

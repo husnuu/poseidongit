@@ -14,7 +14,8 @@ interface BarMenuModalProps {
 
 /** Rezervasyon onay sayfasındaki "Bar menüsünü gör" tıklanınca ayrı bir sayfaya
     gitmek yerine açılan popup — /menu sayfasıyla aynı MenuPageClient içeriğini
-    bir modal içinde gösterir, veriyi /api/menu-items'tan kendi çeker. */
+    bir modal içinde gösterir, veriyi /api/menu-items'tan kendi çeker.
+    MenuPageClient (variant="modal") popup'ın kaydırma alanıdır; başlığı aria-labelledby hedefidir. */
 export default function BarMenuModal({ locale, onClose, closeAria = 'Kapat', loadingLabel = 'Yükleniyor…' }: BarMenuModalProps) {
   const [items, setItems] = useState<MenuItemCard[] | null>(null)
 
@@ -55,31 +56,28 @@ export default function BarMenuModal({ locale, onClose, closeAria = 'Kapat', loa
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[88vh] sm:rounded-2xl"
+        className="relative flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:h-[88vh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-shrink-0 items-center justify-between border-b border-zinc-100 px-5 py-4">
-          <h2 id="bar-menu-modal-title" className="sr-only">
-            Tekne Barı Menüsü
-          </h2>
-          <span aria-hidden />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeAria}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 transition-colors hover:bg-zinc-200"
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeAria}
+          className="absolute right-3 top-3 z-40 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60"
+        >
+          <X className="h-5 w-5" aria-hidden />
+        </button>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {items === null ? (
-            <div className="py-16 text-center text-sm text-zinc-500">{loadingLabel}</div>
-          ) : (
-            <MenuPageClient items={items} locale={locale} />
-          )}
-        </div>
+        {items === null ? (
+          <>
+            <h2 id="bar-menu-modal-title" className="sr-only">
+              {loadingLabel}
+            </h2>
+            <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">{loadingLabel}</div>
+          </>
+        ) : (
+          <MenuPageClient items={items} locale={locale} variant="modal" titleId="bar-menu-modal-title" />
+        )}
       </div>
     </div>
   )

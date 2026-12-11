@@ -77,6 +77,8 @@ export type TourListItem = {
   priceFrom?: number | null
   /** Özel tur: priceFrom grup fiyatıdır — "Kişi başı" yerine "Grup fiyatı" yazılır. */
   privateTour?: boolean | null
+  /** Özel turda tekne fiyatları farklı: priceFrom en ucuz tekne — "Başlangıç fiyatı" yazılır. */
+  privateTourPriceFrom?: boolean | null
   /** Turlar sayfası filtresi (bkz. lib/tourCategories.ts). */
   category?: TourCategory | null
   isPopular?: boolean | null
@@ -108,6 +110,13 @@ const GROUP_PRICE_LABEL: Record<SiteLocale, string> = {
   en: 'Group price',
   de: 'Gruppenpreis',
   ru: 'Цена за группу',
+}
+
+const STARTING_PRICE_LABEL: Record<SiteLocale, string> = {
+  tr: 'Başlangıç fiyatı',
+  en: 'Starting price',
+  de: 'Preis ab',
+  ru: 'Цена от',
 }
 
 const FAVORITE_LABEL: Record<SiteLocale, string> = {
@@ -299,7 +308,7 @@ export default function TourCard({ tour, locale = 'tr' }: TourCardProps) {
         className="leading-tight"
         aria-label={
           tour.privateTour
-            ? `${GROUP_PRICE_LABEL[locale]}: ${hasDiscount ? discountedPriceFormatted : priceFormatted}`
+            ? `${(tour.privateTourPriceFrom ? STARTING_PRICE_LABEL : GROUP_PRICE_LABEL)[locale]}: ${hasDiscount ? discountedPriceFormatted : priceFormatted}`
             : tourUi.tourCardPerPersonFrom(hasDiscount ? discountedPriceFormatted : priceFormatted)
         }
       >
@@ -318,7 +327,9 @@ export default function TourCard({ tour, locale = 'tr' }: TourCardProps) {
           </span>
         )}
         <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide" style={{ color: ICON_MUTED }}>
-          {tour.privateTour ? GROUP_PRICE_LABEL[locale] : PER_PERSON_LABEL[locale]}
+          {tour.privateTour
+            ? (tour.privateTourPriceFrom ? STARTING_PRICE_LABEL : GROUP_PRICE_LABEL)[locale]
+            : PER_PERSON_LABEL[locale]}
         </span>
       </p>
     ) : null

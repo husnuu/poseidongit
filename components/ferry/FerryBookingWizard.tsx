@@ -110,6 +110,221 @@ function adultFareFor(v: FerryVessel, tripType: FerryTripType): number {
 const DEPARTURE_LABEL: Record<SiteLocale, string> = { tr: 'Gidiş', en: 'Departure', de: 'Hinfahrt', ru: 'Отправление' }
 const RETURN_LABEL: Record<SiteLocale, string> = { tr: 'Dönüş', en: 'Return', de: 'Rückfahrt', ru: 'Возвращение' }
 
+/** Rezervasyon penceresinde müşterinin gördüğü metinler. (Ekibe giden WhatsApp
+    mesajı bilerek her dilde Türkçe kalır — bkz. buildWhatsAppMessage.) */
+type WizardUi = {
+  close: string
+  selectMonth: string
+  selectYear: string
+  prevMonth: string
+  nextMonth: string
+  pickDeparture: string
+  pickReturn: string
+  pickPassengers: string
+  continue: string
+  tripType: string
+  date: string
+  perPerson: string
+  tearHere: string
+  totalToday: string
+  ticketType: string
+  passengers: string
+  ageRange: (min: number, max: number | null) => string
+  decrease: (label: string) => string
+  increase: (label: string) => string
+  ticketSummary: string
+  contactTitle: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  passengerInfo: string
+  passengerN: (n: number) => string
+  primarySameAsContact: string
+  notMe: string
+  birthDate: string
+  day: string
+  month: string
+  year: string
+  payment: string
+  sendWhatsapp: string
+  finalNote: (sendLabel: string) => string
+  total: string
+  back: string
+  toPayment: string
+}
+
+const WIZARD_UI: Record<SiteLocale, WizardUi> = {
+  tr: {
+    close: 'Kapat',
+    selectMonth: 'Ay seç',
+    selectYear: 'Yıl seç',
+    prevMonth: 'Önceki ay',
+    nextMonth: 'Sonraki ay',
+    pickDeparture: 'Gidiş tarihi seçin',
+    pickReturn: 'Dönüş tarihi seçin',
+    pickPassengers: 'Yolcu seçin',
+    continue: 'Devam Et',
+    tripType: 'Sefer tipi',
+    date: 'Tarih',
+    perPerson: 'kişi',
+    tearHere: 'Buradan yırtın',
+    totalToday: 'Bugün ödenecek toplam',
+    ticketType: 'Bilet tipi',
+    passengers: 'Yolcular',
+    ageRange: (min, max) => (max != null ? `${min}-${max} yaş` : `${min}+ yaş`),
+    decrease: (label) => `${label} azalt`,
+    increase: (label) => `${label} artır`,
+    ticketSummary: 'Bilet Özeti',
+    contactTitle: 'İletişim bilgileriniz',
+    firstName: 'Ad',
+    lastName: 'Soyad',
+    email: 'E-posta Adresiniz',
+    phone: 'Telefon Numarası',
+    passengerInfo: 'Yolcu bilgileri',
+    passengerN: (n) => `Yolcu ${n}`,
+    primarySameAsContact: 'Ana yolcu — iletişim bilgilerinizle aynı',
+    notMe: 'Bu yolcu ben değilim',
+    birthDate: 'Doğum tarihi',
+    day: 'Gün',
+    month: 'Ay',
+    year: 'Yıl',
+    payment: 'Ödeme',
+    sendWhatsapp: "WhatsApp'tan Gönder",
+    finalNote: (send) =>
+      `Bu bir ön rezervasyon talebidir. "${send}"e bastığınızda talebiniz ekibimize iletilir, ödeme ve kesin onay WhatsApp üzerinden tamamlanır.`,
+    total: 'Toplam Ücret',
+    back: 'Geri',
+    toPayment: 'Ödemeye Geç',
+  },
+  en: {
+    close: 'Close',
+    selectMonth: 'Select month',
+    selectYear: 'Select year',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    pickDeparture: 'Select a departure date',
+    pickReturn: 'Select a return date',
+    pickPassengers: 'Add passengers',
+    continue: 'Continue',
+    tripType: 'Trip type',
+    date: 'Date',
+    perPerson: 'person',
+    tearHere: 'Tear here',
+    totalToday: 'Total due today',
+    ticketType: 'Ticket type',
+    passengers: 'Passengers',
+    ageRange: (min, max) => (max != null ? `ages ${min}-${max}` : `ages ${min}+`),
+    decrease: (label) => `Fewer: ${label}`,
+    increase: (label) => `More: ${label}`,
+    ticketSummary: 'Ticket summary',
+    contactTitle: 'Your contact details',
+    firstName: 'First name',
+    lastName: 'Last name',
+    email: 'Email address',
+    phone: 'Phone number',
+    passengerInfo: 'Passenger details',
+    passengerN: (n) => `Passenger ${n}`,
+    primarySameAsContact: 'Lead passenger — same as your contact details',
+    notMe: 'This passenger is not me',
+    birthDate: 'Date of birth',
+    day: 'Day',
+    month: 'Month',
+    year: 'Year',
+    payment: 'Payment',
+    sendWhatsapp: 'Send via WhatsApp',
+    finalNote: (send) =>
+      `This is a booking request. When you tap "${send}", your request goes to our team; payment and final confirmation are completed on WhatsApp.`,
+    total: 'Total',
+    back: 'Back',
+    toPayment: 'Continue to payment',
+  },
+  de: {
+    close: 'Schließen',
+    selectMonth: 'Monat wählen',
+    selectYear: 'Jahr wählen',
+    prevMonth: 'Vorheriger Monat',
+    nextMonth: 'Nächster Monat',
+    pickDeparture: 'Hinfahrtsdatum wählen',
+    pickReturn: 'Rückfahrtsdatum wählen',
+    pickPassengers: 'Passagiere wählen',
+    continue: 'Weiter',
+    tripType: 'Fahrtart',
+    date: 'Datum',
+    perPerson: 'Person',
+    tearHere: 'Hier abtrennen',
+    totalToday: 'Heute zu zahlen',
+    ticketType: 'Ticketart',
+    passengers: 'Passagiere',
+    ageRange: (min, max) => (max != null ? `${min}–${max} Jahre` : `ab ${min} Jahren`),
+    decrease: (label) => `${label} weniger`,
+    increase: (label) => `${label} mehr`,
+    ticketSummary: 'Ticketübersicht',
+    contactTitle: 'Ihre Kontaktdaten',
+    firstName: 'Vorname',
+    lastName: 'Nachname',
+    email: 'E-Mail-Adresse',
+    phone: 'Telefonnummer',
+    passengerInfo: 'Angaben zu den Passagieren',
+    passengerN: (n) => `Passagier ${n}`,
+    primarySameAsContact: 'Hauptpassagier – wie Ihre Kontaktdaten',
+    notMe: 'Dieser Passagier bin nicht ich',
+    birthDate: 'Geburtsdatum',
+    day: 'Tag',
+    month: 'Monat',
+    year: 'Jahr',
+    payment: 'Zahlung',
+    sendWhatsapp: 'Per WhatsApp senden',
+    finalNote: (send) =>
+      `Dies ist eine Buchungsanfrage. Wenn Sie auf „${send}“ tippen, geht Ihre Anfrage an unser Team; Zahlung und endgültige Bestätigung erfolgen über WhatsApp.`,
+    total: 'Gesamtpreis',
+    back: 'Zurück',
+    toPayment: 'Weiter zur Zahlung',
+  },
+  ru: {
+    close: 'Закрыть',
+    selectMonth: 'Выбрать месяц',
+    selectYear: 'Выбрать год',
+    prevMonth: 'Предыдущий месяц',
+    nextMonth: 'Следующий месяц',
+    pickDeparture: 'Выберите дату отправления',
+    pickReturn: 'Выберите дату возвращения',
+    pickPassengers: 'Выберите пассажиров',
+    continue: 'Продолжить',
+    tripType: 'Тип поездки',
+    date: 'Дата',
+    perPerson: 'чел.',
+    tearHere: 'Линия отрыва',
+    totalToday: 'Итого к оплате сегодня',
+    ticketType: 'Тип билета',
+    passengers: 'Пассажиры',
+    ageRange: (min, max) => (max != null ? `${min}–${max} лет` : `от ${min} лет`),
+    decrease: (label) => `${label}: меньше`,
+    increase: (label) => `${label}: больше`,
+    ticketSummary: 'Сводка по билету',
+    contactTitle: 'Ваши контактные данные',
+    firstName: 'Имя',
+    lastName: 'Фамилия',
+    email: 'Электронная почта',
+    phone: 'Номер телефона',
+    passengerInfo: 'Данные пассажиров',
+    passengerN: (n) => `Пассажир ${n}`,
+    primarySameAsContact: 'Основной пассажир — совпадает с контактными данными',
+    notMe: 'Этот пассажир — не я',
+    birthDate: 'Дата рождения',
+    day: 'День',
+    month: 'Месяц',
+    year: 'Год',
+    payment: 'Оплата',
+    sendWhatsapp: 'Отправить в WhatsApp',
+    finalNote: (send) =>
+      `Это запрос на бронирование. После нажатия «${send}» запрос уйдёт нашей команде, а оплата и окончательное подтверждение пройдут в WhatsApp.`,
+    total: 'Итого',
+    back: 'Назад',
+    toPayment: 'Перейти к оплате',
+  },
+}
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
@@ -213,6 +428,7 @@ function MiniCalendar({ label, value, onChange, minIso, locale }: MiniCalendarPr
   }, [value])
 
   const monthNames = MONTH_NAMES_MAP[locale] ?? MONTH_NAMES_MAP.tr
+  const calUi = WIZARD_UI[locale] ?? WIZARD_UI.tr
   const monthOptions = useMemo(() => {
     const startMonth = viewYear === minParts.y ? minParts.m : 1
     return Array.from({ length: 12 - startMonth + 1 }, (_, i) => startMonth + i)
@@ -266,7 +482,7 @@ function MiniCalendar({ label, value, onChange, minIso, locale }: MiniCalendarPr
               className={styles.calendarMonthYearSelect}
               value={viewMonth}
               onChange={(e) => setViewMonth(Number(e.target.value))}
-              aria-label="Ay seç"
+              aria-label={calUi.selectMonth}
             >
               {monthOptions.map((m) => (
                 <option key={m} value={m}>
@@ -288,7 +504,7 @@ function MiniCalendar({ label, value, onChange, minIso, locale }: MiniCalendarPr
                 setViewYear(y)
                 if (y === minParts.y && viewMonth < minParts.m) setViewMonth(minParts.m)
               }}
-              aria-label="Yıl seç"
+              aria-label={calUi.selectYear}
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
@@ -306,13 +522,13 @@ function MiniCalendar({ label, value, onChange, minIso, locale }: MiniCalendarPr
           <button
             type="button"
             className={styles.calendarNavBtn}
-            aria-label="Önceki ay"
+            aria-label={calUi.prevMonth}
             disabled={isAtMinMonth}
             onClick={goPrev}
           >
             <ChevronLeft size={17} strokeWidth={2} aria-hidden />
           </button>
-          <button type="button" className={styles.calendarNavBtn} aria-label="Sonraki ay" onClick={goNext}>
+          <button type="button" className={styles.calendarNavBtn} aria-label={calUi.nextMonth} onClick={goNext}>
             <ChevronRight size={17} strokeWidth={2} aria-hidden />
           </button>
         </div>
@@ -412,6 +628,7 @@ export default function FerryBookingWizard({
   const stepLabels = STEP_LABELS[locale] ?? STEP_LABELS.tr
   const tripTypeLabels = TRIP_TYPE_LABELS[locale] ?? TRIP_TYPE_LABELS.tr
   const resolvedNotesTitle = notesTitle?.trim() || NOTES_TITLE_FALLBACK[locale] || NOTES_TITLE_FALLBACK.tr
+  const ui = WIZARD_UI[locale] ?? WIZARD_UI.tr
   const cashNoteText = cashNote?.trim() || null
   const extraFeeRows = (extraFees ?? []).filter(
     (f): f is { label: string; amount: string } => !!f?.label?.trim() && !!f?.amount?.trim(),
@@ -500,12 +717,12 @@ export default function FerryBookingWizard({
   // Referans site ile birebir: 1. adımda buton eksik olan şeye göre değişen bir
   // metin gösteriyor ("Gidiş tarihi seçin" vb.) — hepsi tamamlanınca "Devam Et".
   const step1ButtonLabel = !departureDate
-    ? 'Gidiş tarihi seçin'
+    ? ui.pickDeparture
     : tripType === 'diffday' && (!returnDate || returnDate < departureDate)
-      ? 'Dönüş tarihi seçin'
+      ? ui.pickReturn
       : totalPassengers <= 0
-        ? 'Yolcu seçin'
-        : 'Devam Et'
+        ? ui.pickPassengers
+        : ui.continue
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const passengerNamesValid = passengerSlots.every((_, i) => {
@@ -597,7 +814,7 @@ export default function FerryBookingWizard({
                 <p className={styles.ticketRouteTitle}>{routeLine}</p>
                 <div className={styles.ticketInfoGroup}>
                   <p className={styles.ticketInfoLineBold}>
-                    <span className={styles.ticketInfoLabel}>Sefer tipi:</span> {tripTypeLabels[tripType]}
+                    <span className={styles.ticketInfoLabel}>{ui.tripType}:</span> {tripTypeLabels[tripType]}
                   </p>
                   {selectedVessel && (
                     <p className={styles.ticketInfoLine}>
@@ -607,17 +824,17 @@ export default function FerryBookingWizard({
                   {tripType === 'diffday' ? (
                     <>
                       <p className={styles.ticketInfoLine}>
-                        <span className={styles.ticketInfoLabel}>Gidiş:</span>{' '}
+                        <span className={styles.ticketInfoLabel}>{DEPARTURE_LABEL[locale]}:</span>{' '}
                         {formatDateDisplay(departureDate, locale)}
                       </p>
                       <p className={styles.ticketInfoLine}>
-                        <span className={styles.ticketInfoLabel}>Dönüş:</span>{' '}
+                        <span className={styles.ticketInfoLabel}>{RETURN_LABEL[locale]}:</span>{' '}
                         {formatDateDisplay(returnDate, locale)}
                       </p>
                     </>
                   ) : (
                     <p className={styles.ticketInfoLine}>
-                      <span className={styles.ticketInfoLabel}>Tarih:</span> {formatDateDisplay(departureDate, locale)}
+                      <span className={styles.ticketInfoLabel}>{ui.date}:</span> {formatDateDisplay(departureDate, locale)}
                     </p>
                   )}
                   {activeTiers
@@ -627,7 +844,7 @@ export default function FerryBookingWizard({
                       const fare = fareForTier(tier, tripType, direction)
                       return (
                         <p key={tier.key} className={styles.ticketInfoLine}>
-                          {tier.label} × {c} ({formatMoney(fare, currency, numberLocale)}/kişi)
+                          {tier.label} × {c} ({formatMoney(fare, currency, numberLocale)}/{ui.perPerson})
                         </p>
                       )
                     })}
@@ -640,7 +857,7 @@ export default function FerryBookingWizard({
               </div>
 
               <div className={styles.ticketDividerLine} aria-hidden>
-                <span className={styles.ticketTearLabel}>Buradan yırtın</span>
+                <span className={styles.ticketTearLabel}>{ui.tearHere}</span>
               </div>
 
               <div className={styles.ticketStubRight}>
@@ -658,7 +875,7 @@ export default function FerryBookingWizard({
                     ))}
                   </div>
                 )}
-                <span className={styles.ticketTotalLabel}>Bugün ödenecek toplam</span>
+                <span className={styles.ticketTotalLabel}>{ui.totalToday}</span>
                 <span className={styles.ticketTotalValue}>{formatMoney(totalPrice, currency, numberLocale)}</span>
               </div>
             </div>
@@ -670,7 +887,7 @@ export default function FerryBookingWizard({
 
   return (
     <div className={styles.overlay} role="presentation">
-      <button type="button" aria-label="Kapat" className={styles.backdrop} onClick={onClose} />
+      <button type="button" aria-label={ui.close} className={styles.backdrop} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -682,7 +899,7 @@ export default function FerryBookingWizard({
           <h2 id={titleId} className={styles.title}>
             {ferryTitle}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Kapat" className={styles.closeBtn}>
+          <button type="button" onClick={onClose} aria-label={ui.close} className={styles.closeBtn}>
             <X size={20} strokeWidth={2} aria-hidden />
           </button>
         </div>
@@ -743,7 +960,7 @@ export default function FerryBookingWizard({
                 </>
               )}
 
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Bilet tipi</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.ticketType}</h3></div>
               <div className={styles.tabs}>
                 {(['oneway', 'sameday', 'diffday'] as FerryTripType[]).map((t) => (
                   <button
@@ -776,7 +993,7 @@ export default function FerryBookingWizard({
                 </div>
               )}
 
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Tarih</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.date}</h3></div>
               <MiniCalendar
                 label={DEPARTURE_LABEL[locale] ?? DEPARTURE_LABEL.tr}
                 value={departureDate}
@@ -816,16 +1033,11 @@ export default function FerryBookingWizard({
                 </div>
               )}
 
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Yolcular</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.passengers}</h3></div>
               <div className={styles.passengerList}>
                 {activeTiers.map((tier) => {
                   const fare = fareForTier(tier, tripType, direction)
-                  const ageText =
-                    tier.minAge != null
-                      ? tier.maxAge != null
-                        ? `${tier.minAge}-${tier.maxAge} yaş`
-                        : `${tier.minAge}+ yaş`
-                      : null
+                  const ageText = tier.minAge != null ? ui.ageRange(tier.minAge, tier.maxAge ?? null) : null
                   return (
                     <div key={tier.key} className={styles.passengerRow}>
                       <div>
@@ -840,7 +1052,7 @@ export default function FerryBookingWizard({
                           type="button"
                           onClick={() => setCount(tier.key, -1)}
                           className={styles.counterBtn}
-                          aria-label={`${tier.label} azalt`}
+                          aria-label={ui.decrease(tier.label)}
                           disabled={(counts[tier.key] ?? 0) <= 0}
                         >
                           <Minus size={16} strokeWidth={2.5} aria-hidden />
@@ -850,7 +1062,7 @@ export default function FerryBookingWizard({
                           type="button"
                           onClick={() => setCount(tier.key, 1)}
                           className={styles.counterBtn}
-                          aria-label={`${tier.label} artır`}
+                          aria-label={ui.increase(tier.label)}
                         >
                           <Plus size={16} strokeWidth={2.5} aria-hidden />
                         </button>
@@ -883,7 +1095,7 @@ export default function FerryBookingWizard({
                               type="button"
                               onClick={() => setVehicleCount(key, -1)}
                               className={styles.counterBtn}
-                              aria-label={`${label} azalt`}
+                              aria-label={ui.decrease(label)}
                               disabled={count <= 0}
                             >
                               <Minus size={16} strokeWidth={2.5} aria-hidden />
@@ -893,7 +1105,7 @@ export default function FerryBookingWizard({
                               type="button"
                               onClick={() => setVehicleCount(key, 1)}
                               className={styles.counterBtn}
-                              aria-label={`${label} artır`}
+                              aria-label={ui.increase(label)}
                             >
                               <Plus size={16} strokeWidth={2.5} aria-hidden />
                             </button>
@@ -920,7 +1132,7 @@ export default function FerryBookingWizard({
 
               {totalPassengers > 0 && (
                 <>
-                  <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Bilet Özeti</h3></div>
+                  <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.ticketSummary}</h3></div>
                   {ticketSummary}
                 </>
               )}
@@ -929,35 +1141,35 @@ export default function FerryBookingWizard({
 
           {step === 2 && (
             <>
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>İletişim bilgileriniz</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.contactTitle}</h3></div>
               <div className={styles.formGrid}>
                 <input
                   type="text"
-                  placeholder="Ad"
+                  placeholder={ui.firstName}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className={styles.textInput}
                 />
                 <input
                   type="text"
-                  placeholder="Soyad"
+                  placeholder={ui.lastName}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   className={styles.textInput}
                 />
                 <input
                   type="email"
-                  placeholder="E-posta Adresiniz"
+                  placeholder={ui.email}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={`${styles.textInput} ${styles.fullWidth}`}
                 />
                 <div className={styles.fullWidth}>
-                  <PhoneField label="Telefon Numarası" value={phone} onChange={setPhone} compact />
+                  <PhoneField label={ui.phone} value={phone} onChange={setPhone} compact />
                 </div>
               </div>
 
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Yolcu bilgileri</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.passengerInfo}</h3></div>
               <div className={styles.travelerStack}>
                 {passengerSlots.map((slot, i) => {
                   const p = passengers[i] ?? emptyPassenger()
@@ -966,7 +1178,7 @@ export default function FerryBookingWizard({
                   return (
                     <div key={i} className={styles.travelerCard}>
                       <h4 className={styles.travelerCardTitle}>
-                        Yolcu {i + 1} · {slot.tierLabel}
+                        {ui.passengerN(i + 1)} · {slot.tierLabel}
                       </h4>
 
                       {isPrimary && (
@@ -975,7 +1187,7 @@ export default function FerryBookingWizard({
                             <p className={styles.travelerSummaryLine}>
                               {firstName} {lastName}{' '}
                               <span className={styles.travelerSummaryMuted}>
-                                · Ana yolcu — iletişim bilgilerinizle aynı
+                                · {ui.primarySameAsContact}
                               </span>
                             </p>
                           )}
@@ -986,7 +1198,7 @@ export default function FerryBookingWizard({
                               checked={primaryIsDifferentPerson}
                               onChange={(e) => setPrimaryIsDifferentPerson(e.target.checked)}
                             />
-                            <span className={styles.travelerCheckboxLabel}>Bu yolcu ben değilim</span>
+                            <span className={styles.travelerCheckboxLabel}>{ui.notMe}</span>
                           </label>
                         </>
                       )}
@@ -995,14 +1207,14 @@ export default function FerryBookingWizard({
                         <div className={styles.travelerFormGrid}>
                           <input
                             type="text"
-                            placeholder="Ad"
+                            placeholder={ui.firstName}
                             value={p.firstName}
                             onChange={(e) => updatePassenger(i, { firstName: e.target.value })}
                             className={styles.textInput}
                           />
                           <input
                             type="text"
-                            placeholder="Soyad"
+                            placeholder={ui.lastName}
                             value={p.lastName}
                             onChange={(e) => updatePassenger(i, { lastName: e.target.value })}
                             className={styles.textInput}
@@ -1010,14 +1222,14 @@ export default function FerryBookingWizard({
                         </div>
                       )}
 
-                      <span className={styles.travelerFieldLabel}>Doğum tarihi</span>
+                      <span className={styles.travelerFieldLabel}>{ui.birthDate}</span>
                       <div className={styles.travelerFormGrid}>
                         <select
                           value={p.birthDay}
                           onChange={(e) => updatePassenger(i, { birthDay: e.target.value })}
                           className={styles.select}
                         >
-                          <option value="">Gün</option>
+                          <option value="">{ui.day}</option>
                           {DAYS.map((d) => (
                             <option key={d} value={d}>
                               {d}
@@ -1029,8 +1241,8 @@ export default function FerryBookingWizard({
                           onChange={(e) => updatePassenger(i, { birthMonth: e.target.value })}
                           className={styles.select}
                         >
-                          <option value="">Ay</option>
-                          {MONTHS_TR.map((m, mi) => (
+                          <option value="">{ui.month}</option>
+                          {(MONTH_NAMES_MAP[locale] ?? MONTHS_TR).map((m, mi) => (
                             <option key={m} value={mi + 1}>
                               {m}
                             </option>
@@ -1041,7 +1253,7 @@ export default function FerryBookingWizard({
                           onChange={(e) => updatePassenger(i, { birthYear: e.target.value })}
                           className={`${styles.select} ${styles.fullWidth}`}
                         >
-                          <option value="">Yıl</option>
+                          <option value="">{ui.year}</option>
                           {YEARS.map((y) => (
                             <option key={y} value={y}>
                               {y}
@@ -1077,19 +1289,16 @@ export default function FerryBookingWizard({
                 </>
               )}
 
-              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>Ödeme</h3></div>
+              <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.payment}</h3></div>
               {ticketSummary}
-              <p className={styles.finalNote}>
-                Bu bir ön rezervasyon talebidir. "WhatsApp'tan Gönder"e bastığınızda talebiniz ekibimize iletilir,
-                ödeme ve kesin onay WhatsApp üzerinden tamamlanır.
-              </p>
+              <p className={styles.finalNote}>{ui.finalNote(ui.sendWhatsapp)}</p>
             </>
           )}
         </div>
 
         <div className={styles.footer}>
           <div className={styles.footerTotal}>
-            <span className={styles.footerTotalLabel}>Toplam Ücret</span>
+            <span className={styles.footerTotalLabel}>{ui.total}</span>
             <span className={styles.footerTotalValue}>
               {totalPassengers > 0
                 ? formatMoney(totalPrice, currency, numberLocale)
@@ -1101,7 +1310,7 @@ export default function FerryBookingWizard({
           <div className={styles.footerActions}>
             {step > 1 && (
               <button type="button" className={styles.backBtn} onClick={() => setStep((s) => (s - 1) as 1 | 2)}>
-                <ChevronLeft size={18} strokeWidth={2} aria-hidden /> Geri
+                <ChevronLeft size={18} strokeWidth={2} aria-hidden /> {ui.back}
               </button>
             )}
             {step === 1 && (
@@ -1111,12 +1320,12 @@ export default function FerryBookingWizard({
             )}
             {step === 2 && (
               <button type="button" className={styles.nextBtn} disabled={!step2Valid} onClick={() => setStep(3)}>
-                Ödemeye Geç
+                {ui.toPayment}
               </button>
             )}
             {step === 3 && (
               <button type="button" className={styles.nextBtn} disabled={!waBaseHref} onClick={handleSend}>
-                WhatsApp&apos;tan Gönder
+                {ui.sendWhatsapp}
               </button>
             )}
           </div>

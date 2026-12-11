@@ -73,7 +73,7 @@ export async function GET() {
 
   const body = `# ${SITE_BRAND.tr} — Poseidon
 
-> Çeşme (İzmir) çıkışlı günlük tekne turları, gün batımı turu, tüplü dalış, özel yat kiralama ve Sakız, Midilli ve Kos feribot biletleri için online rezervasyon ve bilet satış sitesi. Biletler online alınır; rezervasyon onayı e-posta ile gönderilir.
+> Çeşme (İzmir) çıkışlı günlük tekne turları, gün batımı turu, tüplü dalış, özel yat kiralama ve Sakız, Midilli ve Kos feribot biletleri için online rezervasyon ve bilet satış sitesi. TÜRSAB üyesi bir aile işletmesidir; müşteri konforu için teknelere kapasitenin yalnızca %60'ı kadar yolcu alınır, teknelerde VIP şezlonglar, cabanalar ve premium hizmet sunulur. Biletler online alınır; rezervasyon onayı e-posta ile gönderilir.
 
 İşletme: ${BUSINESS_FACTS.name}
 Adres: ${BUSINESS_FACTS.address}
@@ -81,6 +81,10 @@ Telefon: ${BUSINESS_FACTS.telephone}
 E-posta: ${BUSINESS_FACTS.email}
 WhatsApp: ${BUSINESS_FACTS.whatsappUrl}
 Diller: Türkçe (${base}), English (${base}/en), Deutsch (${base}/de), Русский (${base}/ru)
+
+## Hizmet anlayışı
+
+${BUSINESS_FACTS.highlights.map((h) => `- ${h}`).join('\n')}
 
 ## Tekne turları
 

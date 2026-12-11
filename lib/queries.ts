@@ -1,3 +1,4 @@
+import { PRIVATE_BOATS_GROQ, TOUR_CARD_PRICE_GROQ } from '@/lib/sanity/privateBoatsGroq'
 /** Tüm yayımlanmış tur slug'ları (generateStaticParams / sitemap için) */
 export const tourSlugsQuery = `*[_type == "tour" && defined(slug.current)]{ "slug": slug.current }`
 
@@ -277,6 +278,7 @@ export const tourBySlugQuery = `*[_type == "tour" && slug.current == $slug][0] {
   ticketBoatName,
   privateTour,
   privateTourPrice,
+  ${PRIVATE_BOATS_GROQ},
   extras[]{
     "key": _key,
     title,
@@ -616,6 +618,7 @@ export const tourByLocaleSlugQuery = `*[_type == "tour" && (
   ticketBoatName,
   privateTour,
   privateTourPrice,
+  ${PRIVATE_BOATS_GROQ},
   extras[]{
     "key": _key,
     title,
@@ -958,8 +961,8 @@ export const homePageHeroQuery = `*[_type == "homePage"][0] {
       shortDescription,
       "durationLabel": quickFacts.durationText,
       "departureLabel": quickFacts.meetingLocation,
-      // Özel turda kart fiyatı grup fiyatıdır (bkz. lib/sanity/privateTour.ts).
-      "priceFrom": select(privateTour == true && privateTourPrice > 0 => privateTourPrice, ticketClasses[0].pricesByAge[0].price),
+      // Özel turda kart fiyatı grup fiyatı ya da en ucuz teknenin fiyatıdır (bkz. lib/sanity/privateBoatsGroq.ts).
+      ${TOUR_CARD_PRICE_GROQ},
       "privateTour": privateTour == true && privateTourPrice > 0,
       cardDiscount{ enabled, percentage },
       rating,
@@ -1143,8 +1146,8 @@ export const contactPageQuery = `coalesce(
     shortDescription,
     "durationLabel": quickFacts.durationText,
     "departureLabel": quickFacts.meetingLocation,
-    // Özel turda kart fiyatı grup fiyatıdır (bkz. lib/sanity/privateTour.ts).
-    "priceFrom": select(privateTour == true && privateTourPrice > 0 => privateTourPrice, ticketClasses[0].pricesByAge[0].price),
+    // Özel turda kart fiyatı grup fiyatı ya da en ucuz teknenin fiyatıdır (bkz. lib/sanity/privateBoatsGroq.ts).
+    ${TOUR_CARD_PRICE_GROQ},
     "privateTour": privateTour == true && privateTourPrice > 0,
     cardDiscount{ enabled, percentage },
     rating,
@@ -1177,8 +1180,8 @@ export const toursListQuery = `*[_type == "tour"] | order(title asc) {
   },
   "departureLabel": quickFacts.meetingLocation,
   "durationLabel": quickFacts.durationText,
-  // Özel turda kart fiyatı grup fiyatıdır (bkz. lib/sanity/privateTour.ts).
-  "priceFrom": select(privateTour == true && privateTourPrice > 0 => privateTourPrice, ticketClasses[0].pricesByAge[0].price),
+  // Özel turda kart fiyatı grup fiyatı ya da en ucuz teknenin fiyatıdır (bkz. lib/sanity/privateBoatsGroq.ts).
+  ${TOUR_CARD_PRICE_GROQ},
   "privateTour": privateTour == true && privateTourPrice > 0,
   // Kategori seçilmemiş eski turlar: özel tur açıksa "private", değilse "daily".
   "category": coalesce(category, select(privateTour == true => "private", "daily")),
@@ -1575,6 +1578,7 @@ export const menuItemsQuery = `*[_type == "menuItem"] | order(category asc, titl
   image{
     asset,
     "url": asset->url,
+    "createdAt": asset->_createdAt,
     "metadata": asset->metadata { lqip, dimensions },
     alt
   }
@@ -1606,8 +1610,8 @@ export const otherToursForTourPageQuery = `*[_type == "tour" && slug.current != 
   shortDescription,
   "durationLabel": quickFacts.durationText,
   "departureLabel": quickFacts.meetingLocation,
-  // Özel turda kart fiyatı grup fiyatıdır (bkz. lib/sanity/privateTour.ts).
-  "priceFrom": select(privateTour == true && privateTourPrice > 0 => privateTourPrice, ticketClasses[0].pricesByAge[0].price),
+  // Özel turda kart fiyatı grup fiyatı ya da en ucuz teknenin fiyatıdır (bkz. lib/sanity/privateBoatsGroq.ts).
+  ${TOUR_CARD_PRICE_GROQ},
   "privateTour": privateTour == true && privateTourPrice > 0,
   cardDiscount{ enabled, percentage },
   rating,

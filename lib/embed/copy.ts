@@ -4,6 +4,8 @@ export type EmbedCopy = {
   from: string
   perPerson: string
   groupPrice: string
+  /** Özel turda tekne fiyatları farklıysa. */
+  startingPrice: string
   book: string
   details: string
   allTours: string
@@ -32,6 +34,7 @@ export const EMBED_COPY: Record<SiteLocale, EmbedCopy> = {
     from: "'den başlayan",
     perPerson: 'Kişi başı',
     groupPrice: 'Grup fiyatı',
+    startingPrice: 'Başlangıç fiyatı',
     book: 'Rezervasyon yap',
     details: 'İncele',
     allTours: 'Tüm turlar',
@@ -58,6 +61,7 @@ export const EMBED_COPY: Record<SiteLocale, EmbedCopy> = {
     from: 'from',
     perPerson: 'Per person',
     groupPrice: 'Group price',
+    startingPrice: 'Starting price',
     book: 'Book now',
     details: 'View',
     allTours: 'All tours',
@@ -84,6 +88,7 @@ export const EMBED_COPY: Record<SiteLocale, EmbedCopy> = {
     from: 'ab',
     perPerson: 'Pro Person',
     groupPrice: 'Gruppenpreis',
+    startingPrice: 'Preis ab',
     book: 'Jetzt buchen',
     details: 'Ansehen',
     allTours: 'Alle Touren',
@@ -110,6 +115,7 @@ export const EMBED_COPY: Record<SiteLocale, EmbedCopy> = {
     from: 'от',
     perPerson: 'За человека',
     groupPrice: 'Цена за группу',
+    startingPrice: 'Цена от',
     book: 'Забронировать',
     details: 'Подробнее',
     allTours: 'Все туры',

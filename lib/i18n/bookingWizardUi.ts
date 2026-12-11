@@ -81,6 +81,32 @@ export type BookingWizardUi = {
   privateTourPaymentValue: string
   privateTourSuccessTitle: string
   privateTourSuccessBody: string
+  /** Özel turda tekne seçimi (bkz. lib/sanity/privateBoats.ts). */
+  boatSelectTitle: string
+  boatRecommendedBadge: string
+  boatDetails: string
+  boatDetailsAria: (name: string) => string
+  continueWithBoat: (name: string) => string
+  boatCabins: (n: number) => string
+  boatGuests: (n: number) => string
+  boatWc: (n: string) => string
+  boatCapacityShort: (n: number) => string
+  boatUnavailableOnDate: string
+  boatNoneAvailable: string
+  boatAmenitiesTitle: string
+  boatSpecsTitle: string
+  boatSpecBuildYear: string
+  boatSpecCapacity: string
+  boatSpecCabins: string
+  boatSpecWc: string
+  boatSpecLength: string
+  boatSpecCrew: string
+  boatAllPhotos: (n: number) => string
+  boatPhotoAlt: (name: string, i: number) => string
+  boatPhotoPrev: string
+  boatPhotoNext: string
+  boatSelectedAria: string
+  boatChoose: string
   locaSelectTitle: string
   locaSelectAria: string
   summaryTitle: string
@@ -298,6 +324,31 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     privateTourPaymentValue: 'Onaydan sonra',
     privateTourSuccessTitle: 'Talebiniz alındı',
     privateTourSuccessBody: 'Özel tur talebinizi aldık. Ekibimiz uygunluğu kontrol edip en kısa sürede sizinle iletişime geçecek. Bu aşamada ödeme alınmaz; talebinizin özeti e-posta adresinize gönderildi.',
+    boatSelectTitle: 'Tekne seçin',
+    boatRecommendedBadge: 'Kaptanın tavsiyesi',
+    boatDetails: 'Detaylar',
+    boatDetailsAria: (name) => `${name} teknesinin detayları`,
+    continueWithBoat: (name) => `${name} ile devam et`,
+    boatCabins: (n) => `${n} kabin`,
+    boatGuests: (n) => `${n} misafir`,
+    boatWc: (n) => `${n} WC`,
+    boatCapacityShort: (n) => `En fazla ${n} misafir alır`,
+    boatUnavailableOnDate: 'Bu tarihte müsait değil',
+    boatNoneAvailable: 'Seçtiğiniz tarih ve kişi sayısı için uygun tekne yok. Lütfen geri dönüp tarihi ya da kişi sayısını değiştirin.',
+    boatAmenitiesTitle: 'Teknedeki olanaklar',
+    boatSpecsTitle: 'Teknik özellikler',
+    boatSpecBuildYear: 'Yapım yılı',
+    boatSpecCapacity: 'Yolcu kapasitesi',
+    boatSpecCabins: 'Kabin',
+    boatSpecWc: 'WC',
+    boatSpecLength: 'Uzunluk',
+    boatSpecCrew: 'Kaptan ve mürettebat',
+    boatAllPhotos: (n) => `Tüm fotoğrafları gör (+${n})`,
+    boatPhotoAlt: (name, i) => `${name} teknesi, fotoğraf ${i}`,
+    boatPhotoPrev: 'Önceki fotoğraf',
+    boatPhotoNext: 'Sonraki fotoğraf',
+    boatSelectedAria: 'Seçili tekne',
+    boatChoose: 'Bu tekneyi seç',
     locaSelectTitle: 'Loca Seçimi',
     locaSelectAria: 'First Class loca seçimi',
     summaryTitle: 'Rezervasyon özeti',
@@ -509,6 +560,31 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     privateTourPaymentValue: 'After confirmation',
     privateTourSuccessTitle: 'Request received',
     privateTourSuccessBody: "We've received your private tour request. Our team will check availability and contact you shortly. No payment is taken at this stage; a summary has been sent to your email.",
+    boatSelectTitle: 'Choose a boat',
+    boatRecommendedBadge: "Captain's pick",
+    boatDetails: 'Details',
+    boatDetailsAria: (name) => `${name}: boat details`,
+    continueWithBoat: (name) => `Continue with ${name}`,
+    boatCabins: (n) => `${n} ${n === 1 ? 'cabin' : 'cabins'}`,
+    boatGuests: (n) => `${n} ${n === 1 ? 'guest' : 'guests'}`,
+    boatWc: (n) => `${n} WC`,
+    boatCapacityShort: (n) => `Takes up to ${n} guests`,
+    boatUnavailableOnDate: 'Not available on this date',
+    boatNoneAvailable: 'No boat is available for the date and group size you chose. Please go back and change the date or the number of guests.',
+    boatAmenitiesTitle: 'On board',
+    boatSpecsTitle: 'Specifications',
+    boatSpecBuildYear: 'Year built',
+    boatSpecCapacity: 'Guest capacity',
+    boatSpecCabins: 'Cabins',
+    boatSpecWc: 'WC',
+    boatSpecLength: 'Length',
+    boatSpecCrew: 'Captain and crew',
+    boatAllPhotos: (n) => `See all photos (+${n})`,
+    boatPhotoAlt: (name, i) => `${name}, photo ${i}`,
+    boatPhotoPrev: 'Previous photo',
+    boatPhotoNext: 'Next photo',
+    boatSelectedAria: 'Selected boat',
+    boatChoose: 'Choose this boat',
     locaSelectTitle: 'Booth selection',
     locaSelectAria: 'First Class booth selection',
     summaryTitle: 'Reservation summary',
@@ -719,6 +795,31 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     privateTourPaymentValue: 'Nach Bestätigung',
     privateTourSuccessTitle: 'Anfrage erhalten',
     privateTourSuccessBody: 'Wir haben Ihre Anfrage für eine Privattour erhalten. Unser Team prüft die Verfügbarkeit und meldet sich in Kürze bei Ihnen. In diesem Schritt wird keine Zahlung erhoben; eine Zusammenfassung wurde an Ihre E-Mail gesendet.',
+    boatSelectTitle: 'Yacht wählen',
+    boatRecommendedBadge: 'Empfehlung des Kapitäns',
+    boatDetails: 'Details',
+    boatDetailsAria: (name) => `Details zur Yacht ${name}`,
+    continueWithBoat: (name) => `Weiter mit ${name}`,
+    boatCabins: (n) => `${n} ${n === 1 ? 'Kabine' : 'Kabinen'}`,
+    boatGuests: (n) => `${n} ${n === 1 ? 'Gast' : 'Gäste'}`,
+    boatWc: (n) => `${n} WC`,
+    boatCapacityShort: (n) => `Bis zu ${n} Gäste`,
+    boatUnavailableOnDate: 'An diesem Datum nicht verfügbar',
+    boatNoneAvailable: 'Für das gewählte Datum und die Personenzahl ist keine Yacht verfügbar. Bitte gehen Sie zurück und ändern Sie Datum oder Personenzahl.',
+    boatAmenitiesTitle: 'Ausstattung an Bord',
+    boatSpecsTitle: 'Technische Daten',
+    boatSpecBuildYear: 'Baujahr',
+    boatSpecCapacity: 'Kapazität',
+    boatSpecCabins: 'Kabinen',
+    boatSpecWc: 'WC',
+    boatSpecLength: 'Länge',
+    boatSpecCrew: 'Kapitän und Crew',
+    boatAllPhotos: (n) => `Alle Fotos ansehen (+${n})`,
+    boatPhotoAlt: (name, i) => `${name}, Foto ${i}`,
+    boatPhotoPrev: 'Vorheriges Foto',
+    boatPhotoNext: 'Nächstes Foto',
+    boatSelectedAria: 'Ausgewählte Yacht',
+    boatChoose: 'Diese Yacht wählen',
     locaSelectTitle: 'Logenwahl',
     locaSelectAria: 'First-Class-Logenwahl',
     summaryTitle: 'Reservierungsübersicht',
@@ -929,6 +1030,31 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     privateTourPaymentValue: 'После подтверждения',
     privateTourSuccessTitle: 'Запрос получен',
     privateTourSuccessBody: 'Мы получили ваш запрос на индивидуальный тур. Наша команда проверит наличие мест и скоро свяжется с вами. На этом этапе оплата не взимается; сводка отправлена на вашу почту.',
+    boatSelectTitle: 'Выберите яхту',
+    boatRecommendedBadge: 'Выбор капитана',
+    boatDetails: 'Подробнее',
+    boatDetailsAria: (name) => `Яхта «${name}»: подробнее`,
+    continueWithBoat: (name) => `Продолжить с яхтой «${name}»`,
+    boatCabins: (n) => `Кают: ${n}`,
+    boatGuests: (n) => `Гостей: ${n}`,
+    boatWc: (n) => `WC: ${n}`,
+    boatCapacityShort: (n) => `Вмещает до ${n} гостей`,
+    boatUnavailableOnDate: 'Недоступна в эту дату',
+    boatNoneAvailable: 'На выбранную дату и количество гостей нет свободных яхт. Вернитесь назад и измените дату или количество гостей.',
+    boatAmenitiesTitle: 'На борту',
+    boatSpecsTitle: 'Технические характеристики',
+    boatSpecBuildYear: 'Год постройки',
+    boatSpecCapacity: 'Вместимость',
+    boatSpecCabins: 'Каюты',
+    boatSpecWc: 'WC',
+    boatSpecLength: 'Длина',
+    boatSpecCrew: 'Капитан и экипаж',
+    boatAllPhotos: (n) => `Все фото (+${n})`,
+    boatPhotoAlt: (name, i) => `Яхта «${name}», фото ${i}`,
+    boatPhotoPrev: 'Предыдущее фото',
+    boatPhotoNext: 'Следующее фото',
+    boatSelectedAria: 'Выбранная яхта',
+    boatChoose: 'Выбрать эту яхту',
     locaSelectTitle: 'Выбор ложи',
     locaSelectAria: 'Выбор ложи First Class',
     summaryTitle: 'Итоги бронирования',

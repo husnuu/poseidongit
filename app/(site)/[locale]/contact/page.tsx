@@ -180,6 +180,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         departureLabel: departureLabel || departureRaw || null,
         priceFrom: merged.priceFrom ?? null,
         privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
+        privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
         rating: merged.rating ?? null,
         reviewCount: merged.reviewCount ?? null,
         reviewsUrl: merged.reviewsUrl ?? null,

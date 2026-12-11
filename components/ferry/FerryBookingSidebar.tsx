@@ -6,6 +6,7 @@ import FerryBookingWizard from '@/components/ferry/FerryBookingWizard'
 import FerryMobileStickyBar from '@/components/ferry/FerryMobileStickyBar'
 import { adultFromFare, type FerryAgeTier, type FerryVessel } from '@/components/ferry/ferryTypes'
 import type { SiteLocale } from '@/lib/i18n/config'
+import { getFerryPageUiStrings } from '@/lib/i18n/strings/ferryPage'
 
 interface FerryBookingSidebarProps {
   title: string
@@ -49,6 +50,7 @@ export default function FerryBookingSidebar({
 }: FerryBookingSidebarProps) {
   const [wizardOpen, setWizardOpen] = useState(false)
   const fromPrice = adultFromFare(ageTiers)
+  const ui = getFerryPageUiStrings(locale)
 
   return (
     <>
@@ -63,6 +65,7 @@ export default function FerryBookingSidebar({
             extraFees={extraFees}
             bulletItems={bulletItems}
             ctaLabel={ctaLabel}
+            perPersonLabel={ui.perPersonLabel}
             onReserve={() => setWizardOpen(true)}
           />
         </div>
@@ -73,6 +76,8 @@ export default function FerryBookingSidebar({
         currency={currency}
         numberLocale={numberLocale}
         ctaLabel={ctaLabel}
+        perPersonLabel={ui.perPersonLabel}
+        continueForPriceLabel={ui.continueForPriceLabel}
         onReserve={() => setWizardOpen(true)}
         isModalOpen={wizardOpen}
       />

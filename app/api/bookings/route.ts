@@ -2,6 +2,7 @@
  * POST /api/bookings — Web rezervasyonu oluşturur.
  */
 import { NextResponse } from 'next/server'
+import type { SiteLocale } from '@/lib/i18n/config'
 import { rateLimitResponse } from '@/lib/rateLimit'
 import { isDateBeforeEarliestBookable } from '@/lib/booking/bookingWindow'
 import { parseBookingWebPayload } from '@/lib/bookingWebPayload'
@@ -42,6 +43,36 @@ function parseMealPreferenceKey(body: unknown): string | undefined {
   if (!mp || typeof mp !== 'object') return undefined
   const k = (mp as Record<string, unknown>).key
   return typeof k === 'string' ? k.trim().slice(0, 80) || undefined : undefined
+}
+
+/** Özel turda seçilen tekne: { privateBoatKey } (turun privateBoats[]._key değeri). */
+function parsePrivateBoatKey(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null
+  const k = (body as Record<string, unknown>).privateBoatKey
+  return typeof k === 'string' ? k.trim().slice(0, 80) || null : null
+}
+
+const PRIVATE_BOAT_ERRORS: Record<SiteLocale, Record<'unknown' | 'capacity' | 'blocked', string>> = {
+  tr: {
+    unknown: 'Seçtiğiniz tekne bu turda artık sunulmuyor. Lütfen başka bir tekne seçin.',
+    capacity: 'Seçtiğiniz tekne bu kadar misafir almıyor. Lütfen daha büyük bir tekne seçin.',
+    blocked: 'Seçtiğiniz tekne bu tarihte müsait değil. Lütfen başka bir tekne ya da tarih seçin.',
+  },
+  en: {
+    unknown: 'The boat you chose is no longer offered on this tour. Please choose another boat.',
+    capacity: 'The boat you chose cannot take this many guests. Please choose a larger boat.',
+    blocked: 'The boat you chose is not available on this date. Please choose another boat or date.',
+  },
+  de: {
+    unknown: 'Die gewählte Yacht wird für diese Tour nicht mehr angeboten. Bitte wählen Sie eine andere Yacht.',
+    capacity: 'Die gewählte Yacht ist für diese Gästezahl zu klein. Bitte wählen Sie eine größere Yacht.',
+    blocked: 'Die gewählte Yacht ist an diesem Datum nicht verfügbar. Bitte wählen Sie eine andere Yacht oder ein anderes Datum.',
+  },
+  ru: {
+    unknown: 'Выбранная яхта больше не предлагается для этого тура. Пожалуйста, выберите другую.',
+    capacity: 'Выбранная яхта не вмещает столько гостей. Пожалуйста, выберите яхту побольше.',
+    blocked: 'Выбранная яхта недоступна в эту дату. Пожалуйста, выберите другую яхту или дату.',
+  },
 }
 
 function normalizeClassKey(classId: string): string {
@@ -108,15 +139,30 @@ export async function POST(request: Request) {
     const mealPreferenceStored = mealResolve.stored
       ? { ...mealResolve.stored, counts: [...mealTally.values()] }
       : undefined
-    const { unitPrice, totalPrice, depositAmount, cashPaymentEnabled, extras, extrasTotal, singleClass, privateTour } = await computeBookingPrices(
+    const {
+      unitPrice,
+      totalPrice,
+      depositAmount,
+      cashPaymentEnabled,
+      extras,
+      extrasTotal,
+      singleClass,
+      privateTour,
+      privateBoat,
+      privateBoatError,
+    } = await computeBookingPrices(
       firestoreTourId,
       payload.date,
       payload.classId,
       payload.counts,
       payload.selectedExtraKeys ?? [],
       payload.extraNotes ?? {},
-      payload.extraQuantities ?? {}
+      payload.extraQuantities ?? {},
+      parsePrivateBoatKey(body)
     )
+    if (privateTour && privateBoatError) {
+      return NextResponse.json({ error: PRIVATE_BOAT_ERRORS[payload.uiLocale ?? 'tr'][privateBoatError] }, { status: 400 })
+    }
     // Tek fiyat turu: sınıf her zaman turun tek sınıfıdır (kayıt, e-posta, kapasite buna göre).
     if (singleClass) {
       payload.classId = singleClass.key
@@ -127,7 +173,8 @@ export async function POST(request: Request) {
     // (kapasiteyi düşmez); listede sınıf alanından ayırt edilir.
     if (privateTour) {
       payload.classId = PRIVATE_TOUR_CLASS_ID
-      payload.className = PRIVATE_TOUR_CLASS_NAME
+      // Seçilen tekne admin listesinde sınıf alanında görünsün: "Özel tur (grup) · Exclusive".
+      payload.className = privateBoat ? `${PRIVATE_TOUR_CLASS_NAME} · ${privateBoat.name}` : PRIVATE_TOUR_CLASS_NAME
       payload.firstClassLocas = undefined
     }
     // Kalkış saati: istekte varsa onu kullan, yoksa turun quickFacts.startTime (voucher/bilet sayfasında gösterilir)
@@ -296,6 +343,7 @@ export async function POST(request: Request) {
           date: /^\d{4}-\d{2}-\d{2}$/.test(dateNorm) ? dateNorm : payload.date,
           ...(timeToSave && { time: timeToSave }),
           counts: payload.counts,
+          ...(privateBoat ? { boatName: privateBoat.name } : {}),
           groupPrice: totalPrice,
           currency: CURRENCY,
           customer: {

@@ -572,6 +572,7 @@ async function mapPopularToursToCardItems(
         departureLabel: departureLabel || departureLabelRaw,
         priceFrom: merged.priceFrom,
         privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
+        privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
         rating: merged.rating,
         reviewCount: merged.reviewCount,
         reviewsUrl: merged.reviewsUrl ?? null,
@@ -1207,12 +1208,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <ScrollReveal>
         <AboutTeaserSplit data={aboutTeaser} locale={locale} />
       </ScrollReveal>
-      <HomeAtAGlance
-        tours={popularToursSection?.enabled ? popularToursSection.items ?? [] : []}
-        hasYachts={Boolean(popularYachtsSection?.enabled && popularYachtsSection.items?.length)}
-        updatedAt={glanceUpdatedAt}
-        locale={locale}
-      />
       <ScrollReveal>
         <HomeFaqSection items={homeFaqItems} locale={locale} />
       </ScrollReveal>
@@ -1230,6 +1225,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           locale={locale}
         />
       </ScrollReveal>
+      <HomeAtAGlance
+        tours={popularToursSection?.enabled ? popularToursSection.items ?? [] : []}
+        hasYachts={Boolean(popularYachtsSection?.enabled && popularYachtsSection.items?.length)}
+        updatedAt={glanceUpdatedAt}
+        rating={
+          homeReviews && homeReviews.totalCount > 0
+            ? { value: homeReviews.avgRating, count: homeReviews.totalCount, url: homeReviews.googleReviewsUrl ?? null }
+            : null
+        }
+        locale={locale}
+      />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import MenuPageClient, { type MenuItemCard } from '@/components/menu/MenuPageClient'
-import { client, safeSanityImageUrl } from '@/lib/sanity'
+import MenuPageClient from '@/components/menu/MenuPageClient'
+import { client } from '@/lib/sanity'
+import { mapMenuItem, type MenuItemRaw } from '@/lib/menu/mapMenuItem'
 import { menuItemsQuery } from '@/lib/queries'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
 import { buildMenuSchema, buildStandardPageLd } from '@/lib/seo/pageSchemas'
@@ -10,43 +11,8 @@ import { withLocalePath } from '@/lib/i18n/paths'
 import JsonLd from '@/components/seo/JsonLd'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { isSiteLocale } from '@/lib/i18n/config'
-import { translateText } from '@/lib/i18n/runtimeTranslate'
 
 export const revalidate = 60
-
-type MenuItemRaw = {
-  _id: string
-  title: string
-  category: string
-  price: number
-  description?: string | null
-  inStock?: boolean | null
-  image?: {
-    asset?: { _ref?: string; _type?: string }
-    alt?: string | null
-    metadata?: { lqip?: string | null }
-  } | null
-}
-
-async function mapItem(raw: MenuItemRaw, locale: SiteLocale): Promise<MenuItemCard> {
-  const [title, description] = await Promise.all([
-    translateText(raw.title, locale),
-    raw.description ? translateText(raw.description, locale) : Promise.resolve(raw.description ?? null),
-  ])
-  return {
-    _id: raw._id,
-    title: title || raw.title,
-    category: raw.category,
-    price: raw.price,
-    description,
-    inStock: raw.inStock !== false,
-    imageUrl: safeSanityImageUrl(raw.image, (b) =>
-      b.width(720).height(540).fit('crop').auto('format'),
-    ),
-    imageAlt: raw.image?.alt ?? null,
-    lqip: raw.image?.metadata?.lqip ?? null,
-  }
-}
 
 const MENU_TITLES: Record<SiteLocale, string> = {
   tr: 'Tekne Menüsü ve Fiyatlar: İçecekler ve Tatlılar',
@@ -83,7 +49,7 @@ export default async function MenuPage({ params }: { params: Promise<{ locale: s
     raw = []
   }
 
-  const items = await Promise.all((raw ?? []).map((r) => mapItem(r, locale)))
+  const items = await Promise.all((raw ?? []).map((r) => mapMenuItem(r, locale)))
 
   const menuName = MENU_TITLES[locale]
   const menuUrl = absoluteUrl(withLocalePath(locale, '/menu'))
@@ -103,7 +69,7 @@ export default async function MenuPage({ params }: { params: Promise<{ locale: s
       name: i.title,
       description: i.description,
       price: i.price,
-      image: i.imageUrl,
+      image: i.imageUrl?.startsWith('/') ? absoluteUrl(i.imageUrl) : i.imageUrl,
       inStock: i.inStock,
     })),
   })

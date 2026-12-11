@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitResponse } from '@/lib/rateLimit'
 import { validateBookingAccessToken } from '@/lib/bookingAccessToken'
-import { generatePremiumEticketPdf } from '@/lib/ticket/generatePremiumEticketPdf'
-import { voucherDataToPremiumEticket } from '@/lib/ticket/voucherToPremiumEticket'
-import { buildVoucherDataFromBookingRow } from '@/lib/voucher/buildVoucherDataFromBookingSnapshot'
-import { supabase } from '@/lib/supabase'
-import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
-import { normalizeBookingFlowLocale } from '@/lib/i18n/bookingFlowLocale'
+import { generateBookingTicketPdf } from '@/lib/ticket/generateBookingTicketPdf'
+import { getBookingConfirmationData } from '@/lib/bookingConfirmation'
+import { siteLogoPngUrl } from '@/lib/ticket/siteLogoPng'
+import { getBaseUrl } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -55,31 +53,18 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const { data: bookingRow, error: fetchError } = await supabase
-      .from('bookings')
-      .select('*')
-      .eq('id', bookingId)
-      .single()
-    if (fetchError || !bookingRow) {
-      return NextResponse.json(
-        { error: 'Booking not found', bookingId },
-        { status: 404 }
-      )
+    // Sitedeki bilet sayfasıyla (/bilet/[id]) aynı veri ve aynı tasarım.
+    const [data, logoUrl] = await Promise.all([getBookingConfirmationData(bookingId), siteLogoPngUrl()])
+    if (!data) {
+      return NextResponse.json({ error: 'Booking not found', bookingId }, { status: 404 })
     }
-
-    const row = bookingRow as SupabaseBookingRow
-    const voucherData = await buildVoucherDataFromBookingRow(bookingId, row, token)
-    if (!voucherData) {
-      return NextResponse.json(
-        { error: 'Bilet verisi oluşturulamadı. accessToken eksik olabilir.' },
-        { status: 500 }
-      )
-    }
-    const loc = normalizeBookingFlowLocale(row.ui_locale)
-    const pdfBytes = await generatePremiumEticketPdf(voucherDataToPremiumEticket(voucherData, loc))
+    const base = getBaseUrl().replace(/\/$/, '')
+    // QR: sitedeki QR (/api/qr) ile aynı içerik — check-in tarayıcısı bu linki okur.
+    const qrPayload = `${base}/api/voucher/access?bookingId=${encodeURIComponent(bookingId)}&token=${encodeURIComponent(token)}`
+    const pdfBytes = await generateBookingTicketPdf(data, { qrPayload, logoUrl, siteUrl: base })
 
     const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Bilet'
-    const filename = `${siteName}-Bilet-${voucherData.referenceNumber}.pdf`
+    const filename = `${siteName}-Bilet-${data.reference}.pdf`
     const safeFilename = filename.replace(/[^a-zA-Z0-9._-]/g, '_')
 
     const res = new NextResponse(Buffer.from(pdfBytes), {

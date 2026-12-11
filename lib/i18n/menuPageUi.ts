@@ -1,133 +1,159 @@
 import type { SiteLocale } from './config'
 
+/** Sanity `menuItem.category` değerleri (schemaTypes/menuItem.ts ile aynı). */
+export type MenuCategoryKey =
+  | 'kokteyller'
+  | 'mocktails'
+  | 'alkollu_icecekler'
+  | 'soft_icecekler'
+  | 'siseler'
+  | 'soguk_kahveler'
+  | 'sicak_kahveler'
+  | 'premium_caylar'
+  | 'dondurmalar'
+  | 'tatlilar'
+
 export type MenuPageUi = {
   numberLocale: string
+  /** Büyük harfle yazılır (CSS uppercase Türkçede "POSEİDON" yapardı). */
+  eyebrow: string
   pageTitle: string
   pageIntro: string
   categoriesAriaLabel: string
-  emptyCategory: string
+  featuredTitle: string
+  searchPlaceholder: string
+  searchLabel: string
+  clearSearch: string
+  resultsCount: (n: number) => string
+  noResults: (query: string) => string
+  itemCount: (n: number) => string
   outOfStock: string
-  tabAll: string
-  tabCocktails: string
-  cardCocktails: string
-  tabMocktails: string
-  tabBeerWine: string
-  cardAlcoholic: string
-  tabSoftDrinks: string
-  cardSoftDrinks: string
-  tabBottles: string
-  tabColdCoffee: string
-  cardColdCoffee: string
-  tabHotCoffee: string
-  cardHotCoffee: string
-  tabPremiumTea: string
-  cardPremiumTea: string
-  tabIceCream: string
-  tabDesserts: string
+  emptyMenu: string
+  categories: Record<MenuCategoryKey, string>
+}
+
+function ruPlural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
 }
 
 const TR: MenuPageUi = {
   numberLocale: 'tr-TR',
+  eyebrow: 'POSEIDON · ÇEŞME',
   pageTitle: 'Tekne Menüsü',
-  pageIntro: 'Lüks tekne konseptine uygun içecek ve atıştırmalıklar. Kategoriye dokunarak filtreleyin.',
+  pageIntro: 'Teknede sunulan içecekler, kahveler ve tatlılar.',
   categoriesAriaLabel: 'Menü kategorileri',
-  emptyCategory: 'Bu kategoride henüz ürün yok.',
+  featuredTitle: 'Öne çıkanlar',
+  searchPlaceholder: 'Menüde ara…',
+  searchLabel: 'Menüde ara',
+  clearSearch: 'Aramayı temizle',
+  resultsCount: (n) => `${n} sonuç`,
+  noResults: (q) => `“${q}” için sonuç bulunamadı.`,
+  itemCount: (n) => `${n} ürün`,
   outOfStock: 'Tükendi',
-  tabAll: 'Tümü',
-  tabCocktails: 'Kokteyller',
-  cardCocktails: 'Kokteyller (Margarita, Mojito vb.)',
-  tabMocktails: 'Mocktails',
-  tabBeerWine: 'Bira & Şarap',
-  cardAlcoholic: 'Alkollü içecekler',
-  tabSoftDrinks: 'Soft içecek',
-  cardSoftDrinks: 'Soft içecekler',
-  tabBottles: 'Şişeler',
-  tabColdCoffee: 'Soğuk kahve',
-  cardColdCoffee: 'Soğuk Kahveler',
-  tabHotCoffee: 'Sıcak kahve',
-  cardHotCoffee: 'Sıcak Kahveler',
-  tabPremiumTea: 'Premium çay',
-  cardPremiumTea: 'Premium Çaylar',
-  tabIceCream: 'Dondurma',
-  tabDesserts: 'Tatlı',
+  emptyMenu: 'Menüde henüz ürün yok.',
+  categories: {
+    kokteyller: 'Kokteyller',
+    mocktails: 'Mocktailler',
+    alkollu_icecekler: 'Alkollü içecekler',
+    soft_icecekler: 'Soft içecekler',
+    siseler: 'Şişeler',
+    soguk_kahveler: 'Soğuk kahveler',
+    sicak_kahveler: 'Sıcak kahveler',
+    premium_caylar: 'Premium çaylar',
+    dondurmalar: 'Dondurmalar',
+    tatlilar: 'Tatlılar',
+  },
 }
 
 const EN: MenuPageUi = {
   numberLocale: 'en-US',
+  eyebrow: 'POSEIDON · ÇEŞME',
   pageTitle: 'Boat Menu',
-  pageIntro: 'Drinks and snacks fitting the luxury yacht concept. Tap a category to filter.',
+  pageIntro: 'Drinks, coffees and desserts served on board.',
   categoriesAriaLabel: 'Menu categories',
-  emptyCategory: 'No items in this category yet.',
+  featuredTitle: 'Highlights',
+  searchPlaceholder: 'Search the menu…',
+  searchLabel: 'Search the menu',
+  clearSearch: 'Clear search',
+  resultsCount: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
+  noResults: (q) => `No results for “${q}”.`,
+  itemCount: (n) => `${n} ${n === 1 ? 'item' : 'items'}`,
   outOfStock: 'Sold out',
-  tabAll: 'All',
-  tabCocktails: 'Cocktails',
-  cardCocktails: 'Cocktails (Margarita, Mojito etc.)',
-  tabMocktails: 'Mocktails',
-  tabBeerWine: 'Beer & Wine',
-  cardAlcoholic: 'Alcoholic drinks',
-  tabSoftDrinks: 'Soft drinks',
-  cardSoftDrinks: 'Soft drinks',
-  tabBottles: 'Bottles',
-  tabColdCoffee: 'Iced coffee',
-  cardColdCoffee: 'Iced coffees',
-  tabHotCoffee: 'Hot coffee',
-  cardHotCoffee: 'Hot coffees',
-  tabPremiumTea: 'Premium tea',
-  cardPremiumTea: 'Premium teas',
-  tabIceCream: 'Ice cream',
-  tabDesserts: 'Desserts',
+  emptyMenu: 'The menu has no items yet.',
+  categories: {
+    kokteyller: 'Cocktails',
+    mocktails: 'Mocktails',
+    alkollu_icecekler: 'Alcoholic drinks',
+    soft_icecekler: 'Soft drinks',
+    siseler: 'Bottles',
+    soguk_kahveler: 'Iced coffees',
+    sicak_kahveler: 'Hot coffees',
+    premium_caylar: 'Premium teas',
+    dondurmalar: 'Ice cream',
+    tatlilar: 'Desserts',
+  },
 }
 
 const DE: MenuPageUi = {
   numberLocale: 'de-DE',
+  eyebrow: 'POSEIDON · ÇEŞME',
   pageTitle: 'Bootsmenü',
-  pageIntro: 'Getränke und Snacks passend zum Luxusyacht-Konzept. Tippen Sie auf eine Kategorie zum Filtern.',
+  pageIntro: 'Getränke, Kaffee und Desserts an Bord.',
   categoriesAriaLabel: 'Menükategorien',
-  emptyCategory: 'In dieser Kategorie gibt es noch keine Produkte.',
+  featuredTitle: 'Highlights',
+  searchPlaceholder: 'Im Menü suchen…',
+  searchLabel: 'Im Menü suchen',
+  clearSearch: 'Suche löschen',
+  resultsCount: (n) => `${n} ${n === 1 ? 'Ergebnis' : 'Ergebnisse'}`,
+  noResults: (q) => `Keine Ergebnisse für „${q}“.`,
+  itemCount: (n) => `${n} ${n === 1 ? 'Produkt' : 'Produkte'}`,
   outOfStock: 'Ausverkauft',
-  tabAll: 'Alle',
-  tabCocktails: 'Cocktails',
-  cardCocktails: 'Cocktails (Margarita, Mojito usw.)',
-  tabMocktails: 'Mocktails',
-  tabBeerWine: 'Bier & Wein',
-  cardAlcoholic: 'Alkoholische Getränke',
-  tabSoftDrinks: 'Softdrinks',
-  cardSoftDrinks: 'Softdrinks',
-  tabBottles: 'Flaschen',
-  tabColdCoffee: 'Eiskaffee',
-  cardColdCoffee: 'Eiskaffees',
-  tabHotCoffee: 'Heißer Kaffee',
-  cardHotCoffee: 'Heiße Kaffees',
-  tabPremiumTea: 'Premium-Tee',
-  cardPremiumTea: 'Premium-Tees',
-  tabIceCream: 'Eis',
-  tabDesserts: 'Desserts',
+  emptyMenu: 'Im Menü gibt es noch keine Produkte.',
+  categories: {
+    kokteyller: 'Cocktails',
+    mocktails: 'Mocktails',
+    alkollu_icecekler: 'Alkoholische Getränke',
+    soft_icecekler: 'Softdrinks',
+    siseler: 'Flaschen',
+    soguk_kahveler: 'Eiskaffee',
+    sicak_kahveler: 'Heißer Kaffee',
+    premium_caylar: 'Premium-Tees',
+    dondurmalar: 'Eis',
+    tatlilar: 'Desserts',
+  },
 }
 
 const RU: MenuPageUi = {
   numberLocale: 'ru-RU',
+  eyebrow: 'POSEIDON · ЧЕШМЕ',
   pageTitle: 'Меню на борту',
-  pageIntro: 'Напитки и закуски в духе концепции роскошной яхты. Нажмите на категорию, чтобы отфильтровать.',
+  pageIntro: 'Напитки, кофе и десерты на борту.',
   categoriesAriaLabel: 'Категории меню',
-  emptyCategory: 'В этой категории пока нет товаров.',
-  outOfStock: 'Распродано',
-  tabAll: 'Все',
-  tabCocktails: 'Коктейли',
-  cardCocktails: 'Коктейли (Маргарита, Мохито и др.)',
-  tabMocktails: 'Безалкогольные коктейли',
-  tabBeerWine: 'Пиво и вино',
-  cardAlcoholic: 'Алкогольные напитки',
-  tabSoftDrinks: 'Безалкогольные напитки',
-  cardSoftDrinks: 'Безалкогольные напитки',
-  tabBottles: 'Бутылки',
-  tabColdCoffee: 'Холодный кофе',
-  cardColdCoffee: 'Холодный кофе',
-  tabHotCoffee: 'Горячий кофе',
-  cardHotCoffee: 'Горячий кофе',
-  tabPremiumTea: 'Премиум чай',
-  cardPremiumTea: 'Премиум чай',
-  tabIceCream: 'Мороженое',
-  tabDesserts: 'Десерты',
+  featuredTitle: 'Рекомендуем',
+  searchPlaceholder: 'Поиск по меню…',
+  searchLabel: 'Поиск по меню',
+  clearSearch: 'Очистить поиск',
+  resultsCount: (n) => `${n} ${ruPlural(n, 'результат', 'результата', 'результатов')}`,
+  noResults: (q) => `По запросу «${q}» ничего не найдено.`,
+  itemCount: (n) => `${n} ${ruPlural(n, 'позиция', 'позиции', 'позиций')}`,
+  outOfStock: 'Нет в наличии',
+  emptyMenu: 'В меню пока нет позиций.',
+  categories: {
+    kokteyller: 'Коктейли',
+    mocktails: 'Безалкогольные коктейли',
+    alkollu_icecekler: 'Алкогольные напитки',
+    soft_icecekler: 'Безалкогольные напитки',
+    siseler: 'Бутылки',
+    soguk_kahveler: 'Холодный кофе',
+    sicak_kahveler: 'Горячий кофе',
+    premium_caylar: 'Премиум чай',
+    dondurmalar: 'Мороженое',
+    tatlilar: 'Десерты',
+  },
 }
 
 const MAP: Record<SiteLocale, MenuPageUi> = { tr: TR, en: EN, de: DE, ru: RU }

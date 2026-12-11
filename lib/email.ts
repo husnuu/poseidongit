@@ -2040,6 +2040,8 @@ export type PrivateTourRequestEmailPayload = {
   date: string
   time?: string
   counts: { adult: number; child: number; infant: number }
+  /** Müşterinin seçtiği tekne (turda tekne seçimi varsa). */
+  boatName?: string
   groupPrice: number
   currency: string
   customer: { firstName: string; lastName: string; email: string; phone: string; note?: string }
@@ -2054,7 +2056,7 @@ function privateTourRequestStrings(loc: SiteLocale) {
         title: 'Your request has been received',
         intro: (name: string) =>
           `Hello ${name}, thank you for your private tour request. Our team will check availability and contact you shortly to confirm. No payment is taken at this stage.`,
-        tour: 'Tour', date: 'Date', time: 'Time', guests: 'Guests', price: 'Group price',
+        tour: 'Tour', boat: 'Boat', date: 'Date', time: 'Time', guests: 'Guests', price: 'Group price',
         priceNote: 'Total for the whole group, regardless of the number of guests.',
         ref: 'Request no.', dateTag: 'en-GB',
         guestsLine: (n: number) => `${n} ${n === 1 ? 'guest' : 'guests'}`,
@@ -2065,7 +2067,7 @@ function privateTourRequestStrings(loc: SiteLocale) {
         title: 'Ihre Anfrage ist eingegangen',
         intro: (name: string) =>
           `Hallo ${name}, vielen Dank für Ihre Anfrage für eine Privattour. Unser Team prüft die Verfügbarkeit und meldet sich in Kürze zur Bestätigung bei Ihnen. In diesem Schritt wird keine Zahlung erhoben.`,
-        tour: 'Tour', date: 'Datum', time: 'Uhrzeit', guests: 'Personen', price: 'Gruppenpreis',
+        tour: 'Tour', boat: 'Yacht', date: 'Datum', time: 'Uhrzeit', guests: 'Personen', price: 'Gruppenpreis',
         priceNote: 'Gesamtpreis für die ganze Gruppe, unabhängig von der Personenzahl.',
         ref: 'Anfrage-Nr.', dateTag: 'de-DE',
         guestsLine: (n: number) => `${n} ${n === 1 ? 'Person' : 'Personen'}`,
@@ -2076,7 +2078,7 @@ function privateTourRequestStrings(loc: SiteLocale) {
         title: 'Ваш запрос получен',
         intro: (name: string) =>
           `Здравствуйте, ${name}! Спасибо за запрос на индивидуальный тур. Наша команда проверит наличие мест и в ближайшее время свяжется с вами для подтверждения. На этом этапе оплата не взимается.`,
-        tour: 'Тур', date: 'Дата', time: 'Время', guests: 'Гости', price: 'Цена за группу',
+        tour: 'Тур', boat: 'Яхта', date: 'Дата', time: 'Время', guests: 'Гости', price: 'Цена за группу',
         priceNote: 'Общая стоимость для всей группы, независимо от количества гостей.',
         ref: 'Номер запроса', dateTag: 'ru-RU',
         guestsLine: (n: number) => `Гостей: ${n}`,
@@ -2087,7 +2089,7 @@ function privateTourRequestStrings(loc: SiteLocale) {
         title: 'Talebiniz alındı',
         intro: (name: string) =>
           `Merhaba ${name}, özel tur talebiniz için teşekkür ederiz. Ekibimiz uygunluğu kontrol edip onay için en kısa sürede sizinle iletişime geçecek. Bu aşamada ödeme alınmaz.`,
-        tour: 'Tur', date: 'Tarih', time: 'Saat', guests: 'Kişi sayısı', price: 'Grup fiyatı',
+        tour: 'Tur', boat: 'Tekne', date: 'Tarih', time: 'Saat', guests: 'Kişi sayısı', price: 'Grup fiyatı',
         priceNote: 'Kişi sayısından bağımsız, tüm grup için toplam fiyattır.',
         ref: 'Talep no', dateTag: 'tr-TR',
         guestsLine: (n: number) => `${n} kişi`,
@@ -2114,6 +2116,7 @@ function buildPrivateTourRequestHtml(p: PrivateTourRequestEmailPayload, audience
   const ref = shortReservationCode(p.bookingId)
   const rows = [
     privateTourRow(t.tour, p.tourTitle),
+    ...(p.boatName ? [privateTourRow(t.boat, p.boatName)] : []),
     privateTourRow(t.date, privateTourDateLabel(p.date, t.dateTag)),
     ...(p.time ? [privateTourRow(t.time, p.time)] : []),
     privateTourRow(t.guests, t.guestsLine(guests)),

@@ -4,6 +4,7 @@ import { client, urlFor } from '@/lib/sanity'
 import { tourGalleryHeroImageUrl } from '@/lib/sanityImage'
 import { tourByLocaleSlugQuery } from '@/lib/queries'
 import { applySinglePriceMode } from '@/lib/sanity/singlePrice'
+import type { PrivateBoatRaw } from '@/lib/sanity/privateBoats'
 import { mergeTourForLocale, tourFieldHasManualTranslation } from '@/lib/i18n/mergeTourForLocale'
 import {
   translateText,
@@ -271,6 +272,9 @@ export interface Tour {
   /** Özel tur: grup fiyatı (privateTourPrice), ödeme yok — yalnızca talep. */
   privateTour?: boolean | null
   privateTourPrice?: number | null
+  /** Özel turda seçilebilecek tekneler (bkz. lib/sanity/privateBoats.ts). */
+  privateBoatPricing?: string | null
+  privateBoats?: PrivateBoatRaw[] | null
   seasonRules?: SeasonRule[]
   deposit?: Deposit
   extras?: Extra[]
@@ -333,6 +337,7 @@ export const getTour = cache(async function getTour(
       reelsSection,
       reviewsSection,
       whereSection,
+      privateBoats,
     ] = await Promise.all([
       has('title') ? merged.title : translateText(merged.title, locale),
       hasManualSeoTitle ? merged.seo?.metaTitle : translateText(merged.seo?.metaTitle, locale),
@@ -436,6 +441,15 @@ export const getTour = cache(async function getTour(
       has('whereSection')
         ? merged.whereSection
         : translateFields(merged.whereSection, ['heading', 'meetingPointLabel', 'openInMapsLabel'], locale),
+      /* Özel turda seçilebilecek tekneler ayrı "Yat kiralama" dokümanları; tekne
+         seçiminde gösterilen olanak maddeleri çevrilir (ad ve sayılar dilden bağımsız). */
+      Promise.all(
+        (merged.privateBoats ?? []).map(async (row) =>
+          row?.yacht?.amenities?.length
+            ? { ...row, yacht: { ...row.yacht, amenities: await translateTextArray(row.yacht.amenities, locale) } }
+            : row
+        )
+      ),
     ])
 
     return {
@@ -470,6 +484,7 @@ export const getTour = cache(async function getTour(
       reelsSection: reelsSection ?? undefined,
       reviewsSection: (reviewsSection ?? undefined) as Tour['reviewsSection'],
       whereSection: whereSection ?? undefined,
+      privateBoats: merged.privateBoats ? privateBoats : merged.privateBoats,
     }
   }
 

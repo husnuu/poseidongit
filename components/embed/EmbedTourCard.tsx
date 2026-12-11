@@ -78,7 +78,7 @@ export default function EmbedTourCard({
           {showPrice && price != null ? (
             <div>
               <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-                {tour.privateTour ? copy.groupPrice : copy.perPerson}
+                {tour.privateTour ? (tour.privateTourPriceFrom ? copy.startingPrice : copy.groupPrice) : copy.perPerson}
               </p>
               <p className="m-0 text-[18px] font-extrabold text-[#131719]">
                 {discount && tour.priceFrom != null && (

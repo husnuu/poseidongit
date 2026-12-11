@@ -12,6 +12,8 @@ interface MobileStickyBookingBarProps {
   ticketClasses?: TourForBooking['ticketClasses']
   /** Özel tur grup fiyatı — verilirse "Kişi başı" yerine "Grup fiyatı". */
   groupPrice?: number | null
+  /** Özel turda tekne fiyatları farklı: groupPrice en ucuz tekne — "Başlangıç fiyatı" yazılır. */
+  groupPriceFrom?: boolean
   bookingCard?: { ctaText?: string }
   deposit?: DepositConfig | null
   onReserve: () => void
@@ -43,6 +45,7 @@ export default function MobileStickyBookingBar({
   bookingCard,
   deposit,
   groupPrice = null,
+  groupPriceFrom = false,
   onReserve,
   isModalOpen,
   locale = 'tr',
@@ -58,7 +61,7 @@ export default function MobileStickyBookingBar({
     <div id={MOBILE_BOTTOM_CTA_BAR_ID} className={styles.bookingBar}>
       <div className={styles.bookingBarInner}>
         <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>{groupPrice != null ? ui.priceGroup : ui.pricePerPerson}</span>
+          <span className={styles.priceFrom}>{groupPrice != null ? (groupPriceFrom ? ui.priceFromBoats : ui.priceGroup) : ui.pricePerPerson}</span>
           {adultPrice ? (
             <span className={styles.priceValue}>
               {adultPrice.toLocaleString(ui.numberLocale)} ₺

@@ -5,46 +5,13 @@
  * /menu sayfasıyla aynı Sanity sorgusunu kullanır.
  */
 import { NextRequest, NextResponse } from 'next/server'
-import { client, safeSanityImageUrl } from '@/lib/sanity'
+import { client } from '@/lib/sanity'
 import { menuItemsQuery } from '@/lib/queries'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { isSiteLocale } from '@/lib/i18n/config'
-import { translateText } from '@/lib/i18n/runtimeTranslate'
-import type { MenuItemCard } from '@/components/menu/MenuPageClient'
+import { mapMenuItem, type MenuItemRaw } from '@/lib/menu/mapMenuItem'
 
 export const revalidate = 60
-
-type MenuItemRaw = {
-  _id: string
-  title: string
-  category: string
-  price: number
-  description?: string | null
-  inStock?: boolean | null
-  image?: {
-    asset?: { _ref?: string; _type?: string }
-    alt?: string | null
-    metadata?: { lqip?: string | null }
-  } | null
-}
-
-async function mapItem(raw: MenuItemRaw, locale: SiteLocale): Promise<MenuItemCard> {
-  const [title, description] = await Promise.all([
-    translateText(raw.title, locale),
-    raw.description ? translateText(raw.description, locale) : Promise.resolve(raw.description ?? null),
-  ])
-  return {
-    _id: raw._id,
-    title: title || raw.title,
-    category: raw.category,
-    price: raw.price,
-    description,
-    inStock: raw.inStock !== false,
-    imageUrl: safeSanityImageUrl(raw.image, (b) => b.width(720).height(540).fit('crop').auto('format')),
-    imageAlt: raw.image?.alt ?? null,
-    lqip: raw.image?.metadata?.lqip ?? null,
-  }
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,7 +24,7 @@ export async function GET(request: NextRequest) {
     } catch {
       raw = []
     }
-    const items = await Promise.all((raw ?? []).map((r) => mapItem(r, locale)))
+    const items = await Promise.all((raw ?? []).map((r) => mapMenuItem(r, locale)))
 
     return NextResponse.json(
       { items },

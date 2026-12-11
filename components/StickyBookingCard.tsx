@@ -44,6 +44,8 @@ interface StickyBookingCardProps {
   ticketClasses?: TicketClass[]
   /** Özel tur grup fiyatı — verilirse "Kişi başı" yerine "Grup fiyatı" gösterilir, kapora satırı olmaz. */
   groupPrice?: number | null
+  /** Özel turda tekne fiyatları farklı: groupPrice en ucuz tekne — "Başlangıç fiyatı" yazılır. */
+  groupPriceFrom?: boolean
   bookingCard?: BookingCard
   deposit?: DepositConfig | null
   /** When set, opens modal instead of navigating to /rezervasyon/[slug] */
@@ -91,6 +93,7 @@ export default function StickyBookingCard({
   bookingCard,
   deposit,
   groupPrice = null,
+  groupPriceFrom = false,
   onRezervasyonClick,
   locale = 'tr',
   highDemand = false,
@@ -120,7 +123,7 @@ export default function StickyBookingCard({
         <h2 className={styles.title}>{ui.stickyBookTitle}</h2>
 
         <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>{groupPrice != null ? ui.priceGroup : ui.pricePerPerson}</span>
+          <span className={styles.priceFrom}>{groupPrice != null ? (groupPriceFrom ? ui.priceFromBoats : ui.priceGroup) : ui.pricePerPerson}</span>
           {adultPrice ? (
             <span className={styles.priceValue}>
               {adultPrice.toLocaleString(ui.numberLocale)} ₺

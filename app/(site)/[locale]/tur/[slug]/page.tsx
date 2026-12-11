@@ -1,5 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation'
-import { privateTourGroupPrice } from '@/lib/sanity/privateTour'
+import { privateTourStartingPrice } from '@/lib/sanity/privateBoats'
 import type { Metadata } from 'next'
 import { client, urlFor } from '@/lib/sanity'
 import { tourCoverImageUrl } from '@/lib/sanityImage'
@@ -228,6 +228,7 @@ async function mapOtherTours(raw: OtherTourRaw[], locale: SiteLocale): Promise<T
         departureLabel: departureLabel || merged.departureLabel || null,
         priceFrom: merged.priceFrom ?? null,
         privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
+        privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
         rating: merged.rating ?? null,
         reviewCount: merged.reviewCount ?? null,
         reviewsUrl: merged.reviewsUrl ?? null,
@@ -327,9 +328,9 @@ export default async function TourPage({
     tour.faqs && tour.faqs.length > 0
       ? buildFAQSchema(tour.faqs.map((f) => ({ question: f.question, answer: f.answer })))
       : null
-  // Özel turda fiyat tek grup fiyatıdır; aksi halde sınıfların en düşük kişi fiyatı.
+  // Özel turda fiyat grup fiyatı (tekne seçimi varsa en ucuz tekne); aksi halde sınıfların en düşük kişi fiyatı.
   const lowestPrice =
-    privateTourGroupPrice(tour) ??
+    privateTourStartingPrice(tour) ??
     tour.ticketClasses?.flatMap((c) => c.pricesByAge ?? [])
       .map((p) => p.price)
       .filter((n): n is number => typeof n === 'number')

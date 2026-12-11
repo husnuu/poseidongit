@@ -16,6 +16,8 @@ export type TourPageUi = {
   pricePerPerson: string
   /** Özel tur: kişi başı yerine grup fiyatı etiketi + ödeme notu. */
   priceGroup: string
+  /** Özel turda tekne fiyatları farklıysa (en ucuz tekne gösterilir). */
+  priceFromBoats: string
   privateTourPaymentNote: string
   priceTotal: string
   itineraryTitle: string
@@ -156,6 +158,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     extrasSectionTitle: 'Ekstra Hizmetler',
     pricePerPerson: 'Kişi başı',
     priceGroup: 'Grup fiyatı',
+    priceFromBoats: 'Başlangıç fiyatı',
     privateTourPaymentNote: 'Ödeme yok — talep gönderin',
     priceTotal: 'Toplam',
     itineraryTitle: 'Neler yapacaksınız?',
@@ -277,6 +280,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     extrasSectionTitle: 'Optional extras',
     pricePerPerson: 'Per person',
     priceGroup: 'Group price',
+    priceFromBoats: 'Starting price',
     privateTourPaymentNote: 'No payment — send a request',
     priceTotal: 'Total',
     itineraryTitle: 'What you will do',
@@ -398,6 +402,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     extrasSectionTitle: 'Zusatzleistungen',
     pricePerPerson: 'Pro Person',
     priceGroup: 'Gruppenpreis',
+    priceFromBoats: 'Preis ab',
     privateTourPaymentNote: 'Keine Zahlung — Anfrage senden',
     priceTotal: 'Gesamt',
     itineraryTitle: 'Das erwartet Sie',
@@ -519,6 +524,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     extrasSectionTitle: 'Дополнительные услуги',
     pricePerPerson: 'За человека',
     priceGroup: 'Цена за группу',
+    priceFromBoats: 'Цена от',
     privateTourPaymentNote: 'Без оплаты — отправьте запрос',
     priceTotal: 'Итого',
     itineraryTitle: 'Что вас ждёт',

@@ -379,6 +379,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
           durationLabel: durationLabel || null,
           priceFrom: merged.priceFrom,
           privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
+          privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
           coverImageUrl: tourCoverImageUrl(merged.mainImage?.asset ?? null),
           coverImageAlt: merged.mainImage?.alt ?? null,
         }

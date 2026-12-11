@@ -55,7 +55,9 @@ export default function YachtFAQAccordion({ items, locale = 'tr', whatsappUrl }:
 
   const portableTextComponents: PortableTextComponents = {
     block: {
-      normal: ({ children }) => <p className={styles.accordionItemParagraph}>{children}</p>,
+      normal: ({ children }) => (
+        <p className={`${styles.accordionItemParagraph} [&:not(:first-child)]:mt-2.5`}>{children}</p>
+      ),
     },
   }
 
@@ -93,11 +95,22 @@ export default function YachtFAQAccordion({ items, locale = 'tr', whatsappUrl }:
                   <span className={styles.accordionItemTitle}>{item.question!.trim()}</span>
                 </button>
 
-                {isOpen && (
-                  <div id={panelId} role="region" aria-labelledby={btnId} className={styles.accordionItemContent}>
+                {/* Tur SSS'siyle (FAQAccordion.tsx) aynı yapı: ortak CSS modülü cevabı
+                    data-open="true" olmadıkça opacity 0 / yükseklik 0 tutuyor ve
+                    iç sarmalayıcıyla açıp kapatıyor. Önceki koşullu render bu
+                    özelliği vermediği için açılan cevap görünmez kalıyordu. */}
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  className={styles.accordionItemContent}
+                  data-open={isOpen ? 'true' : 'false'}
+                  aria-hidden={!isOpen}
+                >
+                  <div className={styles.accordionItemContentInner}>
                     <PortableText value={item.answer!} components={portableTextComponents} />
                   </div>
-                )}
+                </div>
               </div>
             )
           })}

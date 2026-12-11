@@ -15,12 +15,14 @@ import { getRemainingCapacityForDate, computePricingForSelection, isFirstClassKe
 import { useAvailability, type UsedByDateAndClass } from '@/lib/hooks/useAvailability'
 import { singlePriceClass } from '@/lib/sanity/singlePrice'
 import { isPrivateTour, PRIVATE_TOUR_CLASS_ID, PRIVATE_TOUR_CLASS_NAME } from '@/lib/sanity/privateTour'
+import { privateBoatBlockReason, privateBoatOptions, privateBoatsMaxPax } from '@/lib/sanity/privateBoats'
 import {
   Step1PeopleDate,
   Step2ClassSelect,
   Step3CustomerInfo,
   Step4Payment,
 } from './steps'
+import StepBoatSelect from './steps/StepBoatSelect'
 import PaymentSuccessPanel from './PaymentSuccessPanel'
 import { readPartnerRef } from '@/lib/partner/attribution'
 import EmbedHandoffPanel, { type EmbedHandoff } from '@/components/embed/EmbedHandoffPanel'
@@ -114,7 +116,6 @@ export default function BookingWizardModal({
     if (prev !== 2 && state.step === 2) setAvailabilityInvalidateKey(String(Date.now()))
   }, [state.step])
 
-  const maxPax = tour.quickFacts?.maxCapacity ?? MAX_PAX_FALLBACK
   const totalPax = state.counts.adult + state.counts.child + state.counts.baby
 
   const updateState = useCallback((patch: Partial<BookingWizardState>) => {
@@ -132,9 +133,32 @@ export default function BookingWizardModal({
      hizmet yoksa sınıf/ekstra adımı (2) tamamen atlanır: kişi & tarih → bilgiler. */
   /* Özel tur: grup fiyatı, sınıf/ekstra yok, ödeme yok — kişi & tarih → bilgiler → talep gönder. */
   const isPrivate = useMemo(() => isPrivateTour(tour), [tour])
+  /* Özel turda Sanity'de tekne listesi varsa 2. adım tekne seçimidir (bkz. lib/sanity/privateBoats.ts). */
+  const privateBoats = useMemo(() => (isPrivate ? privateBoatOptions(tour) : []), [tour, isPrivate])
+  const hasBoatStep = privateBoats.length > 0
   const singleClass = useMemo(() => (isPrivate ? null : singlePriceClass(tour)), [tour, isPrivate])
   const singlePrice = singleClass !== null
-  const skipClassStep = isPrivate || (singlePrice && !(tour.extras?.length))
+  const skipClassStep = (isPrivate && !hasBoatStep) || (singlePrice && !(tour.extras?.length))
+  const tourMaxPax = tour.quickFacts?.maxCapacity ?? MAX_PAX_FALLBACK
+  /** Tekne seçiminde kişi sınırı en büyük teknenin kapasitesidir. */
+  const maxPax = hasBoatStep ? privateBoatsMaxPax(privateBoats, tourMaxPax) : tourMaxPax
+  const selectedBoat = hasBoatStep ? privateBoats.find((b) => b.key === state.selectedBoatKey) ?? null : null
+  const selectedBoatBlocked = selectedBoat ? privateBoatBlockReason(selectedBoat, state.selectedDate, totalPax) !== null : false
+
+  // Tekne adımına girilince: seçili tekne yoksa ya da artık uygun değilse (kişi/tarih değişti)
+  // önce "Kaptanın tavsiyesi", yoksa ilk uygun tekne seçilir.
+  useEffect(() => {
+    if (!hasBoatStep || state.step !== 2) return
+    const ok = (key: string | null | undefined) => {
+      const b = privateBoats.find((x) => x.key === key)
+      return !!b && privateBoatBlockReason(b, state.selectedDate, totalPax) === null
+    }
+    if (ok(state.selectedBoatKey)) return
+    const pick =
+      privateBoats.find((b) => b.recommended && ok(b.key)) ?? privateBoats.find((b) => ok(b.key)) ?? null
+    const key = pick?.key ?? null
+    if (key !== (state.selectedBoatKey ?? null)) setState((prev) => ({ ...prev, selectedBoatKey: key }))
+  }, [hasBoatStep, privateBoats, state.step, state.selectedBoatKey, state.selectedDate, totalPax])
   useEffect(() => {
     if (singleClass && state.selectedClassKey !== singleClass.key) {
       setState((prev) => ({ ...prev, selectedClassKey: singleClass.key, firstClassLocas: [] }))
@@ -161,15 +185,24 @@ export default function BookingWizardModal({
       state.counts,
       state.selectedExtraKeys,
       state.extraNotes,
-      state.extraQuantities
+      state.extraQuantities,
+      hasBoatStep ? state.selectedBoatKey : null
     )
     setState((prev) => {
-      if (summary && prev.pricingSummary?.total === summary.total && prev.pricingSummary?.currency === summary.currency) return prev
+      if (
+        summary &&
+        prev.pricingSummary?.total === summary.total &&
+        prev.pricingSummary?.currency === summary.currency &&
+        prev.pricingSummary?.privateBoatName === summary.privateBoatName
+      )
+        return prev
       return { ...prev, pricingSummary: summary ?? null }
     })
   }, [
     tour,
     isPrivate,
+    hasBoatStep,
+    state.selectedBoatKey,
     state.selectedDate,
     state.selectedClassKey,
     state.counts.adult,
@@ -300,7 +333,9 @@ export default function BookingWizardModal({
     if (!extra) return false
     return resolveExtraNoteConfig(extra).requiresNote && !state.extraNotes?.[key]?.trim()
   })
-  const canProceedStep2 = Boolean(
+  const canProceedStep2 = hasBoatStep
+    ? !!selectedBoat && !selectedBoatBlocked
+    : Boolean(
     state.selectedClassKey &&
       state.pricingSummary &&
       hasEnoughCapacityStep2 &&
@@ -339,6 +374,7 @@ export default function BookingWizardModal({
             className: isPrivate
               ? PRIVATE_TOUR_CLASS_NAME
               : tour.ticketClasses?.find((c) => c.key === state.selectedClassKey)?.label ?? state.selectedClassKey ?? '',
+            ...(selectedBoat && { privateBoatKey: selectedBoat.key }),
             ...(requiresFirstClassLoca && (state.firstClassLocas?.length ?? 0) > 0 && { firstClassLocas: state.firstClassLocas!.map((id) => id.trim().toUpperCase()) }),
             ...((state.selectedExtraKeys?.length ?? 0) > 0 && {
               selectedExtraKeys: state.selectedExtraKeys,
@@ -471,12 +507,12 @@ export default function BookingWizardModal({
         setSubmitting(false)
       }
     }
-  }, [state, tour, canProceedStep1, canProceedStep2, canProceedStep3, goNext, ui, locale, isPrivate, embedPartnerSlug])
+  }, [state, tour, canProceedStep1, canProceedStep2, canProceedStep3, goNext, ui, locale, isPrivate, embedPartnerSlug, selectedBoat])
 
   const { ctaLabel, ctaDisabled } = useMemo(() => {
     let label: string
     if (state.step === 1) label = ui.continue
-    else if (state.step === 2) label = ui.continue
+    else if (state.step === 2) label = selectedBoat ? ui.continueWithBoat(selectedBoat.name) : ui.continue
     else if (submitting) label = ui.processing
     else if (isPrivate) label = ui.privateTourSubmitCta
     else if (tour.cashPaymentEnabled) label = ui.confirmCashReservation
@@ -489,12 +525,14 @@ export default function BookingWizardModal({
     else disabled = false
 
     return { ctaLabel: label, ctaDisabled: disabled }
-  }, [state.step, submitting, canProceedStep1, canProceedStep2, state, tour.cashPaymentEnabled, ui, isPrivate])
+  }, [state.step, submitting, canProceedStep1, canProceedStep2, state, tour.cashPaymentEnabled, ui, isPrivate, selectedBoat])
 
   /** Adım göstergesi: tek fiyatta 2. adım "Ekstralar" olur ya da (ekstra yoksa) hiç gösterilmez. */
   const visibleSteps = [
     { step: 1, label: ui.guestCountTitle },
-    ...(skipClassStep ? [] : [{ step: 2, label: singlePrice ? ui.extrasTitle : ui.classSelectTitle }]),
+    ...(skipClassStep
+      ? []
+      : [{ step: 2, label: hasBoatStep ? ui.boatSelectTitle : singlePrice ? ui.extrasTitle : ui.classSelectTitle }]),
     { step: 3, label: ui.yourDetailsTitle },
   ]
   const visibleStepIndex = Math.max(1, visibleSteps.findIndex((s) => s.step === state.step) + 1)
@@ -654,7 +692,19 @@ export default function BookingWizardModal({
                   ui={ui}
                 />
               )}
-              {state.step === 2 && Step2ClassSelect && (
+              {state.step === 2 && hasBoatStep && (
+                <StepBoatSelect
+                  boats={privateBoats}
+                  state={state}
+                  onUpdate={updateState}
+                  onBack={goBack}
+                  onNext={handleCta}
+                  ctaLabel={ctaLabel}
+                  ctaDisabled={ctaDisabled}
+                  ui={ui}
+                />
+              )}
+              {state.step === 2 && !hasBoatStep && Step2ClassSelect && (
                 <Step2ClassSelect
                   tour={tour}
                   state={state}
