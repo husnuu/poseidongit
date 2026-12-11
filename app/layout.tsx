@@ -1,15 +1,23 @@
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import ChunkLoadErrorHandler from '@/components/ChunkLoadErrorHandler'
 import CookieConsentBannerRoot from '@/components/CookieConsentBannerRoot'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
 import GoogleTagManager, { GoogleTagManagerNoScript } from '@/components/GoogleTagManager'
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '700', '900'],
+/* Fontlar projede duruyor (app/fonts, OFL lisanslı); build sırasında Google
+ * Fonts'a istek gitmiyor. Google bazen uzantısız font adresleri döndürüyor ve
+ * next/font/google build'i düşürüyordu.
+ * Inter: Google'ın latin değişken dosyası. Ağırlıklar eskisi gibi yalnız
+ * 400/700/900 olarak tanımlı; aradaki ağırlıklar en yakınına yuvarlanır. */
+const inter = localFont({
+  src: [
+    { path: './fonts/inter/Inter-latin-var.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/inter/Inter-latin-var.woff2', weight: '700', style: 'normal' },
+    { path: './fonts/inter/Inter-latin-var.woff2', weight: '900', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-inter',
 })
@@ -17,9 +25,9 @@ const inter = Inter({
 /** Site geneli (müşteri tarafı) ana font — DIN Next LT Pro'nun yerini aldı.
  * DIN Next'in tersine gerçek 200-800 arası ayrı ağırlıklara sahip, bu yüzden
  * .siteFontScope'taki font-weight/text-stroke telafileri artık gerekmiyor. */
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700', '800'],
+const plusJakartaSans = localFont({
+  // latin + latin-ext (Türkçe harfler ve ₺) tek dosyada, ağırlık 400–800 değişken.
+  src: [{ path: './fonts/plus-jakarta-sans/PlusJakartaSans-latin-var.woff2', weight: '400 800', style: 'normal' }],
   display: 'swap',
   variable: '--font-jakarta',
 })
