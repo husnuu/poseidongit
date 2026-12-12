@@ -7,21 +7,24 @@ import { QR_OPS_ROLE_LABELS, QR_STATION_LABELS, type QrOpsRole, type QrStation }
 import type { QrOrder } from '@/lib/qrMenu/types'
 import { ServiceTicket, StationTicket, type TicketAction } from './OrderTicket'
 import StockList from './StockList'
+import { ConciergeBoard, type ConciergeAction, type ConciergePayload } from '@/components/onboard/ops/ConciergeBoard'
+import { CONCIERGE_STAFF_LABELS } from '@/lib/onboard/config'
+import type { ConciergeRequest } from '@/lib/onboard/types'
 import { playChime, setSoundPreferred, soundPreferred, soundReady, unlockSound } from './sound'
 import { diffOrders, useLivePoll, useNow } from './useLiveOrders'
 
 type Me = { role: QrOpsRole; name: string; stations: QrStation[] }
-type Tab = 'bar' | 'kitchen' | 'service' | 'stock'
+type Tab = 'bar' | 'kitchen' | 'service' | 'concierge' | 'stock'
 type OrdersPayload = { orders: QrOrder[]; recentDelivered: QrOrder[]; serverTime: string }
 
-const TAB_LABEL: Record<Tab, string> = { bar: 'Bar', kitchen: 'Mutfak', service: 'Servis', stock: 'Stok' }
+const TAB_LABEL: Record<Tab, string> = { bar: 'Bar', kitchen: 'Mutfak', service: 'Servis', concierge: 'Concierge', stock: 'Stok' }
 const TAB_KEY = 'poseidon-qr-ops-tab'
 
 function tabsFor(role: QrOpsRole): Tab[] {
   if (role === 'bar') return ['bar', 'stock']
   if (role === 'kitchen') return ['kitchen', 'stock']
-  if (role === 'service') return ['service']
-  return ['bar', 'kitchen', 'service', 'stock']
+  if (role === 'service') return ['service', 'concierge']
+  return ['bar', 'kitchen', 'service', 'concierge', 'stock']
 }
 
 export default function OpsApp() {
@@ -99,6 +102,9 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
   const tabs = tabsFor(me.role)
   const [tab, setTab] = useState<Tab>(tabs[0])
   const live = useLivePoll<OrdersPayload>('/api/qr-menu/ops/orders')
+  // Concierge talepleri (garson çağır, masa temizliği …): servis ve yönetici görür; sekme kapalıyken de dinlenir.
+  const concierge = useLivePoll<ConciergePayload>(tabs.includes('concierge') ? '/api/onboard/ops/concierge' : null)
+  const prevRequests = useRef<ConciergeRequest[] | null>(null)
   const now = useNow(live.clockOffset)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -174,6 +180,23 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
   }, [live.data, orders, me.role, me.stations, soundOn])
 
   useEffect(() => {
+    if (!concierge.data) return
+    const list = concierge.data.requests
+    const prev = prevRequests.current
+    prevRequests.current = list
+    if (!prev) return
+    const known = new Set(prev.map((r) => r.id))
+    const added = list.filter((r) => !known.has(r.id))
+    if (!added.length) return
+    const ids = added.map((r) => r.id)
+    setFlash((s) => new Set([...s, ...ids]))
+    window.setTimeout(() => setFlash((s) => new Set([...s].filter((id) => !ids.includes(id)))), 15_000)
+    if (soundReady() && soundOn) playChime('new')
+    const r = added[0]
+    setToast(`Concierge: ${CONCIERGE_STAFF_LABELS[r.service]} · ${r.location.name}${added.length > 1 ? ` (+${added.length - 1})` : ''}`)
+  }, [concierge.data, soundOn])
+
+  useEffect(() => {
     if (!toast) return
     const t = window.setTimeout(() => setToast(null), 8000)
     return () => window.clearTimeout(t)
@@ -191,8 +214,9 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
   const inProgress = orders.filter((o) => o.status !== 'ready')
 
   // Başlık: bekleyen iş sayısı (sekme arka plandayken de görünür).
+  const conciergeOpen = concierge.data?.requests.length ?? 0
   const pendingCount =
-    tab === 'bar' || tab === 'kitchen' ? stationQueue(tab).length : tab === 'service' ? readyForService.length : 0
+    (tab === 'bar' || tab === 'kitchen' ? stationQueue(tab).length : tab === 'service' ? readyForService.length : 0) + conciergeOpen
   useEffect(() => {
     document.title = pendingCount > 0 ? `(${pendingCount}) Sipariş ekranı` : 'Sipariş ekranı'
   }, [pendingCount])
@@ -221,6 +245,27 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
     }
   }
 
+  const actConcierge = async (r: ConciergeRequest, a: ConciergeAction) => {
+    setBusyKey(`${r.id}:${a}`)
+    setActionError(null)
+    try {
+      const res = await fetch(`/api/onboard/ops/concierge/${r.id}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: a }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 401) return onUnauthorized()
+      if (!res.ok) setActionError(data.error || 'İşlem yapılamadı.')
+      await concierge.refresh()
+    } catch {
+      setActionError('Bağlantı yok: işlem gönderilemedi. Bağlantı gelince tekrar dokunun.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   const grid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
 
   return (
@@ -233,7 +278,11 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
           value: t,
           label: TAB_LABEL[t],
           badge:
-            t === 'stock' ? undefined : (
+            t === 'stock' ? undefined : t === 'concierge' ? (
+              <span className={`ml-1 rounded px-1.5 text-[12px] tabular-nums ${conciergeOpen ? 'bg-rose-600 text-white' : 'bg-[#eef0f3] text-[#3b4149]'}`}>
+                {conciergeOpen}
+              </span>
+            ) : (
               <span className="ml-1 rounded bg-[#eef0f3] px-1.5 text-[12px] tabular-nums text-[#3b4149]">
                 {t === 'service' ? readyForService.length : stationQueue(t as QrStation).length}
               </span>
@@ -280,9 +329,9 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
             {toast}
           </div>
         )}
-        {(actionError || live.error) && (
+        {(actionError || live.error || (tab === 'concierge' && concierge.error)) && (
           <div className="mt-3">
-            <Alert>{actionError || live.error}</Alert>
+            <Alert>{actionError || live.error || concierge.error}</Alert>
           </div>
         )}
 
@@ -364,6 +413,17 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
             )}
           </>
         )}
+
+        {tab === 'concierge' &&
+          (concierge.data ? (
+            <ConciergeBoard data={concierge.data} now={now} flash={flash} busyKey={busyKey} onAction={actConcierge} />
+          ) : (
+            !concierge.error && (
+              <p className="mt-10 flex items-center justify-center gap-2 text-[#646b75]">
+                <Loader2 className="h-5 w-5 animate-spin" /> Talepler yükleniyor…
+              </p>
+            )
+          ))}
 
         {tab === 'stock' && (
           <div className="mt-5 max-w-3xl">

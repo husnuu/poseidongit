@@ -72,6 +72,7 @@ const DISALLOW: string[] = [
   '/login',
   // QR menü (teknede okutulan kodlar, sipariş takip bağlantıları) ve bar / mutfak ekranı.
   '/q/',
+  '/onboard',
   '/siparis',
   // Yapılandırılmış veri önizleme sayfası (zaten noindex de var).
   '/seo/schema',

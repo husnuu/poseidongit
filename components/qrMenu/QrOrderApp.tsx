@@ -9,6 +9,7 @@ import { QR_LIMITS } from '@/lib/qrMenu/config'
 import { formatQrPrice, getQrCustomerText } from '@/lib/qrMenu/customerText'
 import type { QrCustomerOrder } from '@/lib/qrMenu/types'
 import { submitNestpayForm } from '@/lib/nestpay/submitPaymentForm'
+import { onboardOrderPath } from '@/lib/onboard/paths'
 import { QrTopBar } from './QrShell'
 import {
   cartSignature,
@@ -36,13 +37,15 @@ type Props = {
   initialOpen: boolean
   closedMessage: string | null
   paymentFailed: boolean
+  /** Poseidon Onboard içinde: üst çubuk yok, sabit çubuk alt menünün üstünde. */
+  embedded?: { bottomOffset: string }
 }
 
 type Sheet = null | 'cart' | 'summary'
 type MyOrder = StoredOrderRef & { status?: QrCustomerOrder['status']; paymentStatus?: QrCustomerOrder['paymentStatus'] }
 type Summary = { orderId: string; token: string; order: QrCustomerOrder; priceChanged: boolean }
 
-export default function QrOrderApp({ code, locale, locationName, items, soldOutIds, initialOpen, closedMessage, paymentFailed }: Props) {
+export default function QrOrderApp({ code, locale, locationName, items, soldOutIds, initialOpen, closedMessage, paymentFailed, embedded }: Props) {
   const t = getQrCustomerText(locale)
   const price = useCallback((n: number) => formatQrPrice(n, t.numberLocale), [t.numberLocale])
 
@@ -260,8 +263,7 @@ export default function QrOrderApp({ code, locale, locationName, items, soldOutI
     }
   }
 
-  const trackHref = (s: { orderId: string; token: string }) =>
-    `/q/${encodeURIComponent(code)}/takip/${encodeURIComponent(s.orderId)}?k=${encodeURIComponent(s.token)}${locale === 'en' ? '&lang=en' : ''}`
+  const trackHref = (s: { orderId: string; token: string }) => onboardOrderPath(code, s.orderId, s.token, locale)
 
   const pay = async () => {
     if (!summary || busy) return
@@ -313,10 +315,11 @@ export default function QrOrderApp({ code, locale, locationName, items, soldOutI
     maxQty: QR_LIMITS.maxQtyPerLine,
     labels: { add: t.add, increase: t.increase, decrease: t.decrease },
     onChange: (item: MenuItemCard, qty: number) => setQty(item._id, qty),
+    bottomOffset: embedded?.bottomOffset,
     top: (
       <div className="bg-white">
-        <QrTopBar locale={locale} label={t.langLabel} />
-        <div className="mx-auto max-w-3xl px-4 pb-4 sm:px-6">
+        {!embedded && <QrTopBar locale={locale} label={t.langLabel} />}
+        <div className={`mx-auto max-w-3xl px-4 pb-4 sm:px-6 ${embedded ? 'pt-4' : ''}`}>
           <div className="flex items-start gap-3 rounded-2xl bg-[#f2f7fc] px-4 py-3.5">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white" style={{ background: PRIMARY }}>
               <MapPin className="h-[18px] w-[18px]" aria-hidden />
@@ -350,7 +353,7 @@ export default function QrOrderApp({ code, locale, locationName, items, soldOutI
                 {myOrders.map((o) => (
                   <li key={o.id}>
                     <Link
-                      href={`/q/${encodeURIComponent(code)}/takip/${o.id}?k=${encodeURIComponent(o.token)}${locale === 'en' ? '&lang=en' : ''}`}
+                      href={onboardOrderPath(code, o.id, o.token, locale)}
                       className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 px-3.5 py-2.5 text-[14px]"
                     >
                       <span className="font-semibold" style={{ color: INK }}>

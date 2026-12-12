@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { QR_POLL_CUSTOMER_MS } from '@/lib/qrMenu/config'
 import { formatQrPrice, getQrCustomerText } from '@/lib/qrMenu/customerText'
 import type { QrCustomerOrder } from '@/lib/qrMenu/types'
+import { onboardPath } from '@/lib/onboard/paths'
 import { QrTopBar } from './QrShell'
 import { clearCartIfPaid, rememberOrder } from './storage'
 
@@ -17,7 +18,20 @@ function timeOf(iso: string | null, locale: string): string {
   return new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
 }
 
-export default function QrTrackApp({ code, token, locale, initial }: { code: string; token: string; locale: 'tr' | 'en'; initial: QrCustomerOrder }) {
+export default function QrTrackApp({
+  code,
+  token,
+  locale,
+  initial,
+  embedded = false,
+}: {
+  code: string
+  token: string
+  locale: 'tr' | 'en'
+  initial: QrCustomerOrder
+  /** Poseidon Onboard içinde: üst çubuğu portal çizer. */
+  embedded?: boolean
+}) {
   const t = getQrCustomerText(locale)
   const price = (n: number) => formatQrPrice(n, t.numberLocale)
   const [order, setOrder] = useState(initial)
@@ -60,7 +74,7 @@ export default function QrTrackApp({ code, token, locale, initial }: { code: str
     if (order.paymentStatus === 'paid' || order.paymentStatus === 'unverified') clearCartIfPaid(code, order.id)
   }, [code, order.id, order.createdAt, order.orderNo, order.paymentStatus, token])
 
-  const menuHref = `/q/${encodeURIComponent(code)}${locale === 'en' ? '?lang=en' : ''}`
+  const menuHref = onboardPath(code, { view: 'menu', lang: locale })
 
   const copyLink = async () => {
     try {
@@ -85,8 +99,8 @@ export default function QrTrackApp({ code, token, locale, initial }: { code: str
   const currentIdx = steps.reduce((acc, s, i) => (s.done ? i : acc), -1)
 
   return (
-    <div className="min-h-[100dvh] bg-white pb-12">
-      <QrTopBar locale={locale} label={t.langLabel} />
+    <div className={embedded ? 'bg-white pb-8' : 'min-h-[100dvh] bg-white pb-12'}>
+      {!embedded && <QrTopBar locale={locale} label={t.langLabel} />}
       <main className="mx-auto max-w-xl px-4 pt-4 sm:px-6" aria-live="polite">
         {order.paymentStatus === 'failed' ? (
           <section className="pt-8 text-center">

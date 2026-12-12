@@ -105,7 +105,8 @@ export type QrCustomerOrder = {
   readyAt: string | null
   deliveredAt: string | null
   cancelledAt: string | null
-  items: { title: string; qty: number; unitPrice: number; lineTotal: number; note: string | null }[]
+  /** itemId: "Tekrar sipariş ver" için menüdeki ürün (herkese açık Sanity id). */
+  items: { itemId: string; title: string; qty: number; unitPrice: number; lineTotal: number; note: string | null }[]
 }
 
 /** Müşteri menüsündeki ürün (sipariş için gerekenler). */

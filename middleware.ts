@@ -81,8 +81,11 @@ export async function middleware(request: NextRequest) {
     pathname === '/partner' ||
     pathname.startsWith('/partner/') ||
     pathname.startsWith('/studio') ||
-    // QR menü (müşteri: /q/<kod>) ve bar / mutfak / servis ekranı (/siparis): dil önekleri yok.
+    // QR menü (müşteri: /q/<kod>), Poseidon Onboard (/onboard) ve bar / mutfak / servis ekranı
+    // (/siparis): dil önekleri yok.
     pathname.startsWith('/q/') ||
+    pathname === '/onboard' ||
+    pathname.startsWith('/onboard/') ||
     pathname === '/siparis' ||
     pathname.startsWith('/siparis/') ||
     pathname === '/login' ||

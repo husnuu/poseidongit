@@ -1,49 +1,21 @@
-import { headers } from 'next/headers'
-import QrOrderApp from '@/components/qrMenu/QrOrderApp'
-import { QrInvalidScreen } from '@/components/qrMenu/QrShell'
-import { locationDisplayName } from '@/lib/qrMenu/config'
-import { QrSetupError, getLocationByCode, getSoldOutIds } from '@/lib/qrMenu/db'
-import { pickQrLocale } from '@/lib/qrMenu/locale'
-import { getQrMenuCards } from '@/lib/qrMenu/menu'
-import { orderingState } from '@/lib/qrMenu/orders'
+import { redirect } from 'next/navigation'
+import { onboardPath } from '@/lib/onboard/paths'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * QR menü: müşteri masadaki / yataktaki kodu okutunca burası açılır. Konum koddan gelir,
- * müşteri değiştiremez. Uygulama, üyelik veya giriş yok.
+ * Basılı QR kodların kısa adresi: /q/<kod> → Poseidon Onboard (/onboard/<kod>). Dil (?lang) ve
+ * bankadan dönüşteki "ödeme başarısız" bilgisi korunur.
  */
-export default async function QrMenuPage({
+export default async function QrShortLink({
   params,
   searchParams,
 }: {
   params: Promise<{ code: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [{ code }, sp, h] = await Promise.all([params, searchParams, headers()])
-  const locale = pickQrLocale(sp.lang, h.get('accept-language'))
-
-  let location = null
-  try {
-    location = await getLocationByCode(code.toLowerCase())
-  } catch (e) {
-    if (!(e instanceof QrSetupError)) throw e
-    console.error('[q] QR menü tabloları yok — docs/supabase-qr-menu.sql çalıştırılmalı')
-  }
-  if (!location || !location.isActive) return <QrInvalidScreen locale={locale} />
-
-  const [state, soldOut, items] = await Promise.all([orderingState(location), getSoldOutIds(), getQrMenuCards(locale)])
-
-  return (
-    <QrOrderApp
-      code={location.code}
-      locale={locale}
-      locationName={locationDisplayName(location)}
-      items={items}
-      soldOutIds={Array.from(soldOut)}
-      initialOpen={state.open}
-      closedMessage={state.message}
-      paymentFailed={sp.odeme === 'basarisiz'}
-    />
-  )
+  const [{ code }, sp] = await Promise.all([params, searchParams])
+  const lang = sp.lang === 'en' || sp.lang === 'tr' ? sp.lang : null
+  const failed = sp.odeme === 'basarisiz'
+  redirect(onboardPath(code.toLowerCase(), { view: failed ? 'menu' : undefined, lang, extra: failed ? { odeme: 'basarisiz' } : undefined }))
 }

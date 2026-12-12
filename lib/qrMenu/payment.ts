@@ -21,6 +21,7 @@ import {
 } from './db'
 import { QrOrderError, authorizeCustomerOrder, isPendingOrderExpired, markOrderPaid, orderingState } from './orders'
 import type { QrActor, QrOrder } from './types'
+import { onboardOrderPath, onboardPath } from '@/lib/onboard/paths'
 
 /**
  * QR menü ödemeleri — sitenin mevcut İş Bankası NestPay (3D Pay Hosting) altyapısı.
@@ -35,7 +36,7 @@ import type { QrActor, QrOrder } from './types'
  */
 
 export function qrTrackPath(code: string, orderId: string, token: string): string {
-  return `/q/${encodeURIComponent(code)}/takip/${encodeURIComponent(orderId)}?k=${encodeURIComponent(token)}`
+  return onboardOrderPath(code, orderId, token)
 }
 
 export async function startQrPayment(orderId: string, token: unknown): Promise<
@@ -187,7 +188,7 @@ export async function redirectPathForOutcome(outcome: QrPaymentOutcome): Promise
   const { getOrderSecret } = await import('./db')
   const secret = await getOrderSecret(order.id)
   if (!secret) return '/payment/fail'
-  if (outcome.kind === 'failed') return `/q/${encodeURIComponent(secret.locationCode)}?odeme=basarisiz`
+  if (outcome.kind === 'failed') return onboardPath(secret.locationCode, { view: 'menu', extra: { odeme: 'basarisiz' } })
   return qrTrackPath(secret.locationCode, secret.id, secret.accessToken)
 }
 

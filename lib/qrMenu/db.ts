@@ -310,6 +310,7 @@ export function toCustomerOrder(order: QrOrder): QrCustomerOrder {
     deliveredAt: order.deliveredAt,
     cancelledAt: order.cancelledAt,
     items: order.items.map((i) => ({
+      itemId: i.itemId,
       title: i.titleDisplay || i.title,
       qty: i.qty,
       unitPrice: i.unitPrice,

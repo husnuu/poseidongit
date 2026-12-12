@@ -6,6 +6,11 @@ import { useEffect, useState } from 'react'
 import {
   BarChart3,
   CalendarCheck,
+  Sailboat,
+  Route,
+  ConciergeBell,
+  LayoutTemplate,
+  Star,
   ChefHat,
   QrCode,
   ShoppingBag,
@@ -58,6 +63,16 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/qr-menu/ayarlar', label: 'Stok ve ayarlar', icon: SlidersHorizontal },
       { href: '/admin/qr-menu/raporlar', label: 'Satış raporları', icon: TrendingUp },
       { href: '/siparis', label: 'Bar / mutfak ekranı', icon: ChefHat, external: true },
+    ],
+  },
+  {
+    title: 'Poseidon Onboard',
+    items: [
+      { href: '/admin/onboard', label: 'Genel bakış', icon: Sailboat, exact: true },
+      { href: '/admin/onboard/program', label: 'Tur programı ve duyurular', icon: Route },
+      { href: '/admin/onboard/concierge', label: 'Concierge', icon: ConciergeBell },
+      { href: '/admin/onboard/icerik', label: 'Portal içeriği', icon: LayoutTemplate },
+      { href: '/admin/onboard/degerlendirmeler', label: 'Değerlendirmeler', icon: Star },
     ],
   },
   {

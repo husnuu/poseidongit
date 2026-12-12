@@ -21,7 +21,8 @@ type Variant = 'page' | 'modal'
 type Group = MenuCategoryVisual & { title: string; items: MenuItemCard[] }
 
 /**
- * QR menüden sipariş modu (/q/<kod>). Verilmezse menü yalnızca görüntülenir (/menu, bar popup'ı).
+ * QR menüden sipariş modu (Poseidon Onboard: /onboard/<kod>). Verilmezse menü yalnızca görüntülenir
+ * (/menu, bar popup'ı).
  */
 export type MenuOrdering = {
   /** Ürün id → sepetteki adet. */
@@ -35,6 +36,8 @@ export type MenuOrdering = {
   top?: ReactNode
   /** Alttaki sabit çubukta arama kutusunun üstünde (sepet düğmesi). */
   bottom?: ReactNode
+  /** Sabit çubuk ekranın altından bu kadar yukarıda durur (portalın alt menüsü; CSS uzunluğu). */
+  bottomOffset?: string
 }
 
 const PRIMARY = 'var(--primary, #2168b8)'
@@ -412,8 +415,11 @@ export default function MenuPageClient({
         className={
           inModal ? 'pointer-events-none sticky bottom-0 z-30 mt-4' : 'pointer-events-none fixed inset-x-0 bottom-0 z-30'
         }
+        style={!inModal && ordering?.bottomOffset ? { bottom: ordering.bottomOffset } : undefined}
       >
-        <div className="mx-auto max-w-3xl px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
+        <div
+          className={`mx-auto max-w-3xl px-4 pt-3 sm:px-6 ${ordering?.bottomOffset ? 'pb-3' : 'pb-[max(14px,env(safe-area-inset-bottom))] sm:pb-5'}`}
+        >
           {ordering?.bottom && <div className="pointer-events-auto mb-2.5">{ordering.bottom}</div>}
           <form
             // Sayfada: mobilde WhatsApp / asistan düğmeleri bu çubuğun üstüne çıkar (useFloatingButtonState).
@@ -467,7 +473,7 @@ export default function MenuPageClient({
       </div>
 
       {/* Sabit arama çubuğu son ürünü örtmesin. */}
-      {!inModal && <div aria-hidden className={ordering?.bottom ? 'h-44' : 'h-28'} />}
+      {!inModal && <div aria-hidden className={ordering?.bottom ? 'h-44' : 'h-28'} style={ordering?.bottomOffset ? { marginBottom: ordering.bottomOffset } : undefined} />}
     </div>
   )
 }
