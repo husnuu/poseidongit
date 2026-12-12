@@ -52,12 +52,13 @@ export default function Step1PeopleDate({
   ctaDisabled,
   ui,
 }: Step1PeopleDateProps) {
+  const MAX_ADULTS = 15
   const MAX_PER_CATEGORY = 9
   const counts = state.counts
   const total = counts.adult + counts.child + counts.baby
   const canDecrementAdult = counts.adult > 1
   const canIncrement = total < maxPax
-  const canIncrementAdult = canIncrement && counts.adult < MAX_PER_CATEGORY
+  const canIncrementAdult = canIncrement && counts.adult < MAX_ADULTS
   const canIncrementChild = canIncrement && counts.child < MAX_PER_CATEGORY
   const canIncrementBaby  = canIncrement && counts.baby  < MAX_PER_CATEGORY
 

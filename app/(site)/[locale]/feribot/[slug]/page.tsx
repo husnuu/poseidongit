@@ -18,6 +18,7 @@ import { mergeFerryRouteLocale } from '@/lib/i18n/mergeFerryRouteLocale'
 import StandardPageLd from '@/components/seo/StandardPageLd'
 import FerryVesselFares from '@/components/ferry/FerryVesselFares'
 import FerryIslandGuide from '@/components/ferry/FerryIslandGuide'
+import FerryPartnership from '@/components/ferry/FerryPartnership'
 import { cheapestVessel, vesselAgeTiers } from '@/components/ferry/ferryTypes'
 import { getTuryolRoute, TURYOL_FARES_PERIOD, TURYOL_ROUTES, type TuryolRoute } from '@/lib/ferry/turyolRoutes'
 import { getIslandGuide, ISLAND_PHOTOS, type IslandPhotoKey } from '@/lib/ferry/islandGuides'
@@ -320,6 +321,7 @@ export default async function FerryRoutePage({
                   </span>
                 )}
               </div>
+              <FerryPartnership locale={locale} />
             </header>
 
             {vessels.length > 0 && (
