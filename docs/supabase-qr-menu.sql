@@ -219,3 +219,11 @@ alter table public.qr_order_events enable row level security;
 revoke all on public.qr_locations, public.qr_menu_settings, public.qr_menu_stock, public.qr_orders,
   public.qr_order_items, public.qr_order_payments, public.qr_order_events from anon, authenticated;
 revoke all on sequence public.qr_order_no_seq from anon, authenticated;
+
+-- Supabase API'sinin (PostgREST) yeni tabloları hemen görmesi için şema önbelleğini yenile.
+notify pgrst, 'reload schema';
+
+-- Kontrol: aşağıdaki sonuçta qr_tablo_sayisi = 7 ve personel_tablosu = true görünmeli.
+select
+  (select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'qr\_%') as qr_tablo_sayisi,
+  exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'staff_users') as personel_tablosu;
