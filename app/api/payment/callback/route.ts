@@ -23,6 +23,8 @@ import {
   markBookingPaid,
   markBookingFailed,
 } from '@/lib/services/bookingService'
+import { isQrPaymentOid } from '@/lib/qrMenu/config'
+import { processQrPaymentResponse } from '@/lib/qrMenu/payment'
 
 export const runtime = 'nodejs'
 
@@ -67,6 +69,16 @@ export async function POST(request: NextRequest) {
 
   if (!oid) {
     console.warn('[payment/callback] oid eksik — işlem yapılmadı')
+    return ok()
+  }
+
+  // QR menü siparişi (banka panelinde tek bildirim adresi tanımlıysa buraya gelebilir).
+  if (isQrPaymentOid(oid)) {
+    try {
+      await processQrPaymentResponse(params, 'callback')
+    } catch (err) {
+      console.error('[payment/callback] QR menü ödemesi işlenemedi', { oid, err })
+    }
     return ok()
   }
 

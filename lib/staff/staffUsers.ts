@@ -2,15 +2,19 @@ import bcrypt from 'bcryptjs'
 import { supabase } from '@/lib/supabase'
 
 /**
- * Personel hesapları (biletçi + check-in). Admin panelindeki "Personel" sayfasından
- * yönetilir; tablo docs/supabase-biletci-checkin.sql ile oluşturulur.
+ * Personel hesapları (biletçi, check-in, bar, mutfak, servis). Admin panelindeki "Personel"
+ * sayfasından yönetilir; tablo docs/supabase-biletci-checkin.sql ile oluşturulur, bar / mutfak /
+ * servis rolleri docs/supabase-qr-menu.sql ile eklenir.
  */
-export const STAFF_ROLES = ['ticketer', 'checkin'] as const
+export const STAFF_ROLES = ['ticketer', 'checkin', 'bar', 'kitchen', 'service'] as const
 export type StaffRole = (typeof STAFF_ROLES)[number]
 
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   ticketer: 'Biletçi',
   checkin: 'Check-in',
+  bar: 'Bar',
+  kitchen: 'Mutfak',
+  service: 'Servis',
 }
 
 const COLUMNS = 'id, created_at, role, name, email, is_active, password_changed_at, last_login_at'
@@ -96,6 +100,31 @@ export async function verifyStaffLogin(
   return { user, tableMissing: false }
 }
 
+/** Birden fazla rolden biriyle giriş (QR menü ekranı: bar, mutfak, servis). */
+export async function verifyStaffLoginAnyRole(
+  email: string,
+  password: string,
+  roles: StaffRole[],
+): Promise<StaffUser | null> {
+  const em = email.trim().toLowerCase()
+  const { data, error } = await supabase
+    .from('staff_users')
+    .select(`${COLUMNS}, password_hash`)
+    .eq('email', em)
+    .maybeSingle()
+  if (error) {
+    if (isMissingStaffTable(error.message)) return null
+    throw new Error(`Supabase staff_users query failed: ${error.message}`)
+  }
+  const row = data as (Record<string, unknown> & { password_hash?: string }) | null
+  const ok = await bcrypt.compare(password, row?.password_hash || DUMMY_HASH)
+  if (!row || !ok) return null
+  const user = toUser(row)
+  if (!user.isActive || !roles.includes(user.role)) return null
+  await supabase.from('staff_users').update({ last_login_at: new Date().toISOString() }).eq('id', user.id)
+  return user
+}
+
 export const STAFF_PASSWORD_MIN = 8
 
 export async function createStaffUser(input: {
@@ -116,6 +145,9 @@ export async function createStaffUser(input: {
     .single()
   if (error) {
     if (/duplicate|unique/i.test(error.message)) throw new Error('Bu e-posta ile kayıtlı bir hesap var.')
+    if (/role_check|check constraint/i.test(error.message)) {
+      throw new Error('Bar, mutfak ve servis rolleri için önce Supabase’de docs/supabase-qr-menu.sql çalıştırılmalı.')
+    }
     throw new Error(`Supabase staff_users insert failed: ${error.message}`)
   }
   return toUser(data as Record<string, unknown>)

@@ -59,6 +59,7 @@ export async function POST(request: Request) {
     const msg = e instanceof Error ? e.message : String(e)
     if (isMissingStaffTable(msg)) return tableMissingResponse()
     if (msg.startsWith('Bu e-posta')) return NextResponse.json({ error: msg }, { status: 409 })
+    if (msg.startsWith('Bar, mutfak ve servis')) return NextResponse.json({ error: msg, setupRequired: true }, { status: 503 })
     console.error('POST /api/admin/staff', msg)
     return NextResponse.json({ error: 'Hesap oluşturulamadı.' }, { status: 500 })
   }

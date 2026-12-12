@@ -17,6 +17,8 @@ export type RateLimitBucket =
   | 'partnerLogin'
   | 'crewAction'
   | 'chat'
+  | 'qrOrder'
+  | 'qrRead'
 
 type UpstashWindow = '15 m' | '10 m' | '1 h'
 
@@ -42,6 +44,9 @@ const UPSTASH_WINDOWS: Record<RateLimitBucket, { max: number; window: UpstashWin
   crewAction: { max: 300, window: '10 m' },
   // Sohbet asistanı: her mesaj ücretli bir model çağrısı — ziyaretçi başına saatte 40 mesaj.
   chat: { max: 40, window: '1 h' },
+  // QR menü: teknede yolcular aynı Wi-Fi'dan (tek IP) gelebilir — sınırlar bu yüzden geniş.
+  qrOrder: { max: 600, window: '10 m' },
+  qrRead: { max: 6000, window: '10 m' },
 }
 
 /** Bellek yedekleri (Upstash yok veya hata): sabit pencere, ms. */
@@ -60,6 +65,8 @@ const MEMORY_MS: Record<RateLimitBucket, { max: number; windowMs: number }> = {
   partnerLogin: { max: 10, windowMs: 15 * 60 * 1000 },
   crewAction: { max: 300, windowMs: 10 * 60 * 1000 },
   chat: { max: 40, windowMs: 60 * 60 * 1000 },
+  qrOrder: { max: 600, windowMs: 10 * 60 * 1000 },
+  qrRead: { max: 6000, windowMs: 10 * 60 * 1000 },
 }
 
 function createRedis(): Redis | null {

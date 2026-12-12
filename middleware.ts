@@ -81,6 +81,10 @@ export async function middleware(request: NextRequest) {
     pathname === '/partner' ||
     pathname.startsWith('/partner/') ||
     pathname.startsWith('/studio') ||
+    // QR menü (müşteri: /q/<kod>) ve bar / mutfak / servis ekranı (/siparis): dil önekleri yok.
+    pathname.startsWith('/q/') ||
+    pathname === '/siparis' ||
+    pathname.startsWith('/siparis/') ||
     pathname === '/login' ||
     pathname.startsWith('/login/') ||
     pathname.startsWith('/_next') ||

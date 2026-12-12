@@ -6,6 +6,11 @@ import { useEffect, useState } from 'react'
 import {
   BarChart3,
   CalendarCheck,
+  ChefHat,
+  QrCode,
+  ShoppingBag,
+  SlidersHorizontal,
+  TrendingUp,
   ClipboardList,
   MessageSquare,
   MessageCircle,
@@ -31,7 +36,7 @@ const AGENT_TOKEN_KEY = 'poseidon_agent_token'
 const AGENT_EMAIL_KEY = 'poseidon_agent_email'
 const COLLAPSED_STORAGE_KEY = 'poseidon_admin_sidebar_collapsed'
 
-type NavItem = { href: string; label: string; icon: LucideIcon; external?: boolean }
+type NavItem = { href: string; label: string; icon: LucideIcon; external?: boolean; /** Alt sayfalarda işaretlenmesin. */ exact?: boolean }
 
 /** Yalnızca gerçekten var olan rotalar. Biletçi, Check-in ve Studio ayrı girişli panellerdir (yeni sekmede açılır). */
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
@@ -43,6 +48,16 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/cikti-listesi', label: 'Çıktı listesi', icon: ClipboardList },
       { href: '/biletci', label: 'Biletçi paneli', icon: Ticket, external: true },
       { href: '/checkin', label: 'Check-in paneli', icon: ScanLine, external: true },
+    ],
+  },
+  {
+    title: 'QR menü',
+    items: [
+      { href: '/admin/qr-menu', label: 'Siparişler', icon: ShoppingBag, exact: true },
+      { href: '/admin/qr-menu/konumlar', label: 'Konumlar ve QR kodlar', icon: QrCode },
+      { href: '/admin/qr-menu/ayarlar', label: 'Stok ve ayarlar', icon: SlidersHorizontal },
+      { href: '/admin/qr-menu/raporlar', label: 'Satış raporları', icon: TrendingUp },
+      { href: '/siparis', label: 'Bar / mutfak ekranı', icon: ChefHat, external: true },
     ],
   },
   {
@@ -112,8 +127,8 @@ export default function AdminSidebar() {
             <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[#8a919a]">{group.title}</p>
           )}
           <div className="flex flex-col gap-0.5">
-            {group.items.map(({ href, label, icon: Icon, external }) => {
-              const active = !external && (pathname === href || pathname?.startsWith(`${href}/`))
+            {group.items.map(({ href, label, icon: Icon, external, exact }) => {
+              const active = !external && (pathname === href || (!exact && pathname?.startsWith(`${href}/`)))
               return (
                 <Link
                   key={href}

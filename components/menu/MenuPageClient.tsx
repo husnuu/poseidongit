@@ -1,8 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { Search, X, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Minus, Plus, Search, X, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getMenuPageUi, type MenuCategoryKey, type MenuPageUi } from '@/lib/i18n/menuPageUi'
 import { MENU_CATEGORIES, MENU_HERO, type MenuCategoryVisual } from '@/lib/menu/menuCategories'
@@ -19,6 +19,23 @@ export type { MenuItemCard }
 type Variant = 'page' | 'modal'
 
 type Group = MenuCategoryVisual & { title: string; items: MenuItemCard[] }
+
+/**
+ * QR menüden sipariş modu (/q/<kod>). Verilmezse menü yalnızca görüntülenir (/menu, bar popup'ı).
+ */
+export type MenuOrdering = {
+  /** Ürün id → sepetteki adet. */
+  quantities: Record<string, number>
+  onChange: (item: MenuItemCard, qty: number) => void
+  /** Sipariş alımı açık mı (kapalıyken menü yine görünür, ekle düğmesi çıkmaz). */
+  enabled: boolean
+  maxQty: number
+  labels: { add: string; increase: (title: string) => string; decrease: (title: string) => string }
+  /** Fotoğraflı girişin üstünde (konum bandı). */
+  top?: ReactNode
+  /** Alttaki sabit çubukta arama kutusunun üstünde (sepet düğmesi). */
+  bottom?: ReactNode
+}
 
 const PRIMARY = 'var(--primary, #2168b8)'
 const INK = 'var(--secondary, #131719)'
@@ -38,12 +55,14 @@ export default function MenuPageClient({
   locale = 'tr',
   variant = 'page',
   titleId,
+  ordering,
 }: {
   items: MenuItemCard[]
   locale?: SiteLocale
   variant?: Variant
   /** Başlığın id'si (popup'ta aria-labelledby için). */
   titleId?: string
+  ordering?: MenuOrdering
 }) {
   const ui = getMenuPageUi(locale)
   const inModal = variant === 'modal'
@@ -203,6 +222,7 @@ export default function MenuPageClient({
       Icon={iconFor(item.category)}
       categoryTitle={showCategory ? (ui.categories[item.category as MenuCategoryKey] ?? null) : null}
       flash={flashId === item._id}
+      ordering={ordering}
       rowRef={(el) => {
         if (showCategory) return
         if (el) rowEls.current.set(item._id, el)
@@ -217,6 +237,8 @@ export default function MenuPageClient({
       lang={locale}
       className={inModal ? 'relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white' : 'bg-white'}
     >
+      {ordering?.top}
+
       {/* ---- Giriş: fotoğraf + kategori kutuları ---- */}
       <section className="relative isolate overflow-hidden" style={{ background: MENU_HERO.color }}>
         <Image
@@ -392,6 +414,7 @@ export default function MenuPageClient({
         }
       >
         <div className="mx-auto max-w-3xl px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
+          {ordering?.bottom && <div className="pointer-events-auto mb-2.5">{ordering.bottom}</div>}
           <form
             // Sayfada: mobilde WhatsApp / asistan düğmeleri bu çubuğun üstüne çıkar (useFloatingButtonState).
             id={inModal ? undefined : MOBILE_BOTTOM_CTA_BAR_ID}
@@ -444,7 +467,7 @@ export default function MenuPageClient({
       </div>
 
       {/* Sabit arama çubuğu son ürünü örtmesin. */}
-      {!inModal && <div aria-hidden className="h-28" />}
+      {!inModal && <div aria-hidden className={ordering?.bottom ? 'h-44' : 'h-28'} />}
     </div>
   )
 }
@@ -457,6 +480,7 @@ function MenuRow({
   Icon,
   categoryTitle,
   flash,
+  ordering,
   rowRef,
 }: {
   item: MenuItemCard
@@ -466,9 +490,12 @@ function MenuRow({
   Icon: LucideIcon
   categoryTitle: string | null
   flash: boolean
+  ordering?: MenuOrdering
   rowRef: (el: HTMLLIElement | null) => void
 }) {
   const cover = item.imageFit === 'cover'
+  const qty = ordering?.quantities[item._id] ?? 0
+  const canOrder = Boolean(ordering?.enabled && item.inStock)
   return (
     <li ref={rowRef} className="border-t border-zinc-100 first:border-t-0">
       <article
@@ -516,6 +543,47 @@ function MenuRow({
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-rose-500" />
               {ui.outOfStock}
             </p>
+          )}
+          {ordering && canOrder && (
+            <div className="mt-2.5 flex justify-end">
+              {qty === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => ordering.onChange(item, 1)}
+                  aria-label={`${ordering.labels.add}: ${item.title}`}
+                  data-testid="qr-add"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-white transition-transform active:scale-95"
+                  style={{ background: PRIMARY }}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                  {ordering.labels.add}
+                </button>
+              ) : (
+                <div className="inline-flex h-9 items-center rounded-full ring-1 ring-zinc-200">
+                  <button
+                    type="button"
+                    onClick={() => ordering.onChange(item, qty - 1)}
+                    aria-label={ordering.labels.decrease(item.title)}
+                    className="flex h-9 w-10 items-center justify-center rounded-l-full text-zinc-700 active:bg-zinc-100"
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                  </button>
+                  <span className="min-w-[28px] text-center text-[15px] font-bold tabular-nums" style={{ color: INK }} aria-live="polite">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => ordering.onChange(item, qty + 1)}
+                    disabled={qty >= ordering.maxQty}
+                    aria-label={ordering.labels.increase(item.title)}
+                    className="flex h-9 w-10 items-center justify-center rounded-r-full text-white disabled:opacity-40"
+                    style={{ background: PRIMARY }}
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </article>

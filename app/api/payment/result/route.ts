@@ -24,6 +24,8 @@ import {
   markBookingPaid,
   markBookingFailed,
 } from '@/lib/services/bookingService'
+import { isQrPaymentOid } from '@/lib/qrMenu/config'
+import { processQrPaymentResponse, redirectPathForOutcome } from '@/lib/qrMenu/payment'
 
 export const runtime = 'nodejs'
 
@@ -61,6 +63,17 @@ export async function POST(request: NextRequest) {
   if (!oid) {
     console.warn('[payment/result] oid/ReturnOid yok — yönlendirme başarısız')
     return NextResponse.redirect(new URL('/payment/fail', request.url))
+  }
+
+  // QR menü siparişi: kendi akışı (imza doğrulaması zorunlu), rezervasyon tablosuna dokunmaz.
+  if (isQrPaymentOid(oid)) {
+    try {
+      const outcome = await processQrPaymentResponse(params, 'result')
+      return NextResponse.redirect(new URL(await redirectPathForOutcome(outcome), request.url), 303)
+    } catch (err) {
+      console.error('[payment/result] QR menü ödemesi işlenemedi', { oid, err })
+      return NextResponse.redirect(new URL('/payment/fail', request.url), 303)
+    }
   }
 
   // ── Hash doğrulama (kritik güvenlik adımı) ──────────────────────────────────

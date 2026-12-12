@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { authorizeAdmin } from '@/lib/adminAuthServer'
-import { STAFF_PASSWORD_MIN, isStaffRole, updateStaffUser } from '@/lib/staff/staffUsers'
+import { STAFF_PASSWORD_MIN, isStaffRole, updateStaffUser, type StaffRole } from '@/lib/staff/staffUsers'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -15,7 +15,7 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   } catch {
     return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 })
   }
-  const patch: { name?: string; isActive?: boolean; password?: string; role?: 'ticketer' | 'checkin' } = {}
+  const patch: { name?: string; isActive?: boolean; password?: string; role?: StaffRole } = {}
   if (typeof body.name === 'string') {
     const name = body.name.trim().slice(0, 80)
     if (!name) return NextResponse.json({ error: 'Ad boş olamaz.' }, { status: 400 })

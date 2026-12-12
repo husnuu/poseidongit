@@ -366,6 +366,11 @@ export type NestpayFormInput = {
   customerEmail?: string
   /** Sayfa dili. Varsayılan: tr */
   lang?: 'tr' | 'en'
+  /**
+   * Banka dönüş adresleri. Verilmezse rezervasyon ödemelerinin adresleri kullanılır
+   * (/api/payment/result, /api/payment/callback). QR menü siparişleri kendi adreslerini verir.
+   */
+  urls?: { ok: string; fail: string; callback: string }
 }
 
 export type NestpayFormConfig = {
@@ -406,9 +411,9 @@ export function buildPaymentFormFields(
     amount: amountStr,
     currency,
     oid: input.bookingId,
-    okUrl: `${baseUrl}/api/payment/result`,
-    failUrl: `${baseUrl}/api/payment/result`,
-    callbackUrl: `${baseUrl}/api/payment/callback`,
+    okUrl: input.urls?.ok ?? `${baseUrl}/api/payment/result`,
+    failUrl: input.urls?.fail ?? `${baseUrl}/api/payment/result`,
+    callbackUrl: input.urls?.callback ?? `${baseUrl}/api/payment/callback`,
     lang: input.lang ?? 'tr',
     rnd: generateRnd(),
     refreshtime: '5',

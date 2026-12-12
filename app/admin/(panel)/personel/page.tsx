@@ -8,7 +8,17 @@ import { Alert, PageHeader, Section, Segmented, StatusDot, formatTime, ui } from
 const ROLE_INFO: Record<StaffRole, { label: string; desc: string; href: string }> = {
   ticketer: { label: 'Biletçi', desc: 'Bilet keser, ödeme alır.', href: '/biletci' },
   checkin: { label: 'Check-in', desc: 'QR okutur, yolcu bindirir, kalan ödemeyi tahsil eder.', href: '/checkin' },
+  bar: { label: 'Bar', desc: 'QR menü içecek siparişlerini hazırlar, bar ürünlerini satışa kapatır.', href: '/siparis' },
+  kitchen: { label: 'Mutfak', desc: 'QR menü yiyecek siparişlerini hazırlar, mutfak ürünlerini satışa kapatır.', href: '/siparis' },
+  service: { label: 'Servis', desc: 'Hazır siparişleri konumuna götürür, teslim edildi olarak işaretler.', href: '/siparis' },
 }
+
+/** Başlıktaki panel bağlantıları (bar, mutfak ve servis aynı ekranı kullanır). */
+const PANEL_LINKS: { label: string; href: string }[] = [
+  { label: 'Biletçi paneli', href: '/biletci' },
+  { label: 'Check-in paneli', href: '/checkin' },
+  { label: 'Bar / mutfak / servis ekranı', href: '/siparis' },
+]
 
 function lastLogin(iso: string | null): string {
   if (!iso) return 'Henüz giriş yok'
@@ -131,10 +141,10 @@ export default function AdminStaffPage() {
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader
         title="Personel"
-        subtitle="Biletçi ve check-in hesapları. Her biletçinin satışı kendi adıyla kaydedilir."
-        right={(Object.keys(ROLE_INFO) as StaffRole[]).map((r) => (
-          <a key={r} href={ROLE_INFO[r].href} target="_blank" rel="noopener noreferrer" className={ui.btnGhost}>
-            {ROLE_INFO[r].label} paneli <ArrowUpRight className="h-4 w-4" />
+        subtitle="Biletçi, check-in, bar, mutfak ve servis hesapları. Her işlem personelin kendi adıyla kaydedilir."
+        right={PANEL_LINKS.map((l) => (
+          <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={ui.btnGhost}>
+            {l.label} <ArrowUpRight className="h-4 w-4" />
           </a>
         ))}
       />
@@ -151,9 +161,10 @@ export default function AdminStaffPage() {
 
       <Section first title="Yeni hesap">
         <form onSubmit={create} className="space-y-4">
-          <div className="max-w-sm">
+          <div className="max-w-xl">
             <p className={ui.label}>Rol</p>
             <Segmented<StaffRole>
+              fit
               value={form.role}
               onChange={(r) => setForm((f) => ({ ...f, role: r }))}
               options={(Object.keys(ROLE_INFO) as StaffRole[]).map((r) => ({ value: r, label: ROLE_INFO[r].label }))}
