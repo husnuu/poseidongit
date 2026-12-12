@@ -1,16 +1,21 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import FerryRouteCard, { type FerryRouteListItem } from '@/components/ferry/FerryRouteCard'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 
-const TEXTS: Record<SiteLocale, { title: string; subtitle: string; cta: string; listAria: string; prev: string; next: string }> = {
+const TEXTS: Record<
+  SiteLocale,
+  { title: string; subtitle: string; partnership: string; cta: string; listAria: string; prev: string; next: string }
+> = {
   tr: {
     title: 'Yunan Adaları Feribot',
     subtitle: 'Çeşme, Ayvalık, Aliağa ve Bodrum’dan Sakız, Midilli ve Kos’a feribot biletinizi kolayca alın.',
+    partnership: 'Feribot seferleri satışı, TÜRSAB 18888 belge numaralı Hantal Turizm ve Turyol ortaklığıyla yapılmaktadır.',
     cta: 'Tüm feribot hatları',
     listAria: 'Feribot hatları listesi',
     prev: 'Önceki hatlar',
@@ -19,6 +24,7 @@ const TEXTS: Record<SiteLocale, { title: string; subtitle: string; cta: string; 
   en: {
     title: 'Greek Islands Ferries',
     subtitle: 'Book your ferry ticket from Çeşme, Ayvalık, Aliağa and Bodrum to Chios, Lesvos and Kos.',
+    partnership: 'Ferry tickets are sold in partnership between Hantal Turizm (TÜRSAB licence no. 18888) and Turyol.',
     cta: 'All ferry routes',
     listAria: 'Ferry routes',
     prev: 'Previous routes',
@@ -27,6 +33,7 @@ const TEXTS: Record<SiteLocale, { title: string; subtitle: string; cta: string; 
   de: {
     title: 'Fähren zu den griechischen Inseln',
     subtitle: 'Fährtickets von Çeşme, Ayvalık, Aliağa und Bodrum nach Chios, Lesbos und Kos ganz einfach buchen.',
+    partnership: 'Der Verkauf der Fährtickets erfolgt in Partnerschaft zwischen Hantal Turizm (TÜRSAB-Lizenz Nr. 18888) und Turyol.',
     cta: 'Alle Fährverbindungen',
     listAria: 'Fährverbindungen',
     prev: 'Vorherige Verbindungen',
@@ -35,6 +42,7 @@ const TEXTS: Record<SiteLocale, { title: string; subtitle: string; cta: string; 
   ru: {
     title: 'Паромы на греческие острова',
     subtitle: 'Билеты на паром из Чешме, Айвалыка, Алиаги и Бодрума на Хиос, Лесбос и Кос.',
+    partnership: 'Билеты на паромы продаются в партнёрстве компаний Hantal Turizm (лицензия TÜRSAB № 18888) и Turyol.',
     cta: 'Все паромные маршруты',
     listAria: 'Паромные маршруты',
     prev: 'Предыдущие маршруты',
@@ -100,6 +108,29 @@ export default function HomeFerrySection({ routes, locale = 'tr' }: { routes: Fe
           <p className="mx-auto max-w-3xl text-sm font-normal leading-relaxed md:text-base" style={{ color: 'var(--text-color)' }}>
             {t.subtitle}
           </p>
+          {/* Satış ortaklığı: Hantal Turizm (TÜRSAB 18888) × Turyol. Logolar public/partners altında. */}
+          <div className="mx-auto mt-6 flex max-w-3xl flex-col items-center gap-3">
+            <div className="flex items-center justify-center gap-5 sm:gap-7">
+              <Image
+                src="/partners/hantal-turizm.svg"
+                alt="Hantal Turizm"
+                width={712}
+                height={272}
+                className="h-9 w-auto sm:h-10"
+              />
+              <span className="h-10 w-px bg-zinc-200" aria-hidden />
+              {/* Kaynak zaten küçük (150×127); optimizer küçültüp bulanıklaştırmasın. */}
+              <Image
+                src="/partners/turyol.png"
+                alt="Turyol"
+                width={150}
+                height={127}
+                unoptimized
+                className="h-12 w-auto sm:h-[52px]"
+              />
+            </div>
+            <p className="text-[13px] leading-relaxed text-zinc-500 md:text-sm">{t.partnership}</p>
+          </div>
         </header>
 
         <div className="relative">
