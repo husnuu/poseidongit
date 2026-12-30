@@ -420,6 +420,25 @@ export type PaymentLinkPageCopy = {
   alreadyPaidBody: string
   viewTicketCta: string
   errorGeneric: string
+  /** Önceki kart denemesi başarısız olduysa ödeme kutusunun üstünde gösterilir. */
+  retryNotice: string
+  /** İptal edilmiş kayıt ya da tarihi geçmiş tur. */
+  unavailableTitle: string
+  unavailableBody: string
+  detailsTitle: string
+  guestLabel: string
+  tourLabel: string
+  dateLabel: string
+  classLabel: string
+  guestsLabel: string
+  totalLabel: string
+  remainingLabel: string
+  secureNote: string
+  guestsLine: (counts: { adult: number; child: number; infant: number }) => string
+}
+
+function joinCounts(parts: Array<string | false>): string {
+  return parts.filter(Boolean).join(', ')
 }
 
 export function paymentLinkPageCopy(loc: SiteLocale): PaymentLinkPageCopy {
@@ -437,6 +456,24 @@ export function paymentLinkPageCopy(loc: SiteLocale): PaymentLinkPageCopy {
       alreadyPaidBody: 'This booking has already been paid for.',
       viewTicketCta: 'View my ticket',
       errorGeneric: 'Payment could not be started. Please try again.',
+      retryNotice: 'Your previous payment attempt did not go through and your card was not charged. You can try again.',
+      unavailableTitle: 'This payment link is no longer valid',
+      unavailableBody: 'The booking may have been cancelled or the tour date has passed. Please contact us for a new link.',
+      detailsTitle: 'Booking summary',
+      guestLabel: 'Guest',
+      tourLabel: 'Tour',
+      dateLabel: 'Date',
+      classLabel: 'Class',
+      guestsLabel: 'Guests',
+      totalLabel: 'Total',
+      remainingLabel: 'Remaining (paid on the tour day)',
+      secureNote: 'Payment is taken on your bank’s 3D Secure page.',
+      guestsLine: (c) =>
+        joinCounts([
+          c.adult > 0 && `${c.adult} adult${c.adult === 1 ? '' : 's'}`,
+          c.child > 0 && `${c.child} child${c.child === 1 ? '' : 'ren'}`,
+          c.infant > 0 && `${c.infant} infant${c.infant === 1 ? '' : 's'}`,
+        ]),
     }
   }
   if (loc === 'de') {
@@ -453,6 +490,58 @@ export function paymentLinkPageCopy(loc: SiteLocale): PaymentLinkPageCopy {
       alreadyPaidBody: 'Diese Buchung wurde bereits bezahlt.',
       viewTicketCta: 'Mein Ticket ansehen',
       errorGeneric: 'Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.',
+      retryNotice: 'Ihr letzter Zahlungsversuch war nicht erfolgreich; Ihre Karte wurde nicht belastet. Sie können es erneut versuchen.',
+      unavailableTitle: 'Dieser Zahlungslink ist nicht mehr gültig',
+      unavailableBody: 'Die Buchung wurde möglicherweise storniert oder das Tourdatum ist vorbei. Bitte kontaktieren Sie uns für einen neuen Link.',
+      detailsTitle: 'Buchungsübersicht',
+      guestLabel: 'Gast',
+      tourLabel: 'Tour',
+      dateLabel: 'Datum',
+      classLabel: 'Klasse',
+      guestsLabel: 'Personen',
+      totalLabel: 'Gesamtbetrag',
+      remainingLabel: 'Restbetrag (am Tourtag zu zahlen)',
+      secureNote: 'Die Zahlung erfolgt auf der 3D-Secure-Seite Ihrer Bank.',
+      guestsLine: (c) =>
+        joinCounts([
+          c.adult > 0 && `${c.adult} ${c.adult === 1 ? 'Erwachsener' : 'Erwachsene'}`,
+          c.child > 0 && `${c.child} ${c.child === 1 ? 'Kind' : 'Kinder'}`,
+          c.infant > 0 && `${c.infant} ${c.infant === 1 ? 'Kleinkind' : 'Kleinkinder'}`,
+        ]),
+    }
+  }
+  if (loc === 'ru') {
+    return {
+      accessDeniedTitle: 'Доступ запрещён',
+      accessDeniedBody: 'Эта ссылка для оплаты недействительна или устарела.',
+      homeCta: 'На главную',
+      greeting: (name) => `Здравствуйте, ${name}! Ожидается оплата`,
+      waitingTitle: 'Завершите оплату',
+      payNowCta: 'Оплатить',
+      processing: 'Переход на защищённую страницу оплаты…',
+      amountDue: 'К оплате',
+      alreadyPaidTitle: 'Уже оплачено',
+      alreadyPaidBody: 'Это бронирование уже оплачено.',
+      viewTicketCta: 'Открыть билет',
+      errorGeneric: 'Не удалось начать оплату. Попробуйте ещё раз.',
+      retryNotice: 'Предыдущая попытка оплаты не прошла, деньги с карты не списаны. Можно попробовать ещё раз.',
+      unavailableTitle: 'Эта ссылка для оплаты больше не действует',
+      unavailableBody: 'Возможно, бронирование отменено или дата тура уже прошла. Свяжитесь с нами, чтобы получить новую ссылку.',
+      detailsTitle: 'Детали бронирования',
+      guestLabel: 'Гость',
+      tourLabel: 'Тур',
+      dateLabel: 'Дата',
+      classLabel: 'Класс',
+      guestsLabel: 'Количество гостей',
+      totalLabel: 'Итого',
+      remainingLabel: 'Остаток (оплачивается в день тура)',
+      secureNote: 'Оплата проходит на странице 3D Secure вашего банка.',
+      guestsLine: (c) =>
+        joinCounts([
+          c.adult > 0 && `взрослых: ${c.adult}`,
+          c.child > 0 && `детей: ${c.child}`,
+          c.infant > 0 && `младенцев: ${c.infant}`,
+        ]),
     }
   }
   return {
@@ -468,5 +557,23 @@ export function paymentLinkPageCopy(loc: SiteLocale): PaymentLinkPageCopy {
     alreadyPaidBody: 'Bu rezervasyonun ödemesi zaten tamamlanmış.',
     viewTicketCta: 'Biletimi Görüntüle',
     errorGeneric: 'Ödeme başlatılamadı. Lütfen tekrar deneyin.',
+    retryNotice: 'Önceki ödeme denemeniz tamamlanamadı; kartınızdan tutar çekilmedi. Yeniden deneyebilirsiniz.',
+    unavailableTitle: 'Bu ödeme linki artık geçerli değil',
+    unavailableBody: 'Rezervasyon iptal edilmiş ya da tur tarihi geçmiş olabilir. Yeni bir link için bizimle iletişime geçin.',
+    detailsTitle: 'Rezervasyon özeti',
+    guestLabel: 'Misafir',
+    tourLabel: 'Tur',
+    dateLabel: 'Tarih',
+    classLabel: 'Sınıf',
+    guestsLabel: 'Kişi sayısı',
+    totalLabel: 'Toplam tutar',
+    remainingLabel: 'Kalan (tur günü ödenir)',
+    secureNote: 'Ödeme, bankanızın 3D Secure sayfasında alınır.',
+    guestsLine: (c) =>
+      joinCounts([
+        c.adult > 0 && `${c.adult} yetişkin`,
+        c.child > 0 && `${c.child} çocuk`,
+        c.infant > 0 && `${c.infant} bebek`,
+      ]),
   }
 }

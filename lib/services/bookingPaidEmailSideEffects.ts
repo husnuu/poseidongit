@@ -10,6 +10,7 @@ import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
 import { isYachtDepositBooking } from '@/lib/yachtDepositBooking'
 import { yachtDepositBookingLocale } from '@/lib/yachtDepositDefaults'
 import { sendBookingConfirmationWhatsApp } from '@/lib/whatsapp/notifications'
+import { isAdminIssuedBooking } from '@/lib/paymentLinks/shared'
 
 /**
  * Rezervasyon `paid` olduktan sonra: paid_now / access_token tamamlama ve müşteri + operasyon e-postaları.
@@ -63,6 +64,18 @@ export async function runBookingPaidEmailSideEffects(
   let logoUrl: string | undefined
   let startTime: string | undefined
   let paidNow: number = Number(data.total_price ?? 0)
+  // Yöneticinin açtığı kayıtta (ödeme linki) tahsil edilecek tutar kayda yazılıdır ve karttan
+  // çekilen tutar odur; turun kapora kuralından yeniden hesaplanırsa "ödenen" yanlış görünür.
+  const storedPaidNow = Number(data.paid_now)
+  const adminSetPaidNow =
+    isAdminIssuedBooking(data) &&
+    data.paid_now != null &&
+    Number.isFinite(storedPaidNow) &&
+    storedPaidNow > 0 &&
+    storedPaidNow <= paidNow
+      ? storedPaidNow
+      : null
+  if (adminSetPaidNow != null) paidNow = adminSetPaidNow
   if (tourId) {
     try {
       const tourMeta = await client.fetch<{
@@ -81,7 +94,7 @@ export async function runBookingPaidEmailSideEffects(
         undefined
       startTime = tourMeta?.quickFacts?.startTime?.trim() || (data.time != null ? String(data.time) : undefined)
       const total = Number(data.total_price ?? 0)
-      paidNow = computeDepositAmounts(total, tourMeta?.deposit).paidNow
+      paidNow = adminSetPaidNow ?? computeDepositAmounts(total, tourMeta?.deposit).paidNow
     } catch {
       startTime = data.time != null ? String(data.time) : undefined
     }

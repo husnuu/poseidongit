@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Hourglass, CheckCircle2 } from 'lucide-react'
+import { Hourglass, CheckCircle2, CircleSlash } from 'lucide-react'
 import type { Metadata } from 'next'
 import { validateBookingAccessToken } from '@/lib/bookingAccessToken'
 import { getPaymentLinkSummary } from '@/lib/paymentLink'
@@ -96,7 +96,8 @@ export default async function PaymentLinkPage({
   const summary = await getPaymentLinkSummary(bookingId)
   if (!summary) notFound()
 
-  if (summary.status !== 'pending') {
+  const isPaid = summary.status === 'paid' || summary.status === 'confirmed'
+  if (isPaid) {
     const viewTicketUrl = customerTicketViewUrl(summary.bookingId, summary.accessToken ?? undefined, locale)
     return (
       <StatusScreen
@@ -110,7 +111,32 @@ export default async function PaymentLinkPage({
     )
   }
 
+  // Kart denemesi başarısız olduysa (`failed`) müşteri aynı linkten yeniden deneyebilir.
+  const isRetry = summary.status === 'failed'
+  if ((summary.status !== 'pending' && !isRetry) || summary.datePassed) {
+    return (
+      <StatusScreen
+        locale={locale}
+        icon={<CircleSlash className="h-6 w-6" aria-hidden />}
+        title={copy.unavailableTitle}
+        body={copy.unavailableBody}
+        ctaLabel={copy.homeCta}
+        ctaHref={homePath}
+      />
+    )
+  }
+
   const dateFormatted = summary.date ? formatTicketDate(summary.date, locale) : ''
+  const guestName = [summary.customerFirstName, summary.customerLastName].filter(Boolean).join(' ')
+  const guestsLine = copy.guestsLine(summary.counts)
+  const remaining = Math.max(0, Math.round((summary.totalPrice - summary.amountDue) * 100) / 100)
+  const detailRows: Array<[string, string]> = [
+    [copy.guestLabel, guestName],
+    [copy.tourLabel, summary.tourTitle],
+    [copy.dateLabel, [dateFormatted, summary.time].filter(Boolean).join(' · ')],
+    [copy.classLabel, summary.className],
+    [copy.guestsLabel, guestsLine],
+  ].filter((row): row is [string, string] => !!row[1])
 
   return (
     <div className="min-h-screen bg-zinc-50" style={{ fontFamily: 'var(--font-family)' }}>
@@ -135,8 +161,39 @@ export default async function PaymentLinkPage({
 
       <div className="mx-auto -mt-6 max-w-md px-4 pb-16">
         <div className="rounded-2xl border border-[#f1f5f9] bg-white p-6 shadow-[0_4px_20px_rgba(19,23,25,0.08)]">
-          <p className="m-0 text-[11px] font-bold uppercase tracking-wide text-zinc-500">{copy.waitingTitle}</p>
-          <div className="mt-3 flex items-center justify-between border-t border-[#f1f5f9] pt-4">
+          {isRetry && (
+            <p role="status" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900">
+              {copy.retryNotice}
+            </p>
+          )}
+
+          <h2 className="m-0 text-sm font-bold text-[#131719]">{copy.detailsTitle}</h2>
+          <dl className="mt-2 divide-y divide-[#f1f5f9]">
+            {detailRows.map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="shrink-0 text-sm text-zinc-500">{label}</dt>
+                <dd className="m-0 text-right text-sm font-semibold text-[#131719]">{value}</dd>
+              </div>
+            ))}
+            {remaining > 0 && (
+              <>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-sm text-zinc-500">{copy.totalLabel}</dt>
+                  <dd className="m-0 text-right text-sm font-semibold text-[#131719]">
+                    {fmtPrice(summary.totalPrice, summary.currency, locale)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-sm text-zinc-500">{copy.remainingLabel}</dt>
+                  <dd className="m-0 shrink-0 text-right text-sm font-semibold text-[#131719]">
+                    {fmtPrice(remaining, summary.currency, locale)}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+
+          <div className="mt-2 flex items-center justify-between border-t border-[#e2e8f0] pt-4">
             <span className="text-sm font-semibold text-zinc-600">{copy.amountDue}</span>
             <span className="text-2xl font-black text-[#131719]">
               {fmtPrice(summary.amountDue, summary.currency, locale)}
@@ -145,11 +202,13 @@ export default async function PaymentLinkPage({
           <div className="mt-5">
             <PayNowButton
               bookingId={summary.bookingId}
+              token={token}
               label={copy.payNowCta}
               processingLabel={copy.processing}
               errorFallback={copy.errorGeneric}
             />
           </div>
+          <p className="mt-3 text-center text-xs text-zinc-500">{copy.secureNote}</p>
         </div>
 
         <div className="mt-6 text-center">

@@ -77,10 +77,8 @@ export async function loadPendingBookingForPayment(bookingId: string): Promise<P
     throw new Error('This booking is not awaiting payment.')
   }
 
+  // E-posta zorunlu değil: yöneticinin ödeme linkiyle açtığı kayıtta müşteri e-postası olmayabilir.
   const emailRaw = typeof row.customer_email === 'string' ? row.customer_email.trim().toLowerCase() : ''
-  if (!emailRaw) {
-    throw new Error('Booking has no customer email.')
-  }
 
   const first = typeof row.customer_first_name === 'string' ? row.customer_first_name.trim() : ''
   const last = typeof row.customer_last_name === 'string' ? row.customer_last_name.trim() : ''
@@ -126,6 +124,27 @@ export async function loadPendingBookingForPayment(bookingId: string): Promise<P
     guestCount,
     totalPrice: Number(chargeAmount.toFixed(2)),
   }
+}
+
+/**
+ * Ödeme linkinde kart denemesi başarısız olduysa (`failed`) müşteri aynı linkten yeniden
+ * deneyebilsin diye kaydı `pending`e döndürür. Çağıran, müşterinin erişim tokenını
+ * doğrulamış olmalıdır. Tur tarihi geçmişse ya da kayıt `failed` değilse dokunmaz.
+ */
+export async function reopenFailedBookingForRetry(bookingId: string, todayStr: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('bookings')
+    .update({ status: 'pending', payment_status: null })
+    .eq('id', bookingId)
+    .eq('status', 'failed')
+    .gte('date', todayStr)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[payment] Failed to reopen booking for retry', { bookingId, message: error.message })
+    return false
+  }
+  return !!data?.id
 }
 
 export async function getBookingStatusById(bookingId: string): Promise<string | null> {

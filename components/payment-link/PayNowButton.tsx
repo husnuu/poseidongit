@@ -5,11 +5,14 @@ import { submitNestpayForm } from '@/lib/nestpay/submitPaymentForm'
 
 export default function PayNowButton({
   bookingId,
+  token,
   label,
   processingLabel,
   errorFallback,
 }: {
   bookingId: string
+  /** Rezervasyonun erişim tokenı — başarısız bir denemeden sonra aynı linkten yeniden ödemek için. */
+  token?: string
   label: string
   processingLabel: string
   errorFallback: string
@@ -24,7 +27,7 @@ export default function PayNowButton({
       const res = await fetch('/api/payment/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId }),
+        body: JSON.stringify({ bookingId, ...(token ? { token } : {}) }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.action || !data.fields) {

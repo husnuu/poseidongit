@@ -6,6 +6,8 @@ import type { AdminBookingRow, BookingStatus } from '@/types/adminBookings'
 import { MANUAL_SOURCE_LABELS } from '@/types/adminBookings'
 import { additionalTravelerLabels } from '@/lib/bookingAdditionalTravelers'
 import { extractMealPreferenceCountsFromBookingLike } from '@/lib/mealPreferenceCounts'
+import { adminFetchInit } from '@/lib/adminRequestInit'
+import PaymentLinkShare, { type PaymentLinkShareData } from '@/components/admin/bookings/PaymentLinkShare'
 
 const REFUND_STATUS_LABELS: Record<string, string> = {
   requested: 'Talep alındı (admin onayı bekleniyor)',
@@ -33,6 +35,7 @@ interface BookingDetailModalProps {
   onAdminNoteSave: (bookingId: string, adminNote: string) => Promise<void>
   onRefund?: (bookingId: string, amount: number, reason: string) => Promise<{ ok: boolean; errMsg?: string | null; refundStatus?: string | null }>
   onSendPaymentLink?: (bookingId: string) => Promise<{ ok: boolean; url?: string; error?: string }>
+  adminEmail?: string
   updating: boolean
 }
 
@@ -46,12 +49,15 @@ export default function BookingDetailModal({
   onAdminNoteSave,
   onRefund,
   onSendPaymentLink,
+  adminEmail,
   updating,
 }: BookingDetailModalProps) {
   const [adminNote, setAdminNote] = useState(booking?.adminNote ?? '')
   const [savingNote, setSavingNote] = useState(false)
   const [sendingLink, setSendingLink] = useState(false)
   const [linkResult, setLinkResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const [linkShare, setLinkShare] = useState<PaymentLinkShareData | null>(null)
+  const [linkShareLoading, setLinkShareLoading] = useState(false)
 
   const [showRefundPanel, setShowRefundPanel] = useState(false)
   const [refundAmount, setRefundAmount] = useState('')
@@ -69,6 +75,30 @@ export default function BookingDetailModal({
       setLinkResult(null)
     }
   }, [booking?.id, booking?.adminNote])
+
+  useEffect(() => {
+    setLinkShare(null)
+  }, [booking?.id, booking?.status])
+
+  /** Ödeme linkini ve müşteriye gönderilecek hazır mesajı getirir (kopyala / WhatsApp). */
+  const handleShowPaymentLink = async () => {
+    if (!booking) return
+    setLinkShareLoading(true)
+    setLinkResult(null)
+    try {
+      const res = await fetch(
+        `/api/admin/bookings/${encodeURIComponent(booking.id)}/payment-link`,
+        adminFetchInit({ method: 'POST' }, { adminEmail: adminEmail ?? null })
+      )
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.share) setLinkShare(data.share as PaymentLinkShareData)
+      else setLinkResult({ ok: false, text: data.error || 'Ödeme linki hazırlanamadı.' })
+    } catch {
+      setLinkResult({ ok: false, text: 'Bağlantı hatası.' })
+    } finally {
+      setLinkShareLoading(false)
+    }
+  }
 
   const handleSendPaymentLink = async () => {
     if (!booking || !onSendPaymentLink) return
@@ -565,19 +595,35 @@ export default function BookingDetailModal({
               >
                 Rezervasyonu Yönet
               </a>
-              {booking.status === 'pending' && onSendPaymentLink && (
+              {(booking.status === 'pending' || booking.status === 'failed') && !linkShare && (
+                <button
+                  type="button"
+                  onClick={handleShowPaymentLink}
+                  disabled={linkShareLoading}
+                  className="inline-flex rounded-lg bg-primary px-3.5 py-2 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-60"
+                >
+                  {linkShareLoading ? 'Hazırlanıyor…' : 'Ödeme linkini göster'}
+                </button>
+              )}
+              {/* E-postası olmayan kayıtta bu yol çalışmaz; link panelinden WhatsApp ile gönderilir. */}
+              {booking.status === 'pending' && onSendPaymentLink && booking.customer.email?.trim() && !linkShare && (
                 <button
                   type="button"
                   onClick={handleSendPaymentLink}
                   disabled={sendingLink}
-                  className="inline-flex rounded-lg bg-primary px-3.5 py-2 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-60"
+                  className="inline-flex rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-sm font-bold text-[#131719] hover:bg-zinc-50 disabled:opacity-60"
                 >
-                  {sendingLink ? 'Gönderiliyor…' : 'Ödeme Linki Gönder'}
+                  {sendingLink ? 'Gönderiliyor…' : 'Linki e-postayla gönder'}
                 </button>
               )}
             </div>
             {linkResult && (
               <p className={`text-sm font-semibold ${linkResult.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{linkResult.text}</p>
+            )}
+            {linkShare && (
+              <div className="border-t border-[#f1f5f9] pt-4">
+                <PaymentLinkShare bookingId={booking.id} share={linkShare} adminEmail={adminEmail} />
+              </div>
             )}
 
             <div className="border-t border-[#f1f5f9] pt-4">

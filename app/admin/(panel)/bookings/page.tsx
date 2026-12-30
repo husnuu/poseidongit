@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { Link2, Plus } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import BookingsSummaryCards from '@/components/admin/bookings/BookingsSummaryCards'
@@ -13,6 +13,7 @@ import OccupancyCalendar from '@/components/admin/bookings/OccupancyCalendar'
 import DayOccupancyDrawer from '@/components/admin/bookings/DayOccupancyDrawer'
 import BookingDetailModal from '@/components/admin/bookings/BookingDetailModal'
 import ManualBookingDrawer from '@/components/admin/bookings/ManualBookingDrawer'
+import PaymentLinkDrawer from '@/components/admin/bookings/PaymentLinkDrawer'
 import PendingRefundRequestsCard from '@/components/admin/bookings/PendingRefundRequestsCard'
 import { useAdminAuth } from '@/components/admin/AdminAuthContext'
 import { adminFetchInit } from '@/lib/adminRequestInit'
@@ -312,6 +313,7 @@ export default function AdminBookingsPage() {
   const [sortKey, setSortKey] = useState<SortKey>('createdAt')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [manualDrawerOpen, setManualDrawerOpen] = useState(false)
+  const [paymentLinkOpen, setPaymentLinkOpen] = useState(false)
   const [nextStartAfter, setNextStartAfter] = useState<string | null>(null)
   const [pdfExporting, setPdfExporting] = useState(false)
   const [csvExporting, setCsvExporting] = useState(false)
@@ -941,14 +943,24 @@ export default function AdminBookingsPage() {
             <h1 className="text-[22px] sm:text-2xl">Rezervasyonlar ve kapasite</h1>
             <p className="mt-1 text-sm text-[#646b75]">PS Tour Turizm Seyahat Limited Şirketi</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setManualDrawerOpen(true)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark sm:w-auto"
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden />
-            Manuel rezervasyon
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => setPaymentLinkOpen(true)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-zinc-300 bg-white px-4 text-[15px] font-semibold text-[#131719] hover:bg-zinc-50 sm:w-auto"
+            >
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden />
+              Ödeme linki
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualDrawerOpen(true)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark sm:w-auto"
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
+              Manuel rezervasyon
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -1098,7 +1110,16 @@ export default function AdminBookingsPage() {
         onAdminNoteSave={handleAdminNoteSave}
         onRefund={handleRefund}
         onSendPaymentLink={handleSendPaymentLink}
+        adminEmail={adminEmailHeader || undefined}
         updating={updatingId !== null}
+      />
+
+      <PaymentLinkDrawer
+        open={paymentLinkOpen}
+        onClose={() => setPaymentLinkOpen(false)}
+        onCreated={handleManualSuccess}
+        tours={tours}
+        adminEmail={adminEmailHeader || undefined}
       />
 
       <ManualBookingDrawer

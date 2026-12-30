@@ -1561,14 +1561,21 @@ export async function sendBookingPaidEmails(
     logoUrl: enrichedPayload.logoUrl ?? siteLogoUrl,
   })
 
-  const { error: customerError } = await resend.emails.send({
-    from,
-    to: [enrichedPayload.customer.email],
-    subject: `${subjT.subjectPaid} – ${enrichedPayload.tourTitle}`,
-    html: customerHtml,
-    ...(attachments.length > 0 && { attachments }),
-  })
-  if (customerError) {
+  // Ödeme linkiyle açılan kayıtta müşteri e-postası olmayabilir: müşteriye e-posta atlanır
+  // (bileti ödeme sonrası ekranda görür), yönetici bildirimi yine gider.
+  const customerEmail = enrichedPayload.customer.email?.trim()
+  const customerError: unknown = customerEmail
+    ? (
+        await resend.emails.send({
+          from,
+          to: [customerEmail],
+          subject: `${subjT.subjectPaid} – ${enrichedPayload.tourTitle}`,
+          html: customerHtml,
+          ...(attachments.length > 0 && { attachments }),
+        })
+      ).error
+    : 'müşteri e-postası yok'
+  if (customerError && customerEmail) {
     console.error('[email] Ödendi müşteri e-postası gönderilemedi:', enrichedPayload.bookingId, customerError)
   }
 
