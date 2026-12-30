@@ -65,6 +65,11 @@ const DISALLOW: string[] = [
   '/ru/билет/',
   '/odeme/',
   '/payment/',
+  // Tur sonrası değerlendirme formu (e-postadaki kişiye özel bağlantı).
+  '/degerlendirme/',
+  '/en/review/',
+  '/de/bewertung/',
+  '/ru/degerlendirme/',
   // Biletçi, check-in, Sanity Studio ve giriş ekranı (iç kullanım).
   '/biletci',
   '/checkin',

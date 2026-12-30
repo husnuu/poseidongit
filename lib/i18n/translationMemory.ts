@@ -263,6 +263,7 @@ export const DE_TRANSLATION_MEMORY: Record<string, string> = {
   'KIŞ LİMANI': 'WINTERHAFEN',
   'MAĞARALAR': 'HÖHLEN',
   'MAKRİ ADASI': 'INSEL MAKRI',
+  'Daha fazla yorumu okuyun': 'Weitere Bewertungen lesen',
 }
 
 /**
@@ -277,6 +278,7 @@ export const RU_TRANSLATION_MEMORY: Record<string, string> = {
   'KIŞ LİMANI': 'ЗИМНЯЯ ГАВАНЬ',
   'MAĞARALAR': 'ПЕЩЕРЫ',
   'MAKRİ ADASI': 'ОСТРОВ МАКРИ',
+  'Daha fazla yorumu okuyun': 'Читать больше отзывов',
 }
 
 /**
@@ -345,4 +347,5 @@ export const EN_TRANSLATION_MEMORY: Record<string, string> = {
   "İzmir'den çıkıp Çeşme'nin turkuaz koylarında tam gün geçirmek için tek yapmanız gereken belirlenen noktada bizi beklemek. Transfer, tekne, BBQ öğle yemeği ve 4 durak — her şey dahil.": "All you need to do to spend a full day in Cesme's turquoise bays departing from Izmir is wait for us at the designated point. Transfer, boat, BBQ lunch and 4 stops — everything is included.",
   "Günbatımı Turu": "Sunset Tour",
   "Çeşme’de gün batımını denizin üzerinde karşılayın. 19:00–21:30 saatleri arasında gerçekleşen turda Akvaryum Koyu’nda yüzme molası verilir, hafif müzik eşliğinde keyifli bir atmosfer sunulur ve akşam yemeği dahildir.": "Watch the sunset over the sea in Cesme. Held between 19:00–21:30, the tour includes a swim break at Aquarium Bay, a pleasant atmosphere with light music, and dinner is included.",
+  'Daha fazla yorumu okuyun': 'Read more reviews',
 }

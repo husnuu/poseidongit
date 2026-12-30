@@ -54,6 +54,8 @@ export type TourPageUi = {
   reviewExcerptInfoAria: string
   /** Alıntı kartındaki "Doğrulanmış Google yorumu" rozeti. */
   reviewExcerptSourceLabel: string
+  /** Sitemiz üzerinden gelen misafir yorumlarının alıntı rozeti. */
+  reviewExcerptGuestLabel: string
   /** Açılır popup'ın kapatma butonu etiketi. */
   reviewExcerptInfoClose: string
   /** Çok küçük kaynak satırı (Google). */
@@ -190,6 +192,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
       'Gezginlerin bu etkinlikte en çok neleri sevdiğini anlayabilmeniz için en faydalı yorumlardan bazılarını sizin için derledik.',
     reviewExcerptInfoAria: 'Bu yorumlar nasıl seçildi?',
     reviewExcerptSourceLabel: 'Doğrulanmış Google yorumu',
+    reviewExcerptGuestLabel: 'Doğrulanmış misafir yorumu',
     reviewExcerptInfoClose: 'Kapat',
     reviewsGoogleAttribution: "Yorumlar Google'dan alınmıştır.",
     reviewsMoreDefault: 'Daha fazla yorumu okuyun',
@@ -312,6 +315,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
       "We've compiled some of the most helpful reviews so you can see what travelers loved most about this experience.",
     reviewExcerptInfoAria: 'How were these reviews picked?',
     reviewExcerptSourceLabel: 'Verified Google review',
+    reviewExcerptGuestLabel: 'Verified guest review',
     reviewExcerptInfoClose: 'Close',
     reviewsGoogleAttribution: 'Reviews are from Google.',
     reviewsMoreDefault: 'Read more reviews',
@@ -434,6 +438,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
       'Wir haben einige der hilfreichsten Bewertungen für Sie zusammengestellt, damit Sie sehen, was Reisende an diesem Erlebnis am meisten geschätzt haben.',
     reviewExcerptInfoAria: 'Wie wurden diese Bewertungen ausgewählt?',
     reviewExcerptSourceLabel: 'Verifizierte Google-Bewertung',
+    reviewExcerptGuestLabel: 'Verifizierte Gästebewertung',
     reviewExcerptInfoClose: 'Schließen',
     reviewsGoogleAttribution: 'Bewertungen stammen von Google.',
     reviewsMoreDefault: 'Weitere Bewertungen lesen',
@@ -556,6 +561,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
       'Мы собрали для вас несколько самых полезных отзывов, чтобы вы могли увидеть, что путешественникам понравилось больше всего в этом туре.',
     reviewExcerptInfoAria: 'Как были отобраны эти отзывы?',
     reviewExcerptSourceLabel: 'Проверенный отзыв Google',
+    reviewExcerptGuestLabel: 'Проверенный отзыв гостя',
     reviewExcerptInfoClose: 'Закрыть',
     reviewsGoogleAttribution: 'Отзывы взяты из Google.',
     reviewsMoreDefault: 'Читать больше отзывов',

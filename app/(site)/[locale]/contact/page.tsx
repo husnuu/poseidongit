@@ -1,3 +1,4 @@
+import { applyLiveRating, getLiveRatings } from '@/lib/reviews/public'
 import { client } from '@/lib/sanity'
 import { tourCoverImageUrl } from '@/lib/sanityImage'
 import { contactPageQuery } from '@/lib/queries'
@@ -156,6 +157,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const popularTours = data?.popularTours ?? []
   // Ana sayfadaki popüler tur kartlarıyla aynı kural: elle çevirisi olmayan
   // alanlar anlık çevrilir (aynı metin → aynı çeviri önbelleği).
+  const liveRatings = await getLiveRatings()
   const popularTourItems = await Promise.all(
     popularTours.map(async (tour): Promise<TourListItem> => {
       const rawTour = tour as unknown as Record<string, unknown>
@@ -195,7 +197,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
     enabled: showPopularTours && popularTourItems.length > 0,
     title: popularToursTitle,
     subtitle: undefined as string | null | undefined,
-    items: popularTourItems,
+    items: popularTourItems.map((t) => applyLiveRating(t, liveRatings)),
   }
 
   // schemaTypes/contactPage.ts'deki submitLabel/successMessage alanlarının hiç

@@ -7,6 +7,7 @@ import { translateText } from '@/lib/i18n/runtimeTranslate'
 import headerStyles from '@/components/layout/Header.module.css'
 import { getSiteName } from '@/lib/seo'
 import { DISPLAYED_GOOGLE_RATING } from '@/lib/siteTrustRating'
+import { getSiteLiveRating } from '@/lib/reviews/public'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { localizeNavHref } from '@/lib/i18n/localizeNavHref'
 import {
@@ -393,7 +394,10 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
   const topRated = data?.topRated
   const showTopRated = topRated?.enabled !== false
   const ratingMax = topRated?.ratingMax ?? 5
-  const reviewCount = topRated?.reviewCount ?? 0
+  // Google'dan her gün çekilen güncel puan (yönetim paneli → Misafir yorumları); yoksa Sanity + sabit değer.
+  const liveRating = await getSiteLiveRating()
+  const reviewCount = liveRating?.reviewCount ?? topRated?.reviewCount ?? 0
+  const displayedRating = liveRating?.rating ?? DISPLAYED_GOOGLE_RATING
   const openingValueFallback: Record<SiteLocale, string> = {
     tr: 'Pazartesi - Cuma: 09:00 - 17:00',
     en: 'Monday - Friday: 09:00 - 17:00',
@@ -591,7 +595,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
                         <span className="h-4 w-px flex-shrink-0 bg-white/30" aria-hidden />
                         {/* Sanity'deki topRated.ratingValue alanı şu an 5 — bkz. lib/siteTrustRating.ts */}
                         <span className="text-base font-bold leading-none text-white">
-                          {DISPLAYED_GOOGLE_RATING}
+                          {displayedRating}
                         </span>
                         {reviewCount > 0 && (
                           <>

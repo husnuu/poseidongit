@@ -1,3 +1,4 @@
+import { applyLiveRating, getLiveRatings } from '@/lib/reviews/public'
 import { client } from '@/lib/sanity'
 import { tourCoverImageUrl } from '@/lib/sanityImage'
 import { homePopularToursOrderQuery, toursListQuery } from '@/lib/queries'
@@ -101,5 +102,11 @@ export async function loadToursForLocale(locale: SiteLocale): Promise<TourListIt
   )
   const homeMerged = mergeHomePageLocale(homeOrderRaw, locale)
   const popularOrder = popularTourIdsFromMergedHome(homeMerged as Record<string, unknown> | null)
-  return sortToursLikeHomepage(mapped, popularOrder, locale)
+  // Yönetim panelinde bir Google işletmesine bağlanan turlarda güncel Google puanı.
+  const liveRatings = await getLiveRatings()
+  return sortToursLikeHomepage(
+    mapped.map((t) => applyLiveRating(t, liveRatings)),
+    popularOrder,
+    locale
+  )
 }

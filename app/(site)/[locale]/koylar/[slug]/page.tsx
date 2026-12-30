@@ -1,3 +1,4 @@
+import { applyLiveRating, getLiveRatings } from '@/lib/reviews/public'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -349,7 +350,8 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
 
   // İlgili turlar: Sanity'deki sıraya göre, tur listesi kartıyla aynı veri.
   const tourById = new Map(toursRaw.map((t) => [t._id, t]))
-  const relatedTours: TourListItem[] = await Promise.all(
+  const liveRatings = await getLiveRatings()
+  const relatedToursRaw: TourListItem[] = await Promise.all(
     (raw.relatedTourIds ?? [])
       .map((id) => tourById.get(id))
       .filter((t): t is TourListRaw => !!t && !!t.slug)
@@ -385,6 +387,8 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
         }
       }),
   )
+  const relatedTours = relatedToursRaw.map((t) => applyLiveRating(t, liveRatings))
+
 
   const others = othersRaw
     .map((c) => {

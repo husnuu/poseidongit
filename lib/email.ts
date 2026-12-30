@@ -140,6 +140,63 @@ function getFrom(): string {
   return process.env.EMAIL_FROM?.trim() || DEFAULT_FROM
 }
 
+/** Müşteriye tekil e-posta (misafir yorumu daveti gibi akışlar için). */
+export async function sendCustomerEmail(options: {
+  to: string
+  subject: string
+  html: string
+  text?: string
+  logContext?: string
+}): Promise<{ ok: true; id: string | null } | { ok: false; error: string }> {
+  const resend = getResend()
+  if (!resend) return { ok: false, error: 'RESEND_API_KEY tanımlı değil' }
+  const { data, error } = await resend.emails.send({
+    from: getFrom(),
+    to: [options.to],
+    subject: options.subject,
+    html: options.html,
+    ...(options.text ? { text: options.text } : {}),
+  })
+  if (error) {
+    console.error('[email] gönderilemedi:', options.logContext ?? '', error)
+    return { ok: false, error: error.message || 'E-posta gönderilemedi' }
+  }
+  return { ok: true, id: data?.id ?? null }
+}
+
+/**
+ * Çok sayıda müşteriye tek istekte e-posta (Resend toplu gönderim, istek başına en çok 100).
+ * Dönüş, girdiyle aynı sırada her e-postanın sonucu.
+ */
+export async function sendCustomerEmailBatch(
+  emails: { to: string; subject: string; html: string; text?: string }[]
+): Promise<({ ok: true } | { ok: false; error: string })[]> {
+  const resend = getResend()
+  if (!resend) return emails.map(() => ({ ok: false as const, error: 'RESEND_API_KEY tanımlı değil' }))
+  const from = getFrom()
+  const out: ({ ok: true } | { ok: false; error: string })[] = []
+  for (let i = 0; i < emails.length; i += 100) {
+    const chunk = emails.slice(i, i + 100)
+    const { error } = await resend.batch.send(
+      chunk.map((e) => ({ from, to: [e.to], subject: e.subject, html: e.html, ...(e.text ? { text: e.text } : {}) }))
+    )
+    if (error) {
+      console.error('[email] toplu gönderim başarısız:', error)
+      for (let j = 0; j < chunk.length; j++) out.push({ ok: false, error: error.message || 'E-posta gönderilemedi' })
+    } else {
+      for (let j = 0; j < chunk.length; j++) out.push({ ok: true })
+    }
+  }
+  return out
+}
+
+/** Yönetici bildirim adreslerine (ADMIN_EMAIL…) kısa bildirim. Dönüş: ulaşan alıcı sayısı. */
+export async function sendAdminNotificationEmail(options: { subject: string; html: string; logContext?: string }): Promise<number> {
+  const resend = getResend()
+  if (!resend) return 0
+  return sendToAdminRecipients(resend, { from: getFrom(), ...options })
+}
+
 /** Rezervasyon ve form bildirimleri — ADMIN_EMAIL + ADMIN_EMAIL_2… veya virgüllü liste. */
 const ADMIN_EMAIL_ENV_KEYS = [
   'ADMIN_EMAIL',

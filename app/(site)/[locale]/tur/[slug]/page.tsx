@@ -29,6 +29,7 @@ import TourBookingSidebar from '@/components/booking/TourBookingSidebar'
 import type { TourForBooking } from '@/lib/sanity/bookingTypes'
 import ReviewsSection from '@/components/ReviewsSection'
 import ReviewExcerptStrip from '@/components/ReviewExcerptStrip'
+import { applyLiveRating, getGuestReviewsForTour, getLiveRatings } from '@/lib/reviews/public'
 import WhereSection from '@/components/tour/WhereSection'
 import TourKnowBefore from '@/components/tour/TourKnowBefore'
 import { getTourKnowBefore, KNOW_BEFORE_HEADING } from '@/lib/i18n/tourKnowBefore'
@@ -270,6 +271,12 @@ export default async function TourPage({
     whatsappUrl = null
   }
 
+  // Misafir yorumları (tur sonrası davetle gelen) ve Google'dan her gün güncellenen puan.
+  const [guestReviews, liveRatings] = await Promise.all([getGuestReviewsForTour(tour._id, locale), getLiveRatings()])
+  const liveRating = (tour._id ? liveRatings[tour._id] : undefined) ?? null
+  const rating = liveRating?.rating ?? tour.rating
+  const reviewCount = liveRating?.reviewCount ?? tour.reviewCount
+
   let otherTours: TourListItem[] = []
   try {
     const otherToursRaw = await client.fetch<OtherTourRaw[]>(
@@ -277,7 +284,7 @@ export default async function TourPage({
       { excludeSlug: slug },
       { useCdn: false }
     )
-    otherTours = await mapOtherTours(otherToursRaw ?? [], locale)
+    otherTours = (await mapOtherTours(otherToursRaw ?? [], locale)).map((t) => applyLiveRating(t, liveRatings))
   } catch {
     otherTours = []
   }
@@ -342,8 +349,8 @@ export default async function TourPage({
     image: tourImage,
     price: lowestPrice,
     priceCurrency: 'TRY',
-    ratingValue: tour.rating,
-    reviewCount: tour.reviewCount,
+    ratingValue: rating,
+    reviewCount: reviewCount,
   })
 
   return (
@@ -379,8 +386,8 @@ export default async function TourPage({
               <TourHeader
                 title={tour.title}
                 ratingLabel={tour.ratingLabel}
-                score={tour.rating}
-                reviewCount={tour.reviewCount}
+                score={rating}
+                reviewCount={reviewCount}
                 reviewsUrl={tour.reviewsUrl}
                 durationText={tour.quickFacts?.durationText}
                 meetingLocation={tour.quickFacts?.meetingLocation}
@@ -402,7 +409,25 @@ export default async function TourPage({
         </ScrollReveal>
 
         <ScrollReveal>
-          <ReviewExcerptStrip reviewsSection={tour.reviewsSection} locale={locale} />
+          <ReviewExcerptStrip
+            reviewsSection={
+              guestReviews.length > 0 || liveRating
+                ? {
+                    ...tour.reviewsSection,
+                    enabled: tour.reviewsSection?.enabled !== false || guestReviews.length > 0,
+                    ratingValue: liveRating?.rating ?? tour.reviewsSection?.ratingValue,
+                    reviewCount: liveRating?.reviewCount ?? tour.reviewsSection?.reviewCount,
+                    items: [
+                      ...guestReviews
+                        .filter((g) => g.text?.trim())
+                        .map((g) => ({ name: g.displayName, description: g.text ?? '', rating: g.rating, guest: true })),
+                      ...(tour.reviewsSection?.enabled === false ? [] : (tour.reviewsSection?.items ?? [])),
+                    ],
+                  }
+                : tour.reviewsSection
+            }
+            locale={locale}
+          />
         </ScrollReveal>
 
         <ScrollReveal>
@@ -500,7 +525,13 @@ export default async function TourPage({
         </ScrollReveal>
 
         <ScrollReveal>
-          <ReviewsSection reviewsUrl={tour.reviewsUrl} reviewsSection={tour.reviewsSection} tourUi={tourUi} />
+          <ReviewsSection
+            reviewsUrl={tour.reviewsUrl}
+            reviewsSection={tour.reviewsSection}
+            guestReviews={guestReviews}
+            liveRating={liveRating}
+            tourUi={tourUi}
+          />
         </ScrollReveal>
 
           </div>

@@ -13,6 +13,8 @@ interface ReviewExcerptItem {
   name: string
   description: string
   rating?: number
+  /** Sitemiz üzerinden gelen misafir yorumu (Google değil). */
+  guest?: boolean
 }
 
 interface ReviewExcerptStripProps {
@@ -187,7 +189,9 @@ export default function ReviewExcerptStrip({
                         <VerifiedMark />
                       </span>
                     </p>
-                    <span className={modalStyles.dateLabel}>{tourUi.reviewExcerptSourceLabel}</span>
+                    <span className={modalStyles.dateLabel}>
+                      {openReview.guest ? tourUi.reviewExcerptGuestLabel : tourUi.reviewExcerptSourceLabel}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -296,7 +300,9 @@ export default function ReviewExcerptStrip({
                     <cite className={styles.name}>{item.name}</cite>
                     <VerifiedMark />
                   </span>
-                  <span className={styles.sourceLabel}>{tourUi.reviewExcerptSourceLabel}</span>
+                  <span className={styles.sourceLabel}>
+                    {item.guest ? tourUi.reviewExcerptGuestLabel : tourUi.reviewExcerptSourceLabel}
+                  </span>
                 </span>
               </footer>
             </blockquote>

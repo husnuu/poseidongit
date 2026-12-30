@@ -1,7 +1,9 @@
 import { urlFor } from '@/lib/sanity'
 import type { TourPageUi } from '@/lib/i18n/tourPageUi'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
-import ReviewsList from './ReviewsList'
+import ReviewsList, { type ReviewListItem } from './ReviewsList'
+import { GUEST_REVIEWS_TEXT, reviewMonthLabel } from '@/lib/reviews/text'
+import type { LiveRating, PublicGuestReview } from '@/lib/reviews/types'
 import styles from './ReviewsSection.module.css'
 
 interface ReviewItemAvatar {
@@ -20,6 +22,10 @@ interface ReviewItem {
 
 export interface ReviewsSectionProps {
   tourUi?: TourPageUi
+  /** Tur sonrası davetle gelen, yayımlanmış misafir yorumları (ziyaretçinin dilinde). */
+  guestReviews?: PublicGuestReview[]
+  /** Google'dan her gün güncellenen puan (yönetim panelinde bu tura bağlıysa). */
+  liveRating?: LiveRating | null
   reviewsUrl?: string
   reviewsSection?: {
     enabled?: boolean
@@ -96,24 +102,45 @@ function allReviewsLabel(locale: TourPageUi['locale']): string {
 
 export default function ReviewsSection({
   tourUi: tourUiProp,
-  reviewsSection,
+  guestReviews = [],
+  liveRating = null,
+  reviewsSection: sectionProp,
   reviewsUrl,
 }: ReviewsSectionProps) {
   const tourUi = tourUiProp ?? getTourPageUi('tr')
-  if (!reviewsSection) return null
-  if (reviewsSection.enabled === false) return null
+  const locale = tourUi.locale
+  const guestText = GUEST_REVIEWS_TEXT[locale]
+  const reviewsSection = sectionProp?.enabled === false ? undefined : sectionProp
 
-  const allItems = reviewsSection.items || []
-  if (allItems.length < 1) return null
+  const allItems = reviewsSection?.items || []
+  // Yalnızca yazılı yorumu ya da fotoğrafı olan misafir değerlendirmeleri listelenir.
+  const guestItems: ReviewListItem[] = guestReviews
+    .filter((g) => (g.text && g.text.trim()) || g.photos.length > 0)
+    .map((g) => ({
+      key: g.id,
+      name: g.displayName,
+      dateLabel: reviewMonthLabel(g.tourDate ?? g.createdAt, locale),
+      description: g.text ?? '',
+      rating: g.rating,
+      avatarSrc: null,
+      original: g.original,
+      translatedNote: g.original && g.originalLanguageLabel ? guestText.translatedFrom(g.originalLanguageLabel) : null,
+      photos: g.photos.map((p) => ({ ...p, alt: guestText.photoAlt(g.displayName) })),
+    }))
+  if (allItems.length + guestItems.length < 1) return null
 
   const reviewCount =
-    typeof reviewsSection.reviewCount === 'number' ? reviewsSection.reviewCount : undefined
+    liveRating?.reviewCount ??
+    (typeof reviewsSection?.reviewCount === 'number' ? reviewsSection.reviewCount : undefined)
   const numLocale = localeTagForNumbers(tourUi.locale)
   const headingText = reviewsCountHeading(reviewCount, tourUi.locale, numLocale)
-  const ratingValue = typeof reviewsSection.ratingValue === 'number' ? reviewsSection.ratingValue : undefined
-  const allReviewsHref = reviewsSection.moreLinkUrl?.trim() || reviewsUrl?.trim() || null
+  const ratingValue =
+    liveRating?.rating ?? (typeof reviewsSection?.ratingValue === 'number' ? reviewsSection.ratingValue : undefined)
+  const sourceLabel = liveRating ? 'Google' : reviewsSection?.sourceLabel
+  const allReviewsHref =
+    reviewsSection?.moreLinkUrl?.trim() || reviewsUrl?.trim() || liveRating?.mapsUrl?.trim() || null
 
-  const listItems = allItems.map((it) => ({
+  const sanityItems: ReviewListItem[] = allItems.map((it) => ({
     name: it.name,
     dateLabel: it.title || '',
     description: it.description,
@@ -121,6 +148,7 @@ export default function ReviewsSection({
     avatarSrc: it.avatar?.asset ? urlFor(it.avatar.asset).width(88).height(88).auto('format').url() : it.avatar?.url ?? null,
     avatarLqip: it.avatar?.metadata?.lqip,
   }))
+  const listItems = [...guestItems, ...sanityItems]
 
   return (
     <section
@@ -153,14 +181,14 @@ export default function ReviewsSection({
               </span>
               {reviewCount != null && (
                 <span className={styles.summaryCount}>
-                  {summaryCountLabel(reviewCount.toLocaleString(numLocale), reviewsSection.sourceLabel, tourUi.locale)}
+                  {summaryCountLabel(reviewCount.toLocaleString(numLocale), sourceLabel, tourUi.locale)}
                 </span>
               )}
             </div>
           </div>
           {allReviewsHref && (
             <a href={allReviewsHref} target="_blank" rel="noopener noreferrer" className={styles.summaryLink}>
-              {reviewsSection.moreLinkText?.trim() || allReviewsLabel(tourUi.locale)}
+              {reviewsSection?.moreLinkText?.trim() || allReviewsLabel(tourUi.locale)}
             </a>
           )}
         </div>
@@ -172,6 +200,14 @@ export default function ReviewsSection({
         loadMoreLabel={loadMoreLabel(tourUi.locale)}
         readMoreLabel={readMoreLabel(tourUi.locale)}
         closeLabel={closeLabel(tourUi.locale)}
+        guestLabels={{
+          photosTitle: guestText.photosTitle,
+          showOriginal: guestText.showOriginal,
+          showTranslation: guestText.showTranslation,
+          close: guestText.close,
+          prev: guestText.prev,
+          next: guestText.next,
+        }}
       />
     </section>
   )

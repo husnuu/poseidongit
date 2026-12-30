@@ -1,3 +1,4 @@
+import { applyLiveRating, getLiveRatings } from '@/lib/reviews/public'
 import { client, safeSanityImageUrl, urlFor } from '@/lib/sanity'
 import { tourCoverImageUrl } from '@/lib/sanityImage'
 import {
@@ -583,7 +584,8 @@ async function mapPopularToursToCardItems(
       }
     })
   )
-  return { ...raw, items }
+  const liveRatings = await getLiveRatings()
+  return { ...raw, items: items.map((t) => applyLiveRating(t, liveRatings)) }
 }
 
 async function mapBlogSection(raw: BlogSectionRaw | null, locale: SiteLocale): Promise<BlogSectionData | null> {

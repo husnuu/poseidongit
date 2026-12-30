@@ -22,6 +22,7 @@ const CANONICAL_FIRST_SEGMENTS = new Set([
   'tur',
   'menu',
   'feribot',
+  'degerlendirme',
 ])
 
 const EN_FIRST_IN: Record<string, string> = {
@@ -37,6 +38,7 @@ const EN_FIRST_IN: Record<string, string> = {
   booking: 'rezervasyon',
   ticket: 'bilet',
   ferry: 'feribot',
+  review: 'degerlendirme',
   // NOT: 'iletisim' BURAYA eklenmiyor — 'contact' zaten kanonik segment adı
   // (İngilizce çevirisi yok/gerekmiyor). Eskiden buradaki `iletisim: 'contact'`
   // girdisi geri döndürüldüğünde (EN_FIRST_OUT) yanlışlıkla İngilizce genel
@@ -60,6 +62,7 @@ const DE_FIRST_IN: Record<string, string> = {
   yachtkaution: 'yat-kapora',
   speisekarte: 'menu',
   faehre: 'feribot',
+  bewertung: 'degerlendirme',
 }
 
 /** Rusça (Kiril) URL segmentleri — EN/DE ile aynı kural: o dildeki gerçek kelime. */

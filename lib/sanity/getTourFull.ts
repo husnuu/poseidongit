@@ -434,7 +434,9 @@ export const getTour = cache(async function getTour(
       has('reviewsSection')
         ? merged.reviewsSection
         : (async () => {
-            const rv = merged.reviewsSection
+            // "Daha fazla yorumu okuyun" düğmesi de Sanity'den Türkçe gelir; çevrilmezse
+            // yabancı dildeki sayfada Türkçe kalıyordu.
+            const rv = await translateFields(merged.reviewsSection, ['moreLinkText'], locale)
             if (!rv) return rv
             return { ...rv, items: await translateArrayFields(rv.items, ['description'], locale) }
           })(),
