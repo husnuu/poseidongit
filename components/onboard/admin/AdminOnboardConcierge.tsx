@@ -52,8 +52,8 @@ export default function AdminOnboardConcierge() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader
-        title="Concierge"
-        subtitle="Misafirlerin konum QR koduyla gönderdiği talepler. Servis ekibi /siparis ekranındaki Concierge sekmesinden sesli bildirimle görür."
+        title="Ekip çağrıları"
+        subtitle="Misafirlerin konum QR koduyla gönderdiği talepler. Servis ekibi /siparis ekranındaki Çağrılar sekmesinden sesli bildirimle görür."
         right={
           <a href="/siparis" target="_blank" rel="noopener noreferrer" className={ui.btnGhost}>
             Servis ekranı <ArrowUpRight className="h-4 w-4" />

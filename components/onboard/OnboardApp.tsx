@@ -6,6 +6,7 @@ import MenuPageClient from '@/components/menu/MenuPageClient'
 import QrOrderApp from '@/components/qrMenu/QrOrderApp'
 import { withLocalePath } from '@/lib/i18n/paths'
 import { getQrCustomerText } from '@/lib/qrMenu/customerText'
+import { getMenuPageUi, type MenuCategoryKey } from '@/lib/i18n/menuPageUi'
 import type { MenuItemCard } from '@/lib/menu/types'
 import { isOnboardView, onboardPath, type OnboardView } from '@/lib/onboard/paths'
 import { computeTourState, istanbulClock } from '@/lib/onboard/tourState'
@@ -13,7 +14,7 @@ import { getOnboardText } from '@/lib/onboard/text'
 import type { ConciergeServiceKey, CtaKey, L10n, OnboardContent, OnboardLive, PortalLocation, Promo } from '@/lib/onboard/types'
 import { track } from './clientStore'
 import { ConciergeView } from './ConciergeView'
-import { HomeView } from './HomeView'
+import { HomeView, type MenuCategoryTile } from './HomeView'
 import { ExploreView, FeedbackView, GuideView, HelpView, WifiView } from './InfoViews'
 import { OrdersView } from './OrdersView'
 import { ProgramView } from './ProgramView'
@@ -170,6 +171,20 @@ export default function OnboardApp(props: Props) {
       .slice(0, 8)
   }, [orderingOpen, phase.menuCategories, menuItems, availableIds])
 
+  // Menü kategorileri: bu saat için önerilenler önde, sonra menüdeki sıra; görsel her kategorinin öne çıkan ürününden.
+  const menuCategories = useMemo<MenuCategoryTile[]>(() => {
+    const ui = getMenuPageUi(locale)
+    const keys = Object.keys(ui.categories) as MenuCategoryKey[]
+    const first = phase.menuCategories.filter((k): k is MenuCategoryKey => (keys as string[]).includes(k))
+    const ordered = [...first, ...keys.filter((k) => !first.includes(k))]
+    return ordered.flatMap((key) => {
+      const items = menuItems.filter((i) => i.category === key)
+      if (items.length === 0) return []
+      const pic = items.filter((i) => i.imageUrl).sort((a, b) => (a.featuredRank ?? 99) - (b.featuredRank ?? 99))[0]
+      return [{ key, label: ui.categories[key], count: items.length, imageUrl: pic?.imageUrl ?? null, imageFit: pic?.imageFit, imageColor: pic?.imageColor }]
+    })
+  }, [locale, phase.menuCategories, menuItems])
+
   const promos = content.promos.filter((p) => p.enabled && (p.key !== 'campaign' || loc(p.body)))
 
   const openPromo = (p: Promo) => {
@@ -219,6 +234,7 @@ export default function OnboardApp(props: Props) {
           heroImage={heroImage}
           notices={hasNotices ? notices : null}
           suggestions={suggestions}
+          menuCategories={menuCategories}
           ordering={orderingOpen}
           promos={promos}
           onNavigate={navigate}

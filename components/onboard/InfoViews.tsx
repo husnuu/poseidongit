@@ -405,26 +405,12 @@ export function FeedbackView({ t, locale, code, links, day }: { t: OnboardText; 
         </section>
       )}
 
-      {(links.google || links.tripadvisor) && (
+      {/* Google yorum bağlantısı misafire gösterilmiyor (yönetimin isteği); yalnızca Tripadvisor. */}
+      {links.tripadvisor && (
         <section className="mt-6" data-testid="review-links">
           <h2 className="text-[18px] font-semibold" style={{ color: INK }}>{t.shareTitle}</h2>
-          <p className="mt-1 text-[14.5px]" style={{ color: MUTED }}>
-            {t.shareBody(t.shareJoin([links.google ? 'Google' : null, links.tripadvisor ? 'Tripadvisor' : null].filter((x): x is string => !!x)))}
-          </p>
+          <p className="mt-1 text-[14.5px]" style={{ color: MUTED }}>{t.shareBody(t.shareJoin(['Tripadvisor']))}</p>
           <div className="mt-3 grid gap-2.5">
-            {links.google && (
-              <a
-                href={links.google}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track('review:google', code)}
-                className="flex h-13 min-h-[52px] items-center justify-between rounded-full px-5 text-[15.5px] font-semibold ring-1 ring-zinc-300"
-                style={{ color: INK }}
-              >
-                {t.google}
-                <ArrowUpRight className="h-5 w-5" aria-hidden />
-              </a>
-            )}
             {links.tripadvisor && (
               <a
                 href={links.tripadvisor}

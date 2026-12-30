@@ -11,7 +11,11 @@ import type { SiteLocale } from '@/lib/i18n/config'
 import { isSiteLocale } from '@/lib/i18n/config'
 import { mapMenuItem, type MenuItemRaw } from '@/lib/menu/mapMenuItem'
 
-export const revalidate = 60
+/* Segment `revalidate` YOK: route `locale` parametresine bakıyor, yani her istekte
+   çalışmalı. `revalidate = 60` Next’i build’de statik üretmeye zorluyor, o da
+   searchParams’ta "Dynamic server usage" fırlatıp catch’e düşüyordu (build log’u).
+   Sanity verisi yine 60 sn önbellekte; Studio yayınında `sanity` etiketiyle yenilenir. */
+const SANITY_REVALIDATE_SECONDS = 60
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest) {
 
     let raw: MenuItemRaw[] = []
     try {
-      raw = await client.fetch<MenuItemRaw[]>(menuItemsQuery)
+      raw = await client.fetch<MenuItemRaw[]>(menuItemsQuery, {}, { next: { revalidate: SANITY_REVALIDATE_SECONDS } })
     } catch {
       raw = []
     }

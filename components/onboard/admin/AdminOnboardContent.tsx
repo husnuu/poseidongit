@@ -404,7 +404,7 @@ function EmergencyEditor({ initial, custom, disabled, onSave, onReset }: EditorP
   const { busy, run } = useBusy()
   return (
     <Section title="Acil durum metni" aside={<SourceDot custom={custom} />}>
-      <p className="mb-4 max-w-3xl text-[14px] text-[#646b75]">Concierge ve yardım ekranlarında gösterilir. Acil durumlar dijital talep olarak alınmaz; misafir doğrudan mürettebata yönlendirilir.</p>
+      <p className="mb-4 max-w-3xl text-[14px] text-[#646b75]">Ekibi çağır ve yardım ekranlarında gösterilir. Acil durumlar dijital talep olarak alınmaz; misafir doğrudan mürettebata yönlendirilir.</p>
       <L10nInput label="Metin" value={v} onChange={setV} multiline maxLength={400} />
       <Actions busy={busy} custom={custom} disabled={disabled || !v.tr.trim()} onSave={() => run(() => onSave(v))} onReset={() => run(onReset)} />
     </Section>

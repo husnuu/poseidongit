@@ -23,7 +23,7 @@ const METRIC_LABELS: Record<string, string> = {
   'open:loc': 'Konum QR’ı ile açılış',
   'view:menu': 'Yiyecek & içecek',
   'view:program': 'Tur programı',
-  'view:concierge': 'Concierge',
+  'view:concierge': 'Ekibi çağır',
   'view:orders': 'Siparişlerim',
   'view:explore': 'Koyları keşfet',
   'view:guide': 'Tekne rehberi',
@@ -64,7 +64,7 @@ export default function AdminOnboardOverview() {
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader
         title="Poseidon Onboard"
-        subtitle="Teknedeki misafirlerin dijital yolcu portalı: tur programı, menü ve sipariş, concierge, tekne rehberi, Wi-Fi ve değerlendirme."
+        subtitle="Teknedeki misafirlerin dijital yolcu portalı: tur programı, menü ve sipariş, ekip çağırma, tekne rehberi, Wi-Fi ve değerlendirme."
         right={
           <a href="/onboard" target="_blank" rel="noopener noreferrer" className={ui.btnSecondary}>
             Portalı aç <ArrowUpRight className="h-4 w-4" />
@@ -93,7 +93,7 @@ export default function AdminOnboardOverview() {
         <Stats
           items={[
             { label: 'Portal açılışı', value: (tt.open ?? 0) + (tt['open:loc'] ?? 0), sub: `${tt['open:loc'] ?? 0} konum QR’ı ile` },
-            { label: 'Concierge talebi', value: todayStats.data?.concierge.total ?? 0, sub: todayStats.data?.concierge.open ? `${todayStats.data.concierge.open} açık` : 'Açık talep yok', tone: todayStats.data?.concierge.open ? 'bad' : 'default' },
+            { label: 'Ekip çağrısı', value: todayStats.data?.concierge.total ?? 0, sub: todayStats.data?.concierge.open ? `${todayStats.data.concierge.open} açık` : 'Açık talep yok', tone: todayStats.data?.concierge.open ? 'bad' : 'default' },
             {
               label: 'Ortanca yanıt süresi',
               value: todayStats.data?.concierge.medianResponseMin == null ? '—' : `${todayStats.data.concierge.medianResponseMin} dk`,
@@ -143,7 +143,7 @@ export default function AdminOnboardOverview() {
             )}
           </div>
           <div>
-            <h3 className="mb-2 text-[14px] font-medium text-[#3b4149]">Concierge</h3>
+            <h3 className="mb-2 text-[14px] font-medium text-[#3b4149]">Ekip çağrıları</h3>
             <table className="w-full text-[14px]">
               <tbody className="divide-y divide-[#eef0f2]">
                 {Object.entries(CONCIERGE_STAFF_LABELS).map(([k, label]) => (
@@ -172,7 +172,7 @@ export default function AdminOnboardOverview() {
             <img src="/api/admin/onboard/qr?format=svg&inline=1" alt="Genel Poseidon Onboard QR kodu" className="h-32 w-32 border border-[#e9ebee]" />
             <div className="max-w-xs text-[14px]">
               <p className="font-medium">Genel QR kod</p>
-              <p className="mt-1 text-[#646b75]">Biniş noktası, broşür, bilet: tur programı, koylar, tekne rehberi ve Wi-Fi. Sipariş ve concierge açılmaz.</p>
+              <p className="mt-1 text-[#646b75]">Biniş noktası, broşür, bilet: tur programı, koylar, tekne rehberi ve Wi-Fi. Sipariş ve ekip çağırma açılmaz.</p>
               <div className="mt-2 flex gap-2">
                 <a href="/api/admin/onboard/qr?format=png" className={ui.btnGhost}>
                   <Download className="h-4 w-4" /> PNG

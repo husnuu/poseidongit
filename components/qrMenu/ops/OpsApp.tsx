@@ -17,7 +17,7 @@ type Me = { role: QrOpsRole; name: string; stations: QrStation[] }
 type Tab = 'bar' | 'kitchen' | 'service' | 'concierge' | 'stock'
 type OrdersPayload = { orders: QrOrder[]; recentDelivered: QrOrder[]; serverTime: string }
 
-const TAB_LABEL: Record<Tab, string> = { bar: 'Bar', kitchen: 'Mutfak', service: 'Servis', concierge: 'Concierge', stock: 'Stok' }
+const TAB_LABEL: Record<Tab, string> = { bar: 'Bar', kitchen: 'Mutfak', service: 'Servis', concierge: 'Çağrılar', stock: 'Stok' }
 const TAB_KEY = 'poseidon-qr-ops-tab'
 
 function tabsFor(role: QrOpsRole): Tab[] {
@@ -193,7 +193,7 @@ function OpsBoard({ me, onLogout, onUnauthorized }: { me: Me; onLogout: () => vo
     window.setTimeout(() => setFlash((s) => new Set([...s].filter((id) => !ids.includes(id)))), 15_000)
     if (soundReady() && soundOn) playChime('new')
     const r = added[0]
-    setToast(`Concierge: ${CONCIERGE_STAFF_LABELS[r.service]} · ${r.location.name}${added.length > 1 ? ` (+${added.length - 1})` : ''}`)
+    setToast(`Çağrı: ${CONCIERGE_STAFF_LABELS[r.service]} · ${r.location.name}${added.length > 1 ? ` (+${added.length - 1})` : ''}`)
   }, [concierge.data, soundOn])
 
   useEffect(() => {

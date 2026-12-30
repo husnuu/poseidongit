@@ -1,11 +1,11 @@
 'use client'
 
-import { Check, ChevronRight, UtensilsCrossed, Waves } from 'lucide-react'
+import { ArrowRight, Check, UtensilsCrossed, Waves } from 'lucide-react'
 import { fromMin, type TourState } from '@/lib/onboard/tourState'
 import type { EffectiveProgram, L10n } from '@/lib/onboard/types'
 import type { OnboardText } from '@/lib/onboard/text'
-import { TourStatusCard } from './TourStatus'
-import { INK, MUTED, NAVY, PRIMARY } from './ui'
+import { TourNow } from './TourStatus'
+import { HEADING, INK, LINE, MUTED, PRIMARY } from './ui'
 
 type Props = {
   program: EffectiveProgram
@@ -21,75 +21,95 @@ type Props = {
   onOpenCove: (slug: string) => void
 }
 
+/** Tur programı: solda saat, ortada rota çizgisi, sağda durak. Şu anki durak mavi şeritle, geçmiş duraklar soluk. */
 export function ProgramView({ program, tour, nowMs, locale, t, loc, tourTitle, boardingTime, meetingPoint, notices, onOpenCove }: Props) {
   return (
-    <div className="mx-auto max-w-xl px-4 pb-8 pt-4">
-      <p className="mb-3 text-[15px] font-medium" style={{ color: MUTED }}>{tourTitle}</p>
-      {notices}
-      <TourStatusCard program={program} tour={tour} nowMs={nowMs} locale={locale} t={t} loc={loc} boardingTime={boardingTime} meetingPoint={meetingPoint} compact />
+    <div className="mx-auto max-w-xl pb-8">
+      <div className="px-4 pb-6 pt-5">
+        <p className={`text-[20px] ${HEADING}`}>{tourTitle}</p>
+        {notices && <div className="mt-4">{notices}</div>}
+        <div className="mt-5">
+          <TourNow program={program} tour={tour} nowMs={nowMs} locale={locale} t={t} loc={loc} boardingTime={boardingTime} meetingPoint={meetingPoint} />
+        </div>
+      </div>
 
-      <ol className="relative mt-7">
+      <ol className="border-t" style={{ borderColor: LINE }} data-testid="program-list">
         {program.stops.map((s, i) => {
           const timing = tour.timings[i]
           const isCurrent = tour.mode === 'atStop' && tour.index === i
-          const isNext = tour.nextIndex === i && tour.mode !== 'after'
+          const isNext = tour.nextIndex === i && tour.mode !== 'after' && !isCurrent
           const done = tour.doneIndexes.includes(i) && !isCurrent
+          const first = i === 0
           const last = i === program.stops.length - 1
           const lunchHere = s.lunch && program.lunch
+          const tags: React.ReactNode[] = []
+          if (s.swim) tags.push(<Tag key="swim" icon={<Waves className="h-4 w-4" aria-hidden />}>{t.swim}</Tag>)
+          if (lunchHere && program.lunch)
+            tags.push(
+              <Tag key="lunch" icon={<UtensilsCrossed className="h-4 w-4" aria-hidden />}>
+                {t.lunchTag} {program.lunch.start}–{program.lunch.end}
+              </Tag>,
+            )
+          if (s.kind === 'stop' && timing && timing.depart > timing.arrive) tags.push(<Tag key="dep">{t.estDepart(fromMin(timing.depart))}</Tag>)
+
           return (
-            <li key={s.id} className="relative flex gap-4 pb-7 last:pb-0" aria-current={isCurrent ? 'step' : undefined}>
-              {!last && (
-                <span
-                  className="absolute left-[19px] top-10 bottom-0 w-[2px] rounded-full"
-                  style={{ background: done || isCurrent ? NAVY : '#dbe3ec' }}
-                  aria-hidden
-                />
-              )}
+            <li
+              key={s.id}
+              className={`relative grid grid-cols-[56px_20px_1fr] gap-x-3 px-4 ${isCurrent ? 'bg-[#f2f7fc]' : ''}`}
+              aria-current={isCurrent ? 'step' : undefined}
+            >
+              {isCurrent && <span className="absolute inset-y-0 left-0 w-1 bg-[#2168b8]" aria-hidden />}
+
+              {/* Saat */}
               <span
-                className={`relative z-[1] flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
-                  isCurrent ? 'text-white ring-4 ring-[#2168b8]/20' : done ? 'text-white' : 'bg-white ring-2 ring-[#cfd9e5]'
-                }`}
-                style={isCurrent ? { background: PRIMARY } : done ? { background: NAVY } : { color: NAVY }}
+                className={`pt-5 text-right text-[16px] font-extrabold tabular-nums ${done ? 'text-zinc-400' : ''}`}
+                style={done ? undefined : { color: isCurrent ? PRIMARY : INK }}
               >
-                {done ? <Check className="h-5 w-5" strokeWidth={2.6} aria-hidden /> : i + 1}
+                {s.time}
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span className="text-[16px] font-bold tabular-nums" style={{ color: isCurrent ? PRIMARY : INK }}>{s.time}</span>
-                  <h3 className="text-[17px] font-semibold leading-snug" style={{ color: INK }}>{loc(s.title)}</h3>
-                  {isCurrent && <Badge tone="primary">{t.current}</Badge>}
-                  {isNext && !isCurrent && <Badge tone="soft">{t.upcoming}</Badge>}
-                  {done && <span className="sr-only">{t.done}</span>}
-                </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {s.swim && (
-                    <Chip>
-                      <Waves className="h-3.5 w-3.5" aria-hidden /> {t.swim}
-                    </Chip>
-                  )}
-                  {lunchHere && program.lunch && (
-                    <Chip>
-                      <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden /> {t.lunchTag} {program.lunch.start}–{program.lunch.end}
-                    </Chip>
-                  )}
-                  {s.kind === 'stop' && timing && timing.depart > timing.arrive && (
-                    <Chip muted>{t.estDepart(fromMin(timing.depart))}</Chip>
-                  )}
-                </div>
-                {loc(s.description) && <p className="mt-2 text-[15px] leading-relaxed" style={{ color: MUTED }}>{loc(s.description)}</p>}
+
+              {/* Rota çizgisi + nokta */}
+              <span className="relative flex justify-center" aria-hidden>
+                <span className={`absolute w-[2px] ${first ? 'top-[26px]' : 'top-0'} ${last ? 'h-[26px]' : 'bottom-0'}`} style={{ background: done || isCurrent ? PRIMARY : '#d5dde7' }} />
+                <span
+                  className={`relative mt-[19px] flex h-[16px] w-[16px] items-center justify-center rounded-full ${
+                    isCurrent ? 'ring-4 ring-[#2168b8]/20' : ''
+                  }`}
+                  style={{
+                    background: done || isCurrent ? PRIMARY : '#fff',
+                    border: done || isCurrent ? 'none' : '2px solid #b7c4d3',
+                  }}
+                >
+                  {done && <Check className="h-2.5 w-2.5 text-white" strokeWidth={4} />}
+                </span>
+              </span>
+
+              {/* Durak */}
+              <div className={`min-w-0 py-4 ${last ? '' : 'border-b'}`} style={{ borderColor: LINE }}>
+                {(isCurrent || isNext) && (
+                  <p className="mb-0.5 text-[11.5px] font-extrabold uppercase tracking-[0.1em]" style={{ color: isCurrent ? PRIMARY : MUTED }}>
+                    {isCurrent ? t.current : t.upcoming}
+                  </p>
+                )}
+                <h3 className={`text-[17px] font-extrabold leading-snug ${done ? 'text-zinc-500' : ''}`} style={done ? undefined : { color: INK }}>
+                  {loc(s.title)}
+                  {done && <span className="sr-only"> · {t.done}</span>}
+                </h3>
+                {tags.length > 0 && <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">{tags}</div>}
+                {loc(s.description) && !done && <p className="mt-2 text-[14.5px] leading-relaxed" style={{ color: MUTED }}>{loc(s.description)}</p>}
                 {s.imageUrl && (isCurrent || isNext) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={s.imageUrl} alt="" loading="lazy" className="mt-3 aspect-[16/9] w-full rounded-2xl object-cover" />
+                  <img src={s.imageUrl} alt="" loading="lazy" className="mt-3 aspect-[16/9] w-full rounded-lg object-cover" />
                 )}
                 {s.coveSlug && (
                   <button
                     type="button"
                     onClick={() => onOpenCove(s.coveSlug!)}
-                    className="mt-2.5 inline-flex items-center gap-1 text-[14px] font-semibold"
+                    className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-extrabold uppercase tracking-wide"
                     style={{ color: PRIMARY }}
                   >
                     {t.openCove}
-                    <ChevronRight className="h-4 w-4" aria-hidden />
+                    <ArrowRight className="h-4 w-4" aria-hidden />
                   </button>
                 )}
               </div>
@@ -98,25 +118,15 @@ export function ProgramView({ program, tour, nowMs, locale, t, loc, tourTitle, b
         })}
       </ol>
 
-      <p className="mt-8 rounded-2xl bg-[#f4f7fa] px-4 py-3 text-[13.5px] leading-relaxed" style={{ color: MUTED }}>{t.planNote}</p>
+      <p className="mt-6 px-4 text-[12.5px] leading-relaxed" style={{ color: MUTED }}>{t.planNote}</p>
     </div>
   )
 }
 
-function Badge({ children, tone }: { children: React.ReactNode; tone: 'primary' | 'soft' }) {
+function Tag({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <span
-      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${tone === 'primary' ? 'text-white' : 'bg-[#e8f0fa] text-[#123a66]'}`}
-      style={tone === 'primary' ? { background: PRIMARY } : undefined}
-    >
-      {children}
-    </span>
-  )
-}
-
-function Chip({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-medium ${muted ? 'bg-zinc-100 text-zinc-700' : 'bg-[#eef6ff] text-[#123a66]'}`}>
+    <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold" style={{ color: MUTED }}>
+      {icon && <span style={{ color: PRIMARY }}>{icon}</span>}
       {children}
     </span>
   )

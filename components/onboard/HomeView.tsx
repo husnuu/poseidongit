@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, ChevronRight, Clock, MapPin, QrCode } from 'lucide-react'
+import { ArrowRight, ChevronRight, Clock, MapPin, Star, UtensilsCrossed } from 'lucide-react'
 import { CTA_LABELS } from '@/lib/onboard/config'
 import { istanbulClock, type TourState } from '@/lib/onboard/tourState'
 import { getMenuPageUi, type MenuCategoryKey } from '@/lib/i18n/menuPageUi'
@@ -9,13 +9,26 @@ import type { MenuItemCard } from '@/lib/menu/types'
 import type { OnboardView } from '@/lib/onboard/paths'
 import type { CtaKey, EffectiveProgram, L10n, OnboardContent, PhaseContent, PortalLocation, Promo } from '@/lib/onboard/types'
 import type { OnboardText } from '@/lib/onboard/text'
-import { TourStatusCard } from './TourStatus'
+import { TourNow } from './TourStatus'
 import { VesselMap } from './VesselMap'
-import { INK, LangSwitch, Logo, MUTED, NAVY, PRIMARY, SectionTitle, VIEW_ICONS } from './ui'
+import { BTN_OUTLINE, BTN_PRIMARY, INK, LangSwitch, LINE, Logo, MUTED, PRIMARY, SectionTitle, VIEW_ICONS } from './ui'
 
-const SERVICE_VIEWS: OnboardView[] = ['menu', 'concierge', 'program', 'explore', 'orders', 'guide', 'wifi', 'help', 'feedback']
+/** Menü ana ekranın en üstünde ayrıca duruyor; değerlendirme en altta düğme olarak. */
+const SERVICE_VIEWS: OnboardView[] = ['concierge', 'orders', 'program', 'explore', 'guide', 'wifi', 'help']
+
+/** Ana ekrandaki kısayollardan menü, program ve değerlendirme zaten kendi yerinde. */
+const HIDDEN_CTAS: CtaKey[] = ['menu', 'program', 'feedback']
 
 export type { PortalLocation }
+
+export type MenuCategoryTile = {
+  key: string
+  label: string
+  count: number
+  imageUrl: string | null
+  imageFit?: 'cover' | 'contain'
+  imageColor?: string | null
+}
 
 type Props = {
   locale: 'tr' | 'en'
@@ -30,6 +43,7 @@ type Props = {
   heroImage: string | null
   notices: React.ReactNode
   suggestions: MenuItemCard[]
+  menuCategories: MenuCategoryTile[]
   ordering: boolean
   promos: Promo[]
   onNavigate: (v: OnboardView, opts?: { cove?: string; category?: string }) => void
@@ -43,159 +57,160 @@ export function HomeView(p: Props) {
   const menuUi = getMenuPageUi(locale)
   const price = (n: number) => formatQrPrice(n, t.numberLocale)
   const cats = p.phase.menuCategories.filter((c): c is MenuCategoryKey => c in menuUi.categories)
-  const prominentFeedback = tour.phase === 'returning' || tour.phase === 'after'
+  const showSuggestions = p.ordering && p.suggestions.length > 0
+  const ctas = p.phase.ctas.filter((c) => !HIDDEN_CTAS.includes(c))
+  const menuIntro = !location ? t.menuIntroBrowse : p.ordering ? t.menuIntroOrder : t.menuClosed
 
   return (
-    <div className="pb-8">
+    <div className="bg-white pb-6">
       {/* ── Karşılama ── */}
-      <header className="relative overflow-hidden text-white" style={{ background: NAVY }}>
+      <header className="relative overflow-hidden bg-[#0b2545] text-white">
         {p.heroImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.heroImage} alt="" className="absolute inset-0 h-full w-full animate-[onboardZoom_18s_ease-out_both] object-cover opacity-70 motion-reduce:animate-none" />
+          <img src={p.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#06152b]/70 via-[#0b2545]/45 to-[#0b2545]" aria-hidden />
-        <div className="relative mx-auto max-w-xl px-5 pb-24 pt-[max(16px,env(safe-area-inset-top))]">
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" aria-hidden />
+        <div className="relative mx-auto max-w-xl px-4 pb-6 pt-[max(8px,env(safe-area-inset-top))]">
           <div className="flex h-12 items-center justify-between">
             <Logo url={content.logoUrl} onDark className="h-7" />
             <LangSwitch locale={locale} label={t.langLabel} onDark />
           </div>
-          <p className="mt-7 text-[13px] font-medium tracking-[0.2em] text-white/80">{loc(content.tourTitle)}</p>
-          <h1 className="font-onboard-display mt-1 text-[44px] font-semibold leading-[1.02] tracking-tight">{t.welcome}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {location ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[14.5px] font-medium backdrop-blur" data-testid="onboard-location">
-                <MapPin className="h-4 w-4" aria-hidden />
-                {location.name}
-                {location.deck ? ` · ${location.deck}` : ''}
+          <div className="mt-14" data-testid="onboard-phase">
+            <p className="text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-white/85">{loc(content.tourTitle)}</p>
+            <h1 className="mt-1.5 text-[32px] font-extrabold uppercase leading-[1.05] [-webkit-text-stroke:0.4px_currentColor]">{loc(p.phase.title)}</h1>
+            {loc(p.phase.body) && <p className="mt-2 max-w-md text-[15px] leading-snug text-white/90">{loc(p.phase.body)}</p>}
+            <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14.5px] font-semibold">
+              <span className="inline-flex items-center gap-1.5" data-testid={location ? 'onboard-location' : undefined}>
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                {location ? `${location.name}${location.deck ? ` · ${location.deck}` : ''}` : content.boatName ?? 'Poseidon'}
               </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-[13.5px] backdrop-blur">
-                <QrCode className="h-4 w-4" aria-hidden />
-                {content.boatName ?? 'Poseidon'}
+              {location?.ticketClass && <span className="rounded bg-white px-2 py-0.5 text-[12.5px] font-extrabold uppercase tracking-wide text-[#0b2545]">{location.ticketClass}</span>}
+              <span className="inline-flex items-center gap-1.5" title={t.istanbulTime}>
+                <Clock className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="tabular-nums" suppressHydrationWarning>{istanbulClock(nowMs)}</span>
               </span>
-            )}
-            {location?.ticketClass && (
-              <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-semibold text-[#0b2545]">
-                {location.ticketClass}
-              </span>
-            )}
+            </p>
           </div>
-          <p className="mt-5 flex items-baseline gap-2">
-            <Clock className="h-4 w-4 self-center text-white/80" aria-hidden />
-            <span className="text-[26px] font-semibold tabular-nums" suppressHydrationWarning>{istanbulClock(nowMs)}</span>
-            <span className="text-[13px] text-white/80">{t.istanbulTime}</span>
-          </p>
         </div>
       </header>
 
-      <div className="relative mx-auto -mt-16 max-w-xl px-4">
-        <TourStatusCard
-          program={program}
-          tour={tour}
-          nowMs={nowMs}
-          locale={locale}
-          t={t}
-          loc={loc}
-          boardingTime={content.boardingTime}
-          meetingPoint={content.meetingPoint}
-          onOpenProgram={() => p.onNavigate('program')}
-        />
-      </div>
+      <div className="mx-auto max-w-xl">
+        {p.notices && <div className="space-y-2.5 px-4 pt-4">{p.notices}</div>}
 
-      <div className="mx-auto max-w-xl px-4">
-        {p.notices && <div className="mt-4 space-y-2.5">{p.notices}</div>}
+        {/* ── Menü: ana ekranın ilk işi ── */}
+        <section className="px-4 pb-7 pt-6" data-testid="home-menu">
+          <SectionTitle>{t.menuTitle}</SectionTitle>
+          <p className="-mt-1.5 text-[15px] leading-relaxed" style={{ color: MUTED }}>{menuIntro}</p>
 
-        {!location && <p className="mt-4 rounded-2xl bg-[#f2f7fc] px-4 py-3 text-[14.5px] leading-snug" style={{ color: INK }}>{t.generalAccess}</p>}
-
-        {/* ── Saate göre içerik ── */}
-        <section className="mt-7 animate-[onboardIn_.4s_ease-out] motion-reduce:animate-none" data-testid="onboard-phase">
-          <h2 className="font-onboard-display text-[28px] font-semibold leading-tight" style={{ color: NAVY }}>{loc(p.phase.title)}</h2>
-          <p className="mt-2 text-[16px] leading-relaxed" style={{ color: INK }}>{loc(p.phase.body)}</p>
-          {p.phase.ctas.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {p.phase.ctas
-                .filter((c) => c !== 'menu' || p.ordering || !location)
-                .map((c, i) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => p.onCta(c)}
-                    className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold ${i === 0 ? 'text-white' : 'ring-1 ring-zinc-300'}`}
-                    style={i === 0 ? { background: NAVY } : { color: INK }}
-                  >
-                    {loc(CTA_LABELS[c])}
-                    {i === 0 && <ArrowRight className="h-4 w-4" aria-hidden />}
-                  </button>
-                ))}
-            </div>
-          )}
-          {p.ordering && p.suggestions.length > 0 && (
-            <div className="mt-5">
-              <p className="mb-2 text-[14px] font-semibold" style={{ color: MUTED }}>
+          {showSuggestions ? (
+            <>
+              <p className="mb-2.5 mt-5 text-[13px] font-extrabold uppercase tracking-[0.06em]" style={{ color: INK }}>
                 {t.suggested}
-                {cats.length > 0 && <span className="font-normal"> · {cats.map((c) => menuUi.categories[c]).join(', ')}</span>}
+                {cats.length > 0 && <span className="font-semibold normal-case tracking-normal" style={{ color: MUTED }}> · {cats.map((c) => menuUi.categories[c]).join(', ')}</span>}
               </p>
-              <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <Rail>
                 {p.suggestions.map((it) => (
-                  <li key={it._id} className="w-[150px] shrink-0 snap-start">
-                    <button type="button" onClick={() => p.onNavigate('menu', { category: it.category })} className="block w-full text-left">
-                      <div className="aspect-square w-full overflow-hidden rounded-2xl" style={{ background: it.imageColor ?? '#eef2f6' }}>
-                        {it.imageUrl && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={it.imageUrl} alt="" loading="lazy" className={`h-full w-full ${it.imageFit === 'contain' ? 'object-contain p-3' : 'object-cover'}`} />
-                        )}
-                      </div>
-                      <p className="mt-2 line-clamp-2 text-[14.5px] font-semibold leading-snug" style={{ color: INK }}>{it.title}</p>
-                      <p className="mt-0.5 text-[14px] tabular-nums" style={{ color: MUTED }}>{price(it.price)}</p>
-                    </button>
-                  </li>
+                  <Tile
+                    key={it._id}
+                    onClick={() => p.onNavigate('menu', { category: it.category })}
+                    imageUrl={it.imageUrl}
+                    imageFit={it.imageFit}
+                    imageColor={it.imageColor}
+                    title={it.title}
+                    sub={price(it.price)}
+                  />
                 ))}
-              </ul>
+              </Rail>
+            </>
+          ) : (
+            p.menuCategories.length > 0 && (
+              <div className="mt-5">
+                <Rail>
+                  {p.menuCategories.map((c) => (
+                    <Tile
+                      key={c.key}
+                      onClick={() => p.onNavigate('menu', { category: c.key })}
+                      imageUrl={c.imageUrl}
+                      imageFit={c.imageFit}
+                      imageColor={c.imageColor}
+                      title={c.label}
+                      sub={menuUi.itemCount(c.count)}
+                      testId={`menu-cat-tile-${c.key}`}
+                    />
+                  ))}
+                </Rail>
+              </div>
+            )
+          )}
+
+          <button type="button" onClick={() => p.onNavigate('menu')} className={`${BTN_PRIMARY} mt-5 h-14 w-full text-[15.5px]`} data-testid="home-menu-open">
+            <UtensilsCrossed className="h-5 w-5" aria-hidden />
+            {p.ordering ? t.menuOpenOrder : t.menuOpenBrowse}
+          </button>
+        </section>
+
+        {/* ── Bugünkü tur ── */}
+        <section className="border-t px-4 py-7" style={{ borderColor: LINE }}>
+          <SectionTitle
+            aside={
+              <button type="button" onClick={() => p.onNavigate('program')} className="inline-flex items-center gap-1 pb-0.5 text-[13px] font-extrabold uppercase tracking-wide" style={{ color: PRIMARY }}>
+                {t.seeProgram}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+            }
+          >
+            {t.todayTour}
+          </SectionTitle>
+          <TourNow
+            program={program}
+            tour={tour}
+            nowMs={nowMs}
+            locale={locale}
+            t={t}
+            loc={loc}
+            boardingTime={content.boardingTime}
+            meetingPoint={content.meetingPoint}
+          />
+          {ctas.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {ctas.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => p.onCta(c)}
+                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-[#cfd9e5] px-3.5 text-[14px] font-bold"
+                  style={{ color: INK }}
+                >
+                  {loc(CTA_LABELS[c])}
+                  <ChevronRight className="h-4 w-4" style={{ color: PRIMARY }} aria-hidden />
+                </button>
+              ))}
             </div>
           )}
         </section>
 
-        {/* ── Denizde neredeyiz? (VesselFinder) ── */}
+        {/* ── Denizde neredeyiz? ── */}
         <VesselMap vessel={content.vessel} t={t} />
 
-        {/* ── Hizmetler ── */}
-        <section className="mt-9">
+        {/* ── Hizmetler: düz liste ── */}
+        <section className="border-t px-4 py-7" style={{ borderColor: LINE }}>
           <SectionTitle>{t.services}</SectionTitle>
-          <ul className="grid grid-cols-2 gap-3">
+          <ul className="divide-y border-y" style={{ borderColor: LINE }}>
             {SERVICE_VIEWS.map((v) => {
               const Icon = VIEW_ICONS[v]
-              const wide = v === 'feedback'
-              const highlight = (v === 'feedback' && prominentFeedback) || (v === 'menu' && tour.lunchNow)
               const badge = p.badges[v] ?? 0
               return (
-                <li key={v} className={wide ? 'col-span-2' : ''}>
-                  <button
-                    type="button"
-                    onClick={() => p.onNavigate(v)}
-                    className={`group relative flex w-full items-center gap-3 rounded-[22px] px-4 py-4 text-left transition-[transform,box-shadow] active:scale-[0.98] ${
-                      highlight ? 'text-white shadow-[0_14px_30px_-12px_rgba(11,37,69,0.6)]' : 'bg-white shadow-[0_6px_20px_-12px_rgba(11,37,69,0.35)] ring-1 ring-black/[0.05] hover:shadow-md'
-                    } ${wide ? '' : 'min-h-[104px] flex-col items-start justify-between'}`}
-                    style={highlight ? { background: `linear-gradient(135deg, ${NAVY}, ${PRIMARY})` } : undefined}
-                    data-testid={`service-${v}`}
-                  >
-                    <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${highlight ? 'bg-white/15 text-white' : 'bg-[#eef3f9]'}`}
-                      style={highlight ? undefined : { color: NAVY }}
-                    >
-                      <Icon className="h-[22px] w-[22px]" aria-hidden />
-                    </span>
+                <li key={v} style={{ borderColor: LINE }}>
+                  <button type="button" onClick={() => p.onNavigate(v)} className="flex w-full items-center gap-3.5 py-3.5 text-left" data-testid={`service-${v}`}>
+                    <Icon className="h-[22px] w-[22px] shrink-0" style={{ color: PRIMARY }} strokeWidth={2} aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15.5px] font-semibold leading-tight" style={highlight ? undefined : { color: INK }}>
-                        {t.views[v as keyof OnboardText['views']]}
-                      </span>
-                      <span className={`mt-0.5 block text-[12.5px] leading-snug ${highlight ? 'text-white/85' : ''}`} style={highlight ? undefined : { color: MUTED }}>
-                        {t.viewHints[v as keyof OnboardText['viewHints']]}
-                      </span>
+                      <span className="block text-[15.5px] font-bold leading-tight" style={{ color: INK }}>{t.views[v as keyof OnboardText['views']]}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: MUTED }}>{t.viewHints[v as keyof OnboardText['viewHints']]}</span>
                     </span>
-                    {wide && <ChevronRight className="h-5 w-5 shrink-0 opacity-70" aria-hidden />}
                     {badge > 0 && (
-                      <span className="absolute right-3 top-3 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#d6336c] px-1.5 text-[12px] font-bold text-white">{badge}</span>
+                      <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#d6336c] px-1.5 text-[12px] font-bold text-white">{badge}</span>
                     )}
+                    <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400" aria-hidden />
                   </button>
                 </li>
               )
@@ -203,29 +218,30 @@ export function HomeView(p: Props) {
           </ul>
         </section>
 
-        {/* ── Tanıtım kartları (yönetimden açılıp kapatılır; açılır pencere yok) ── */}
+        {/* ── Tanıtımlar (yönetimden açılıp kapatılır; açılır pencere yok) ── */}
         {p.promos.length > 0 && (
-          <section className="mt-9">
+          <section className="border-t px-4 py-7" style={{ borderColor: LINE }}>
             <SectionTitle>{t.discover}</SectionTitle>
-            <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {p.promos.map((promo) => (
-                <li key={promo.key} className="w-[84%] max-w-[340px] shrink-0 snap-start">
+                <li key={promo.key} className="w-[80%] max-w-[300px] shrink-0 snap-start">
                   <button
                     type="button"
                     onClick={() => p.onPromo(promo)}
-                    className="relative block h-full min-h-[200px] w-full overflow-hidden rounded-[24px] text-left text-white"
-                    style={{ background: `linear-gradient(135deg, ${NAVY}, #1d4f8a)` }}
+                    className="flex h-full w-full flex-col overflow-hidden rounded-lg border bg-white text-left"
+                    style={{ borderColor: LINE }}
                     data-testid={`promo-${promo.key}`}
                   >
-                    {promo.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={promo.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#06152b]/90 via-[#06152b]/40 to-transparent" aria-hidden />
-                    <div className="relative flex h-full min-h-[200px] flex-col justify-end p-4">
-                      <p className="font-onboard-display text-[22px] font-semibold leading-tight">{loc(promo.title)}</p>
-                      {loc(promo.body) && <p className="mt-1 text-[14px] leading-snug text-white/90">{loc(promo.body)}</p>}
-                      <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold">
+                    <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#0b2545]">
+                      {promo.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={promo.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <p className="text-[16.5px] font-extrabold leading-snug" style={{ color: INK }}>{loc(promo.title)}</p>
+                      {loc(promo.body) && <p className="mt-1 line-clamp-3 text-[14px] leading-snug" style={{ color: MUTED }}>{loc(promo.body)}</p>}
+                      <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[13px] font-extrabold uppercase tracking-wide" style={{ color: PRIMARY }}>
                         {loc(promo.cta)}
                         <ArrowRight className="h-4 w-4" aria-hidden />
                       </span>
@@ -237,8 +253,52 @@ export function HomeView(p: Props) {
           </section>
         )}
 
-        <p className="mt-8 text-[13px] leading-relaxed" style={{ color: MUTED }}>{t.planNote}</p>
+        {/* ── Değerlendirme: en altta ── */}
+        <section className="border-t px-4 pb-2 pt-7" style={{ borderColor: LINE }}>
+          <button type="button" onClick={() => p.onNavigate('feedback')} className={`${BTN_OUTLINE} h-12 w-full`} data-testid="service-feedback">
+            <Star className="h-[18px] w-[18px]" aria-hidden />
+            {t.rateCta}
+          </button>
+          <p className="mt-6 text-[12.5px] leading-relaxed" style={{ color: MUTED }}>{t.planNote}</p>
+        </section>
       </div>
     </div>
+  )
+}
+
+function Rail({ children }: { children: React.ReactNode }) {
+  return <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</ul>
+}
+
+function Tile({
+  onClick,
+  imageUrl,
+  imageFit,
+  imageColor,
+  title,
+  sub,
+  testId,
+}: {
+  onClick: () => void
+  imageUrl: string | null
+  imageFit?: 'cover' | 'contain'
+  imageColor?: string | null
+  title: string
+  sub: string
+  testId?: string
+}) {
+  return (
+    <li className="w-[124px] shrink-0 snap-start">
+      <button type="button" onClick={onClick} className="block w-full text-left" data-testid={testId}>
+        <div className="aspect-square w-full overflow-hidden rounded-lg" style={{ background: imageColor ?? '#eef2f6' }}>
+          {imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl} alt="" loading="lazy" className={`h-full w-full ${imageFit === 'contain' ? 'object-contain p-3' : 'object-cover'}`} />
+          )}
+        </div>
+        <p className="mt-2 line-clamp-2 text-[14.5px] font-bold leading-snug" style={{ color: INK }}>{title}</p>
+        <p className="mt-0.5 text-[13px] tabular-nums" style={{ color: MUTED }}>{sub}</p>
+      </button>
+    </li>
   )
 }

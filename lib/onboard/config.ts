@@ -89,7 +89,7 @@ export const CTA_LABELS: Record<CtaKey, L10n> = {
   program: { tr: 'Tur programı', en: 'Tour programme' },
   explore: { tr: 'Koyları keşfet', en: 'Explore the bays' },
   wifi: { tr: 'Wi-Fi', en: 'Wi-Fi' },
-  concierge: { tr: 'Concierge', en: 'Concierge' },
+  concierge: { tr: 'Ekibi çağır', en: 'Call the crew' },
   guide: { tr: 'Tekne rehberi', en: 'Boat guide' },
   feedback: { tr: 'Deneyiminizi değerlendirin', en: 'Rate your experience' },
   yacht: { tr: 'Özel yat kiralama', en: 'Private yacht charter' },
