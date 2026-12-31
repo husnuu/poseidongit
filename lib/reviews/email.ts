@@ -1,4 +1,5 @@
 import { sendAdminNotificationEmail, sendCustomerEmail } from '@/lib/email'
+import { emailIcon, emailLogo } from '@/lib/emailIcons'
 import { getEmailBaseUrl } from '@/lib/siteUrls'
 import { withLocalePath } from '@/lib/i18n/paths'
 import type { SiteLocale } from '@/lib/i18n/config'
@@ -60,8 +61,8 @@ export function buildReviewRequestEmail(req: Pick<ReviewRequest, 'token' | 'loca
 
   <tr><td style="background:${BRAND};height:4px;line-height:4px;font-size:0;border-radius:10px 10px 0 0;">&nbsp;</td></tr>
 
-  <tr><td style="background:#ffffff;padding:26px 30px 6px;text-align:center;border-left:1px solid ${LINE};border-right:1px solid ${LINE};">
-    <p style="margin:0;font-size:15px;font-weight:800;letter-spacing:0.01em;color:${BRAND};">${esc(siteLabel())}</p>
+  <tr><td style="background:#ffffff;padding:12px 30px 0;text-align:center;border-left:1px solid ${LINE};border-right:1px solid ${LINE};">
+    ${emailLogo(siteLabel())}
   </td></tr>
 
   <tr><td style="background:#ffffff;padding:18px 30px 4px;text-align:center;border-left:1px solid ${LINE};border-right:1px solid ${LINE};">
@@ -79,7 +80,7 @@ export function buildReviewRequestEmail(req: Pick<ReviewRequest, 'token' | 'loca
        style="display:block;background:${BRAND};color:#ffffff!important;font-size:15px;font-weight:800;text-decoration:none;text-align:center;padding:15px 22px;border-radius:8px;">
       ${esc(t.cta)}
     </a>
-    <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:${BODY};text-align:center;">${esc(t.photoNote)}</p>
+    <p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:${BODY};text-align:center;">${emailIcon('camera', 15)}&nbsp; ${esc(t.photoNote)}</p>
   </td></tr>
 
   <tr><td style="background:#ffffff;padding:18px 30px 26px;border-left:1px solid ${LINE};border-right:1px solid ${LINE};text-align:center;">

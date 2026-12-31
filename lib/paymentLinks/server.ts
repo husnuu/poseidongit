@@ -11,82 +11,9 @@ import { normalizeWhatsAppPhone } from '@/lib/whatsapp/phone'
 import { todayStrIstanbul } from '@/lib/istanbulTime'
 import { PRIVATE_TOUR_CLASS_ID } from '@/lib/sanity/privateTour'
 import { isAdminIssuedBooking } from '@/lib/paymentLinks/shared'
+import { buildPaymentLinkMessage } from '@/lib/paymentLinks/message'
 import type { SiteLocale } from '@/lib/i18n/config'
 import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
-
-const LOCALE_TAG: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', ru: 'ru-RU' }
-
-/** "2027-07-05" → "5 Temmuz 2027" (müşterinin dilinde; gün kayması olmasın diye UTC). */
-function longDate(dateStr: string, locale: SiteLocale): string {
-  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00Z`)
-  if (Number.isNaN(d.getTime())) return dateStr
-  return d.toLocaleDateString(LOCALE_TAG[locale], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-}
-
-function money(amount: number, locale: SiteLocale): string {
-  const opts = { minimumFractionDigits: 0, maximumFractionDigits: 2 }
-  if (locale === 'en') return `₺${amount.toLocaleString('en-US', opts)}`
-  const tag = locale === 'de' ? 'de-DE' : locale === 'ru' ? 'ru-RU' : 'tr-TR'
-  return `${amount.toLocaleString(tag, opts)} ₺`
-}
-
-/** Müşteriye WhatsApp / mesajla gönderilecek metin (müşterinin dilinde). */
-export function buildPaymentLinkMessage(input: {
-  locale: SiteLocale
-  firstName: string
-  tourTitle: string
-  date: string
-  url: string
-  amountDue: number
-  totalPrice: number
-}): string {
-  const { locale, url } = input
-  const name = input.firstName.trim()
-  const date = input.date ? longDate(input.date, locale) : ''
-  const what = [input.tourTitle.replace(/\s+/g, ' ').trim(), date].filter(Boolean).join(', ')
-  const due = money(input.amountDue, locale)
-  const remaining = Math.round((input.totalPrice - input.amountDue) * 100) / 100
-  const rest = remaining > 0 ? money(remaining, locale) : null
-
-  if (locale === 'en') {
-    return [
-      name ? `Hello ${name},` : 'Hello,',
-      `Here is the payment link for your booking (${what}):`,
-      url,
-      '',
-      `Amount to pay: ${due}${rest ? ` (the remaining ${rest} is paid on the day of the tour)` : ''}`,
-      'Your ticket is issued as soon as the payment is completed.',
-    ].join('\n')
-  }
-  if (locale === 'de') {
-    return [
-      name ? `Hallo ${name},` : 'Hallo,',
-      `hier ist der Zahlungslink für Ihre Buchung (${what}):`,
-      url,
-      '',
-      `Zu zahlender Betrag: ${due}${rest ? ` (der Restbetrag von ${rest} wird am Tourtag bezahlt)` : ''}`,
-      'Ihr Ticket wird direkt nach der Zahlung ausgestellt.',
-    ].join('\n')
-  }
-  if (locale === 'ru') {
-    return [
-      name ? `Здравствуйте, ${name}!` : 'Здравствуйте!',
-      `Ссылка для оплаты вашего бронирования (${what}):`,
-      url,
-      '',
-      `Сумма к оплате: ${due}${rest ? ` (остаток ${rest} оплачивается в день тура)` : ''}`,
-      'Билет будет оформлен сразу после оплаты.',
-    ].join('\n')
-  }
-  return [
-    name ? `Merhaba ${name},` : 'Merhaba,',
-    `Rezervasyonunuz (${what}) için ödeme bağlantınız:`,
-    url,
-    '',
-    `Ödenecek tutar: ${due}${rest ? ` (kalan ${rest} tur günü alınır)` : ''}`,
-    'Ödeme tamamlanınca biletiniz hazır olur.',
-  ].join('\n')
-}
 
 export type PaymentLinkShare = {
   url: string
@@ -108,13 +35,29 @@ export function buildPaymentLinkShare(input: {
   firstName: string
   tourTitle: string
   date: string
+  time?: string | null
+  className?: string | null
+  counts?: { adult: number; child: number; infant: number } | null
   totalPrice: number
   amountDue: number
+  currency?: string
   phone?: string | null
   email?: string | null
 }): PaymentLinkShare {
   const url = paymentLinkUrlForLocale(input.bookingId, input.accessToken, input.locale)
-  const message = buildPaymentLinkMessage({ ...input, url })
+  const message = buildPaymentLinkMessage({
+    locale: input.locale,
+    firstName: input.firstName,
+    tourTitle: input.tourTitle,
+    date: input.date,
+    time: input.time,
+    className: input.className,
+    counts: input.counts,
+    url,
+    amountDue: input.amountDue,
+    totalPrice: input.totalPrice,
+    currency: input.currency,
+  })
   const phone = normalizeWhatsAppPhone(input.phone)
   return {
     url,
@@ -221,8 +164,16 @@ export async function preparePaymentLinkForBooking(bookingId: string): Promise<P
       firstName: String(row.customer_first_name ?? ''),
       tourTitle: String(row.tour_title ?? ''),
       date,
+      time: typeof row.time === 'string' ? row.time : null,
+      className: row.class_name ?? null,
+      counts: {
+        adult: Math.max(0, Number(row.adult_count ?? 0) || 0),
+        child: Math.max(0, Number(row.child_count ?? 0) || 0),
+        infant: Math.max(0, Number(row.infant_count ?? 0) || 0),
+      },
       totalPrice,
       amountDue,
+      currency: String(row.currency ?? 'TRY') || 'TRY',
       phone: row.customer_phone,
       email: row.customer_email,
     }),

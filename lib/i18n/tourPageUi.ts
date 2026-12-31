@@ -32,6 +32,9 @@ export type TourPageUi = {
   quickFactCapacityValue: (n: number) => string
   includedTitle: string
   notIncludedTitle: string
+  /** Tur sayfasındaki iki sütunun başlıkları. */
+  priceIncludedTitle: string
+  priceNotIncludedTitle: string
   departureMetaLabel: string
   durationMetaLabel: string
   captainLabel: string
@@ -52,7 +55,7 @@ export type TourPageUi = {
   reviewExcerptInfoText: string
   /** "i" ikonunun erişilebilirlik etiketi. */
   reviewExcerptInfoAria: string
-  /** Alıntı kartındaki "Doğrulanmış Google yorumu" rozeti. */
+  /** Google yorumlarında ismin altındaki satır. */
   reviewExcerptSourceLabel: string
   /** Sitemiz üzerinden gelen misafir yorumlarının alıntı rozeti. */
   reviewExcerptGuestLabel: string
@@ -74,6 +77,8 @@ export type TourPageUi = {
   tourDescriptionShowLess: string
   photoGridOpenGallery: string
   photoGridSeeAll: string
+  /** Galerideki video düğmesi. */
+  photoGridWatchVideo: string
   photoGridSeeAllWithExtra: (extraCount: number) => string
   /** Mobil 2. görseldeki “tüm fotoğraflar” (+toplam adet). */
   photoGridMobileSeeAllWithCount: (totalCount: number) => string
@@ -131,6 +136,7 @@ export type TourPageUi = {
   stickyBookCtaMobile: string
   stickyBookCtaDesktop: string
   stickyBookContinueForPrice: string
+  stickyPriceLabel: string
   stickyDepositPercentage: (percent: number) => string
   stickyDepositFixed: string
   stickyTrustBadges: [string, string, string]
@@ -139,6 +145,8 @@ export type TourPageUi = {
   stickyDemandAria: string
   headerMobileTicket: string
   headerInstantConfirmation: string
+  headerGroupTour: string
+  headerPrivateTour: string
   /** /rezervasyon/[slug] sayfası: tur detayına dönüş linki. */
   reservationBackToTour: string
   /** /rezervasyon/[slug] sayfası: başlığın üstündeki küçük etiket. */
@@ -163,7 +171,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     priceFromBoats: 'Başlangıç fiyatı',
     privateTourPaymentNote: 'Ödeme yok — talep gönderin',
     priceTotal: 'Toplam',
-    itineraryTitle: 'Neler yapacaksınız?',
+    itineraryTitle: 'Tur programı',
     highlightsTitle: 'ÖNE ÇIKANLAR',
     tourDetailsTitle: 'TUR DETAYLARI',
     quickFactDuration: 'Süre',
@@ -175,12 +183,14 @@ const UI: Record<SiteLocale, TourPageUi> = {
     quickFactCapacityValue: (n) => `${n} kişi`,
     includedTitle: 'Dahil olanlar',
     notIncludedTitle: 'Dahil olmayanlar',
+    priceIncludedTitle: 'Fiyata dahil olanlar',
+    priceNotIncludedTitle: 'Fiyata dahil olmayanlar',
     departureMetaLabel: 'Kalkış:',
     durationMetaLabel: 'Süre:',
     captainLabel: 'Kaptan',
     captainAvatarAltFallback: 'Kaptan',
     hostWhyFallbackTitle: "WHY I THINK YOU'LL LOVE THIS TOUR",
-    faqDefaultTitle: 'Sık Sorulan Sorular',
+    faqDefaultTitle: 'Sıkça sorulan sorular',
     faqMissingQuestion: 'Sorunuz yukarıda yer almıyor mu?',
     faqWhatsappCta: "WhatsApp'tan Yazın",
     faqContactCta: 'Bize Ulaşın',
@@ -191,7 +201,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     reviewExcerptInfoText:
       'Gezginlerin bu etkinlikte en çok neleri sevdiğini anlayabilmeniz için en faydalı yorumlardan bazılarını sizin için derledik.',
     reviewExcerptInfoAria: 'Bu yorumlar nasıl seçildi?',
-    reviewExcerptSourceLabel: 'Doğrulanmış Google yorumu',
+    reviewExcerptSourceLabel: 'Google yorumu',
     reviewExcerptGuestLabel: 'Doğrulanmış misafir yorumu',
     reviewExcerptInfoClose: 'Kapat',
     reviewsGoogleAttribution: "Yorumlar Google'dan alınmıştır.",
@@ -204,12 +214,13 @@ const UI: Record<SiteLocale, TourPageUi> = {
     foodMenuCloseAria: 'Kapat',
     foodMenuEmptyDetail: 'Bu menü öğesi için detay metni eklenmemiş.',
     foodMenuExcerptAria: 'Menü satırları',
-    tourDescriptionHeading: 'Tur Açıklaması',
+    tourDescriptionHeading: 'Tur detayları',
     tourDescriptionShowMore: 'Bu tur hakkında daha fazla bilgi edinin',
     tourDescriptionShowLess: 'Daha az göster',
     photoGridOpenGallery: 'Galeriyi aç',
-    photoGridSeeAll: 'HEPSİNİ GÖR',
-    photoGridSeeAllWithExtra: (extra) => `HEPSİNİ GÖR (+${extra})`,
+    photoGridSeeAll: 'TÜM FOTOĞRAFLARI GÖR',
+    photoGridWatchVideo: 'VİDEOYU İZLE',
+    photoGridSeeAllWithExtra: (extra) => `TÜM FOTOĞRAFLARI GÖR (+${extra})`,
     photoGridMobileSeeAllWithCount: (total) => `TÜM FOTOĞRAFLARI GÖR (+${total})`,
     photoGridLightboxAria: 'Fotoğraf galerisi',
     photoGridClose: 'Kapat',
@@ -254,10 +265,11 @@ const UI: Record<SiteLocale, TourPageUi> = {
     classesShowcaseImageCounter: (c, t) => `${c} / ${t}`,
     classesShowcaseNoImage: 'Görsel yok',
     classesShowcaseHighlightsTitle: 'Sunulanlar',
-    stickyBookTitle: 'REZERVE ET',
+    stickyBookTitle: 'Rezervasyon',
     stickyBookCtaMobile: 'REZERVE ET',
     stickyBookCtaDesktop: 'REZERVASYON YAP',
     stickyBookContinueForPrice: 'Fiyat için devam edin',
+    stickyPriceLabel: 'Fiyat:',
     stickyDepositPercentage: (p) => `%${p} kapora ile ödeyin`,
     stickyDepositFixed: 'Kapora ile ödeyin',
     stickyTrustBadges: ['En İyi Fiyat Garantisi', 'Küçük Grup Deneyimi', 'Esnek İptal'],
@@ -266,6 +278,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     stickyDemandAria: 'Talep uyarısı',
     headerMobileTicket: 'Mobil bilet',
     headerInstantConfirmation: 'Anında onay',
+    headerGroupTour: 'Grup turu',
+    headerPrivateTour: 'Özel tur',
     reservationBackToTour: 'Tur detayına dön',
     reservationEyebrow: 'Rezervasyon',
   },
@@ -286,7 +300,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     priceFromBoats: 'Starting price',
     privateTourPaymentNote: 'No payment — send a request',
     priceTotal: 'Total',
-    itineraryTitle: 'What you will do',
+    itineraryTitle: 'Itinerary',
     highlightsTitle: 'HIGHLIGHTS',
     tourDetailsTitle: 'TOUR DETAILS',
     quickFactDuration: 'Duration',
@@ -298,6 +312,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     quickFactCapacityValue: (n) => (n === 1 ? '1 guest' : `${n} guests`),
     includedTitle: "What's included",
     notIncludedTitle: 'Not included',
+    priceIncludedTitle: 'Included in the price',
+    priceNotIncludedTitle: 'Not included in the price',
     departureMetaLabel: 'Departure:',
     durationMetaLabel: 'Duration:',
     captainLabel: 'Captain',
@@ -314,7 +330,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     reviewExcerptInfoText:
       "We've compiled some of the most helpful reviews so you can see what travelers loved most about this experience.",
     reviewExcerptInfoAria: 'How were these reviews picked?',
-    reviewExcerptSourceLabel: 'Verified Google review',
+    reviewExcerptSourceLabel: 'Google review',
     reviewExcerptGuestLabel: 'Verified guest review',
     reviewExcerptInfoClose: 'Close',
     reviewsGoogleAttribution: 'Reviews are from Google.',
@@ -327,12 +343,13 @@ const UI: Record<SiteLocale, TourPageUi> = {
     foodMenuCloseAria: 'Close',
     foodMenuEmptyDetail: 'No details have been added for this menu item.',
     foodMenuExcerptAria: 'Menu lines',
-    tourDescriptionHeading: 'About this tour',
+    tourDescriptionHeading: 'Tour details',
     tourDescriptionShowMore: 'Learn more about this tour',
     tourDescriptionShowLess: 'Show less',
     photoGridOpenGallery: 'Open gallery',
-    photoGridSeeAll: 'SEE ALL',
-    photoGridSeeAllWithExtra: (extra) => `SEE ALL (+${extra})`,
+    photoGridSeeAll: 'SEE ALL PHOTOS',
+    photoGridWatchVideo: 'WATCH VIDEO',
+    photoGridSeeAllWithExtra: (extra) => `SEE ALL PHOTOS (+${extra})`,
     photoGridMobileSeeAllWithCount: (total) => `SEE ALL PHOTOS (+${total})`,
     photoGridLightboxAria: 'Photo gallery',
     photoGridClose: 'Close',
@@ -377,10 +394,11 @@ const UI: Record<SiteLocale, TourPageUi> = {
     classesShowcaseImageCounter: (c, t) => `${c} / ${t}`,
     classesShowcaseNoImage: 'No image',
     classesShowcaseHighlightsTitle: 'What you get',
-    stickyBookTitle: 'BOOK NOW',
+    stickyBookTitle: 'Booking',
     stickyBookCtaMobile: 'BOOK NOW',
     stickyBookCtaDesktop: 'BOOK NOW',
     stickyBookContinueForPrice: 'Continue to see price',
+    stickyPriceLabel: 'Price:',
     stickyDepositPercentage: (p) => `Pay with ${p}% deposit`,
     stickyDepositFixed: 'Pay with deposit',
     stickyTrustBadges: ['Best price guarantee', 'Small group experience', 'Flexible cancellation'],
@@ -389,6 +407,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     stickyDemandAria: 'Demand notice',
     headerMobileTicket: 'Mobile ticket',
     headerInstantConfirmation: 'Instant confirmation',
+    headerGroupTour: 'Group tour',
+    headerPrivateTour: 'Private tour',
     reservationBackToTour: 'Back to tour details',
     reservationEyebrow: 'Reservation',
   },
@@ -409,7 +429,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     priceFromBoats: 'Preis ab',
     privateTourPaymentNote: 'Keine Zahlung — Anfrage senden',
     priceTotal: 'Gesamt',
-    itineraryTitle: 'Das erwartet Sie',
+    itineraryTitle: 'Tourprogramm',
     highlightsTitle: 'HIGHLIGHTS',
     tourDetailsTitle: 'TOURDETAILS',
     quickFactDuration: 'Dauer',
@@ -421,6 +441,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     quickFactCapacityValue: (n) => (n === 1 ? '1 Person' : `${n} Personen`),
     includedTitle: 'Inklusive',
     notIncludedTitle: 'Nicht inbegriffen',
+    priceIncludedTitle: 'Im Preis enthalten',
+    priceNotIncludedTitle: 'Nicht im Preis enthalten',
     departureMetaLabel: 'Abfahrt:',
     durationMetaLabel: 'Dauer:',
     captainLabel: 'Kapitän',
@@ -437,7 +459,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     reviewExcerptInfoText:
       'Wir haben einige der hilfreichsten Bewertungen für Sie zusammengestellt, damit Sie sehen, was Reisende an diesem Erlebnis am meisten geschätzt haben.',
     reviewExcerptInfoAria: 'Wie wurden diese Bewertungen ausgewählt?',
-    reviewExcerptSourceLabel: 'Verifizierte Google-Bewertung',
+    reviewExcerptSourceLabel: 'Google-Bewertung',
     reviewExcerptGuestLabel: 'Verifizierte Gästebewertung',
     reviewExcerptInfoClose: 'Schließen',
     reviewsGoogleAttribution: 'Bewertungen stammen von Google.',
@@ -450,12 +472,13 @@ const UI: Record<SiteLocale, TourPageUi> = {
     foodMenuCloseAria: 'Schließen',
     foodMenuEmptyDetail: 'Für diesen Menüpunkt wurden keine Details hinterlegt.',
     foodMenuExcerptAria: 'Menüzeilen',
-    tourDescriptionHeading: 'Über diese Tour',
+    tourDescriptionHeading: 'Tourdetails',
     tourDescriptionShowMore: 'Mehr über diese Tour erfahren',
     tourDescriptionShowLess: 'Weniger anzeigen',
     photoGridOpenGallery: 'Galerie öffnen',
-    photoGridSeeAll: 'ALLE ANZEIGEN',
-    photoGridSeeAllWithExtra: (extra) => `ALLE ANZEIGEN (+${extra})`,
+    photoGridSeeAll: 'ALLE FOTOS ANSEHEN',
+    photoGridWatchVideo: 'VIDEO ANSEHEN',
+    photoGridSeeAllWithExtra: (extra) => `ALLE FOTOS ANSEHEN (+${extra})`,
     photoGridMobileSeeAllWithCount: (total) => `ALLE FOTOS (+${total})`,
     photoGridLightboxAria: 'Fotogalerie',
     photoGridClose: 'Schließen',
@@ -500,10 +523,11 @@ const UI: Record<SiteLocale, TourPageUi> = {
     classesShowcaseImageCounter: (c, t) => `${c} / ${t}`,
     classesShowcaseNoImage: 'Kein Bild',
     classesShowcaseHighlightsTitle: 'Inklusive',
-    stickyBookTitle: 'JETZT BUCHEN',
+    stickyBookTitle: 'Buchung',
     stickyBookCtaMobile: 'JETZT BUCHEN',
     stickyBookCtaDesktop: 'JETZT BUCHEN',
     stickyBookContinueForPrice: 'Weiter für den Preis',
+    stickyPriceLabel: 'Preis:',
     stickyDepositPercentage: (p) => `Mit ${p}% Anzahlung bezahlen`,
     stickyDepositFixed: 'Mit Anzahlung bezahlen',
     stickyTrustBadges: ['Bestpreis-Garantie', 'Kleine Gruppe', 'Flexible Stornierung'],
@@ -512,6 +536,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     stickyDemandAria: 'Nachfragehinweis',
     headerMobileTicket: 'Mobiles Ticket',
     headerInstantConfirmation: 'Sofortige Bestätigung',
+    headerGroupTour: 'Gruppentour',
+    headerPrivateTour: 'Private Tour',
     reservationBackToTour: 'Zurück zur Tour',
     reservationEyebrow: 'Reservierung',
   },
@@ -532,7 +558,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     priceFromBoats: 'Цена от',
     privateTourPaymentNote: 'Без оплаты — отправьте запрос',
     priceTotal: 'Итого',
-    itineraryTitle: 'Что вас ждёт',
+    itineraryTitle: 'Программа тура',
     highlightsTitle: 'ОСОБЕННОСТИ',
     tourDetailsTitle: 'ДЕТАЛИ ТУРА',
     quickFactDuration: 'Длительность',
@@ -544,6 +570,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     quickFactCapacityValue: (n) => `${n} чел.`,
     includedTitle: 'Включено',
     notIncludedTitle: 'Не включено',
+    priceIncludedTitle: 'Включено в стоимость',
+    priceNotIncludedTitle: 'Не включено в стоимость',
     departureMetaLabel: 'Отправление:',
     durationMetaLabel: 'Длительность:',
     captainLabel: 'Капитан',
@@ -560,7 +588,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     reviewExcerptInfoText:
       'Мы собрали для вас несколько самых полезных отзывов, чтобы вы могли увидеть, что путешественникам понравилось больше всего в этом туре.',
     reviewExcerptInfoAria: 'Как были отобраны эти отзывы?',
-    reviewExcerptSourceLabel: 'Проверенный отзыв Google',
+    reviewExcerptSourceLabel: 'Отзыв Google',
     reviewExcerptGuestLabel: 'Проверенный отзыв гостя',
     reviewExcerptInfoClose: 'Закрыть',
     reviewsGoogleAttribution: 'Отзывы взяты из Google.',
@@ -573,12 +601,13 @@ const UI: Record<SiteLocale, TourPageUi> = {
     foodMenuCloseAria: 'Закрыть',
     foodMenuEmptyDetail: 'Для этого пункта меню подробности не добавлены.',
     foodMenuExcerptAria: 'Пункты меню',
-    tourDescriptionHeading: 'Об этом туре',
+    tourDescriptionHeading: 'Подробности тура',
     tourDescriptionShowMore: 'Узнать больше об этом туре',
     tourDescriptionShowLess: 'Показать меньше',
     photoGridOpenGallery: 'Открыть галерею',
-    photoGridSeeAll: 'СМОТРЕТЬ ВСЕ',
-    photoGridSeeAllWithExtra: (extra) => `СМОТРЕТЬ ВСЕ (+${extra})`,
+    photoGridSeeAll: 'ВСЕ ФОТО',
+    photoGridWatchVideo: 'СМОТРЕТЬ ВИДЕО',
+    photoGridSeeAllWithExtra: (extra) => `ВСЕ ФОТО (+${extra})`,
     photoGridMobileSeeAllWithCount: (total) => `ВСЕ ФОТО (+${total})`,
     photoGridLightboxAria: 'Фотогалерея',
     photoGridClose: 'Закрыть',
@@ -623,10 +652,11 @@ const UI: Record<SiteLocale, TourPageUi> = {
     classesShowcaseImageCounter: (c, t) => `${c} / ${t}`,
     classesShowcaseNoImage: 'Нет фото',
     classesShowcaseHighlightsTitle: 'Что входит',
-    stickyBookTitle: 'ЗАБРОНИРОВАТЬ',
+    stickyBookTitle: 'Бронирование',
     stickyBookCtaMobile: 'ЗАБРОНИРОВАТЬ',
     stickyBookCtaDesktop: 'ЗАБРОНИРОВАТЬ',
     stickyBookContinueForPrice: 'Продолжить, чтобы узнать цену',
+    stickyPriceLabel: 'Цена:',
     stickyDepositPercentage: (p) => `Оплатите депозит ${p}%`,
     stickyDepositFixed: 'Оплатите депозитом',
     stickyTrustBadges: ['Гарантия лучшей цены', 'Маленькая группа', 'Гибкая отмена'],
@@ -635,6 +665,8 @@ const UI: Record<SiteLocale, TourPageUi> = {
     stickyDemandAria: 'Уведомление о спросе',
     headerMobileTicket: 'Мобильный билет',
     headerInstantConfirmation: 'Мгновенное подтверждение',
+    headerGroupTour: 'Групповой тур',
+    headerPrivateTour: 'Индивидуальный тур',
     reservationBackToTour: 'Назад к туру',
     reservationEyebrow: 'Бронирование',
   },

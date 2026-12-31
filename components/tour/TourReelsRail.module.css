@@ -1,5 +1,4 @@
 .section {
-  margin-top: 28px;
   width: 100%;
   min-width: 0;
 }
@@ -32,11 +31,5 @@
 @media (min-width: 768px) {
   .scroller {
     gap: 20px;
-  }
-}
-
-@media (max-width: 768px) {
-  .section {
-    margin-top: 20px;
   }
 }

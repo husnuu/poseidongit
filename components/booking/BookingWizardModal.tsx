@@ -342,7 +342,7 @@ export default function BookingWizardModal({
       (!requiresFirstClassLoca || hasRequiredLocas) &&
       !missingRequiredExtraNotes
   )
-  const canProceedStep3 = step3Valid && step3TermsAccepted && !allPassengersAreMale(state)
+  const canProceedStep3 = step3Valid && step3TermsAccepted && (isPrivate || !allPassengersAreMale(state))
 
   const handleCta = useCallback(async () => {
     if (state.step === 1 && canProceedStep1) goNext()
@@ -351,7 +351,8 @@ export default function BookingWizardModal({
       setSubmitError(null)
       setSubmitting(true)
       const tourId = getTourIdForBooking(tour)
-      const phoneDisplay = state.customer.phoneCountryCode && state.customer.phone
+      // PhoneField numarayı ülke koduyla verir ("+90532…"); kod yalnızca eksikse eklenir.
+      const phoneDisplay = state.customer.phoneCountryCode && state.customer.phone && !state.customer.phone.startsWith('+')
         ? `+${state.customer.phoneCountryCode} ${state.customer.phone}`
         : state.customer.phone
       try {
@@ -395,7 +396,7 @@ export default function BookingWizardModal({
                 : {}),
             },
             ...(state.mealPreferenceKey?.trim() && { mealPreference: { key: state.mealPreferenceKey.trim() } }),
-            ...(additionalTravelerSlotCount(state.counts) > 0 && {
+            ...(!isPrivate && additionalTravelerSlotCount(state.counts) > 0 && {
               additionalTravelers: (state.additionalTravelers ?? []).map((t) => ({
                 firstName: t.firstName?.trim() ?? '',
                 lastName: t.lastName?.trim() ?? '',
@@ -403,7 +404,7 @@ export default function BookingWizardModal({
                 ...(t.mealPreferenceKey?.trim() && { mealPreferenceKey: t.mealPreferenceKey.trim() }),
               })),
             }),
-            ...(state.counts.baby > 0 && {
+            ...(!isPrivate && state.counts.baby > 0 && {
               infantGenders: (state.infantGenders ?? []).filter((g) => g === 'male' || g === 'female'),
             }),
           }),
@@ -612,7 +613,7 @@ export default function BookingWizardModal({
                   </div>
                   <span
                     className={
-                      state.step === s ? styles.wizardStepLabelActive : styles.wizardStepLabel
+                      state.step >= s ? styles.wizardStepLabelActive : styles.wizardStepLabel
                     }
                   >
                     {label}
@@ -712,7 +713,6 @@ export default function BookingWizardModal({
                   onPricingComputed={onPricingComputed}
                   onBack={goBack}
                   onNext={handleCta}
-                  onStepNext={goNext}
                   canProceed={canProceedStep2}
                   ctaLabel={ctaLabel}
                   ctaDisabled={ctaDisabled}

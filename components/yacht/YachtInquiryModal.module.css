@@ -1,0 +1,141 @@
+/* Pencerenin çatısı tur rezervasyon sihirbazından (booking.module.css);
+   burada yalnızca yata özel kısımlar var. */
+.overlay {
+  z-index: 10001;
+}
+
+.pane {
+  text-align: left;
+}
+
+.content:focus {
+  outline: none;
+}
+
+/* Tarih seçilmeden buton: açık gri-mavi zemin, koyu yazı. */
+.cta:disabled {
+  background: #e2e8f0;
+  color: #475569;
+  line-height: 1.35;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Kontrol adımı ── */
+.detailsHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.editBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  cursor: pointer;
+}
+
+.editBtn:hover {
+  text-decoration: underline;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e8ebf0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--secondary, #131719);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: #7b8794;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #58595b;
+}
+
+.verify {
+  margin-top: 20px;
+}
+
+.error {
+  margin: 16px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.success {
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.successIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #d6f5e3;
+  color: #1f7a55;
+}
+
+.success p {
+  max-width: 340px;
+  margin: 0 auto 24px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--secondary, #131719);
+}

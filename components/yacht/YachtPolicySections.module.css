@@ -1,53 +1,60 @@
-.wrap {
-  max-width: 977px;
-  margin: 0 0 48px;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
 }
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(200px, 280px) 1fr;
-  gap: 24px 40px;
-  padding: 28px 0;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  scroll-margin-top: 112px;
   font-family: var(--font-family), sans-serif;
 }
 
-.row:last-child {
-  border-bottom: none;
+.rowIcon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  color: #52565c;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
 }
 
 .rowTitle {
-  margin: 0;
-  font-family: var(--font-family-title, var(--font-family)), sans-serif;
-  font-weight: 800;
-  text-transform: uppercase;
-  font-size: 18px;
-  line-height: 1.35;
-  color: var(--secondary, #131719);
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #4b4f55;
 }
 
 .rowBody {
-  min-width: 0;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--text-color, #58595b);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: #58595b;
 }
 
-.rich :global(p) {
-  margin: 0 0 14px 0;
+.rowBody p {
+  margin: 0;
 }
 
-.rich :global(p:last-child) {
-  margin-bottom: 0;
+.preserveLines {
+  white-space: pre-line;
 }
 
-.rich :global(strong) {
-  font-weight: 700;
-  color: var(--secondary, #131719);
-}
-
-/* Elle "•" yazılan madde satırları — renkli nokta + asılı girinti. */
+/* Elle "•" yazılan madde satırları — nokta + asılı girinti. */
 .bulletParagraph {
   display: flex;
   align-items: flex-start;
@@ -56,63 +63,26 @@
 
 .bulletDot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  margin-top: 9px;
+  width: 5px;
+  height: 5px;
+  margin-top: 10px;
   border-radius: 50%;
-  background: var(--primary, #2168b8);
-}
-
-.plain {
-  margin: 0;
-}
-
-.linkWrap {
-  margin: 14px 0 0 0;
+  background: #52565c;
 }
 
 .inlineLink {
   color: var(--primary, #2168b8);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .inlineLink:hover {
-  opacity: 0.88;
+  text-decoration: underline;
 }
 
-.checkList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.checkItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 10px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--text-color, #58595b);
-}
-
-.checkItem:last-child {
-  margin-bottom: 0;
-}
-
-.checkMark {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--primary, #2168b8);
-}
-
-@media (max-width: 720px) {
-  .row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 22px 0;
+@media (max-width: 640px) {
+  .rowTitle,
+  .rowBody {
+    font-size: 15px;
   }
-
 }

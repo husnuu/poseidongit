@@ -106,6 +106,15 @@
   font-size: 13px;
 }
 
+/* Etiket yukarı çıkınca numara altına iner; ikisi aynı hizadan başlar. */
+.wrapperFloating :global(.PhoneInputInput) {
+  padding-top: 16px;
+}
+
+.wrapperFloating .labelActive {
+  left: 61px !important;
+}
+
 .labelCompact.labelActive {
   top: 6px !important;
   font-size: 11px;

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import StickyBookingCard from '@/components/StickyBookingCard'
 import MobileStickyBookingBar from '@/components/MobileStickyBookingBar'
+import NextTourDate from '@/components/booking/NextTourDate'
 import BookingWizardModal from '@/components/booking/BookingWizardModal'
 import { BOOKING_MODAL_OPEN_EVENT } from '@/components/booking/bookingEvents'
 import type { TourForBooking } from '@/lib/sanity/bookingTypes'
@@ -54,6 +55,15 @@ export default function TourBookingSidebar({
           onRezervasyonClick={() => setIsBookingOpen(true)}
           locale={locale}
           highDemand={highDemand}
+          nextTour={
+            <NextTourDate
+              tourId={tour._id ?? tour.slug}
+              availability={tour.availability}
+              classKeys={(tour.ticketClasses ?? []).map((c) => c.key)}
+              startTime={tour.quickFacts?.startTime}
+              locale={locale}
+            />
+          }
         />
       </aside>
       <MobileStickyBookingBar

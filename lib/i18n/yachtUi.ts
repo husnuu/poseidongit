@@ -6,8 +6,13 @@ export type YachtUi = {
   dateLocale: string
   // Header
   locationInfoAria: (loc: string) => string
-  // Highlights
-  highlightsHeading: string
+  headerDeparture: string
+  headerDeposit: (percent: string) => string
+  headerRentalDaily: string
+  headerRentalOvernight: string
+  headerRentalBoth: string
+  // Technical specs
+  technicalHeading: string
   specBuildYear: string
   specCapacity: string
   specCabins: string
@@ -15,15 +20,9 @@ export type YachtUi = {
   specLength: string
   specCrew: string
   specEngine: string
-  specDeparture: string
-  personSuffix: string
   // Description / gallery
   descriptionHeading: string
   descriptionShowMore: string
-  galleryHeading: string
-  galleryAriaLabel: string
-  galleryEnlargeAriaSuffix: string
-  galleryLightboxAria: string
   galleryLoadingAria: string
   breadcrumbYachtRental: string
   locationHeadingSuffix: string
@@ -32,6 +31,7 @@ export type YachtUi = {
   routeHeading: string
   amenitiesHeading: string
   // Policy sections
+  preInfoHeading: string
   policyCancelTitle: string
   policyCancelCheckPriceDefault: string
   policyLicenceTitle: string
@@ -41,6 +41,9 @@ export type YachtUi = {
   // FAQ / optional sections
   relatedToursHeading: string
   relatedYachtsHeading: string
+  relatedYachtsPrev: string
+  relatedYachtsNext: string
+  viewAllYachts: string
   termsNotesHeading: string
   // Yacht card
   cardNoImage: string
@@ -104,7 +107,7 @@ export type YachtUi = {
   // Inquiry experience
   selectedDayLabel: string
   dailyLabel: string
-  perDaySuffix: string
+  startingPriceLabel: string
   overnightTotalLabel: string
   overnightLabel: string
   perNightSuffix: string
@@ -116,22 +119,15 @@ export type YachtUi = {
   /** Adım göstergesindeki kısa etiketler (tur rezervasyon sihirbazıyla aynı tarz). */
   step1Label: string
   step2Label: string
-  step1Subtitle: string
-  step2Subtitle: string
   guestCountLabel: string
   decreaseAria: string
   increaseAria: string
-  pickDayHint: string
-  pickRangeHint: string
-  overnightPriceHint: string
   continueButton: string
-  backToDateGuests: string
   // Inquiry form
   validationFirstNameRequired: string
   validationLastNameRequired: string
   validationEmailInvalid: string
   validationPhoneRequired: string
-  validationMessageMin: string
   turnstileRequired: string
   selectDateRequired: string
   selectRangeRequired: string
@@ -139,23 +135,30 @@ export type YachtUi = {
   connectionError: string
   submitSuccess: string
   summaryTitle: string
-  summaryYacht: string
-  summaryLocation: string
-  summaryRentalType: string
-  summaryDate: string
   summaryDuration: string
-  summaryDurationHours: string
   summaryNights: (n: number) => string
-  summaryGuestCount: string
-  summaryDailyPrice: string
-  summaryTotalPrice: string
-  rentalTypeDailyLabel: string
-  rentalTypeOvernightLabel: string
   labelFirstName: string
   labelLastName: string
   labelEmail: string
   labelPhone: string
   labelMessage: string
+  step3Label: string
+  datesHeading: string
+  rangeHeading: string
+  pickStartCta: string
+  pickEndCta: string
+  priceMissingCta: string
+  toReviewButton: string
+  submitButton: string
+  backButton: string
+  contactHeading: string
+  reviewDetailsHeading: string
+  editButton: string
+  emailReplyNote: string
+  summaryOneDay: string
+  priceOnRequest: string
+  paymentHeading: string
+  paymentNote: string
   sending: string
 }
 
@@ -164,36 +167,39 @@ const TR: YachtUi = {
   numberLocale: 'tr-TR',
   dateLocale: 'tr-TR',
   locationInfoAria: (loc) => `Konum: ${loc}`,
-  highlightsHeading: 'Öne çıkan bilgiler',
-  specBuildYear: 'Yapım yılı',
-  specCapacity: 'Kapasite',
+  headerDeparture: 'Kalkış Noktası:',
+  headerDeposit: (percent) => `%${percent} kapora ile ayırtın`,
+  headerRentalDaily: 'Günlük kiralama',
+  headerRentalOvernight: 'Konaklamalı kiralama',
+  headerRentalBoth: 'Günlük ve konaklamalı kiralama',
+  technicalHeading: 'Teknik özellikler',
+  specBuildYear: 'Yapım Yılı',
+  specCapacity: 'Yolcu Kapasitesi',
   specCabins: 'Kabin',
-  specWc: 'WC / banyo',
+  specWc: 'WC',
   specLength: 'Uzunluk',
-  specCrew: 'Mürettebat',
+  specCrew: 'Kaptan ve mürettebat',
   specEngine: 'Motor',
-  specDeparture: 'Kalkış',
-  personSuffix: 'kişi',
-  descriptionHeading: 'Açıklama',
-  descriptionShowMore: 'Bu yat hakkında daha fazla bilgi edinin',
-  galleryHeading: 'Galeri',
-  galleryAriaLabel: 'Galeri, dahil olanlar ve dahil olmayanlar',
-  galleryEnlargeAriaSuffix: 'büyüt',
-  galleryLightboxAria: 'Fotoğraf galerisi',
+  descriptionHeading: 'Tekne detayları',
+  descriptionShowMore: 'Bu tekne hakkında daha fazla bilgi edinin',
   galleryLoadingAria: 'Galeri yükleniyor',
   breadcrumbYachtRental: 'Yat kiralama',
   locationHeadingSuffix: 'YAT KİRALAMA',
   locationEmptyStateMessage: 'Bu lokasyon için henüz yat eklenmemiş.',
   routeHeading: 'Rota önerileri',
-  amenitiesHeading: 'Olanaklar',
+  amenitiesHeading: 'Teknedeki olanaklar',
+  preInfoHeading: 'Kiralama öncesi bilgiler',
   policyCancelTitle: 'İptal / ödeme politikaları',
   policyCancelCheckPriceDefault: 'Fiyatı kontrol edin',
   policyLicenceTitle: 'Gerekli belge / ehliyet',
   policyPetsTitle: 'Evcil hayvanlar',
   policyPaymentMethodsTitle: 'Charter şirketinin kabul ettiği ödeme yöntemleri',
   policyMarinaTitle: 'Marina hakkında',
-  relatedToursHeading: 'Önerilen turlar',
-  relatedYachtsHeading: 'Benzer yatlar',
+  relatedToursHeading: 'Bu tekne için önerilen turlar',
+  relatedYachtsHeading: 'Beğenebileceğiniz benzer tekneler',
+  relatedYachtsPrev: 'Önceki tekneler',
+  relatedYachtsNext: 'Sonraki tekneler',
+  viewAllYachts: 'Tüm tekneleri görüntüle',
   termsNotesHeading: 'Şartlar ve notlar',
   cardNoImage: 'Görsel yok',
   cardFeaturedBadge: 'Öne çıkan',
@@ -252,57 +258,56 @@ const TR: YachtUi = {
   selectFromCalendarFallback: 'Takvimden seçim yapın',
   selectedDayLabel: 'Seçilen gün',
   dailyLabel: 'Günlük',
-  perDaySuffix: '/ gün',
+  startingPriceLabel: 'Başlangıç fiyatı:',
   overnightTotalLabel: 'Konaklamalı toplam',
   overnightLabel: 'Konaklamalı',
   perNightSuffix: '/ gece',
   modesClosedWarning:
     'Bu yat için günlük veya konaklamalı talep seçenekleri kapalı. Lütfen içerik yönetiminden en az bir modu açın.',
-  inquiryModalTitle: 'Rezervasyon talebi',
+  inquiryModalTitle: 'Rezervasyon',
   modalCloseAria: 'Kapat',
   stepAria: (step, max) => `Adım ${step} / ${max}`,
-  step1Label: 'Tarih ve Misafir',
+  step1Label: 'Kişi Sayısı ve Tarih',
   step2Label: 'Bilgileriniz',
-  step1Subtitle: 'Tarih ve misafir sayısını seçin',
-  step2Subtitle: 'İletişim bilgilerinizi bırakın',
-  guestCountLabel: 'Misafir sayısı',
+  guestCountLabel: 'Kaç kişi katılacak?',
   decreaseAria: 'Azalt',
   increaseAria: 'Artır',
-  pickDayHint: 'Devam etmek için takvimden bir gün seçin.',
-  pickRangeHint: 'Devam etmek için giriş ve ayrılış günlerini seçin (en az 1 gece).',
-  overnightPriceHint:
-    'Konaklama fiyatı için gece takviminde tüm geceler tanımlı olmalı veya konaklamalı gecelik referans fiyat girilmeli.',
   continueButton: 'Devam et',
-  backToDateGuests: 'Tarih ve misafir',
   validationFirstNameRequired: 'Ad gerekli',
   validationLastNameRequired: 'Soyad gerekli',
   validationEmailInvalid: 'Geçerli e-posta girin',
-  validationPhoneRequired: 'Telefon gerekli',
-  validationMessageMin: 'Mesaj en az 5 karakter olsun',
+  validationPhoneRequired: 'Geçerli bir telefon numarası girin',
   turnstileRequired: 'Lütfen doğrulama kutusunu işaretleyin.',
   selectDateRequired: 'Lütfen takvimden bir tarih seçin.',
   selectRangeRequired: 'Lütfen geçerli bir konaklama aralığı seçin.',
   submitFailed: 'Gönderim başarısız.',
   connectionError: 'Bağlantı hatası.',
   submitSuccess: 'Talebiniz alındı. En kısa sürede sizinle iletişime geçeceğiz.',
-  summaryTitle: 'Talep özeti',
-  summaryYacht: 'Yat',
-  summaryLocation: 'Konum',
-  summaryRentalType: 'Kiralama türü',
-  summaryDate: 'Tarih',
+  summaryTitle: 'Tekne kiralama özeti',
   summaryDuration: 'Süre',
-  summaryDurationHours: '7 saat',
   summaryNights: (n) => `${n} gece`,
-  summaryGuestCount: 'Misafir sayısı',
-  summaryDailyPrice: 'Günlük fiyat',
-  summaryTotalPrice: 'Toplam fiyat',
-  rentalTypeDailyLabel: 'Günlük kiralama',
-  rentalTypeOvernightLabel: 'Konaklamalı kiralama',
-  labelFirstName: 'Ad *',
-  labelLastName: 'Soyad *',
-  labelEmail: 'E-posta *',
-  labelPhone: 'Telefon *',
-  labelMessage: 'Mesaj / özel talep *',
+  labelFirstName: 'Adınız',
+  labelLastName: 'Soyadınız',
+  labelEmail: 'E-posta adresiniz',
+  labelPhone: 'Telefon',
+  labelMessage: 'Varsa mesajınız',
+  step3Label: 'Kontrol Et ve Gönder',
+  datesHeading: 'Tekne kiralama tarihinizi seçin',
+  rangeHeading: 'Tekne kiralama tarihlerinizi seçin',
+  pickStartCta: 'Devam etmek için başlangıç tarihini seçin',
+  pickEndCta: 'Devam etmek için ayrılış tarihini seçin',
+  priceMissingCta: 'Bu tarihler için fiyat tanımlı değil',
+  toReviewButton: 'Kontrol adımına geç',
+  submitButton: 'Rezervasyon talebini gönder',
+  backButton: 'Geri',
+  contactHeading: 'İletişim bilgileriniz',
+  reviewDetailsHeading: 'Bilgileriniz',
+  editButton: 'Değiştir',
+  emailReplyNote: 'Size bu adresten veya telefonla dönüş yapacağız',
+  summaryOneDay: '1 Gün',
+  priceOnRequest: 'Talebinize göre bildirilecek',
+  paymentHeading: 'Ödeme',
+  paymentNote: 'Şu an ödeme alınmaz. Teknenin müsaitliğini kontrol edip sizinle iletişime geçeceğiz.',
   sending: 'Gönderiliyor...',
 }
 
@@ -311,36 +316,39 @@ const EN: YachtUi = {
   numberLocale: 'en-US',
   dateLocale: 'en-US',
   locationInfoAria: (loc) => `Location: ${loc}`,
-  highlightsHeading: 'Highlights',
-  specBuildYear: 'Build year',
-  specCapacity: 'Capacity',
+  headerDeparture: 'Departure Point:',
+  headerDeposit: (percent) => `Reserve with a ${percent}% deposit`,
+  headerRentalDaily: 'Daily rental',
+  headerRentalOvernight: 'Overnight rental',
+  headerRentalBoth: 'Daily and overnight rental',
+  technicalHeading: 'Technical specifications',
+  specBuildYear: 'Year built',
+  specCapacity: 'Guest capacity',
   specCabins: 'Cabins',
-  specWc: 'WC / bathroom',
+  specWc: 'WC',
   specLength: 'Length',
-  specCrew: 'Crew',
+  specCrew: 'Captain and crew',
   specEngine: 'Engine',
-  specDeparture: 'Departure',
-  personSuffix: 'people',
-  descriptionHeading: 'Description',
-  descriptionShowMore: 'Learn more about this yacht',
-  galleryHeading: 'Gallery',
-  galleryAriaLabel: 'Gallery, included and not included',
-  galleryEnlargeAriaSuffix: 'enlarge',
-  galleryLightboxAria: 'Photo gallery',
+  descriptionHeading: 'Boat details',
+  descriptionShowMore: 'Learn more about this boat',
   galleryLoadingAria: 'Loading gallery',
   breadcrumbYachtRental: 'Yacht rental',
   locationHeadingSuffix: 'YACHT RENTAL',
   locationEmptyStateMessage: 'No yachts have been added for this location yet.',
   routeHeading: 'Suggested routes',
-  amenitiesHeading: 'Amenities',
+  amenitiesHeading: 'Amenities on board',
+  preInfoHeading: 'Before you rent',
   policyCancelTitle: 'Cancellation / payment policies',
   policyCancelCheckPriceDefault: 'Check the price',
   policyLicenceTitle: 'Required document / licence',
   policyPetsTitle: 'Pets',
   policyPaymentMethodsTitle: 'Payment methods accepted by the charter company',
   policyMarinaTitle: 'About the marina',
-  relatedToursHeading: 'Recommended tours',
-  relatedYachtsHeading: 'Similar yachts',
+  relatedToursHeading: 'Recommended tours for this boat',
+  relatedYachtsHeading: 'Similar boats you may like',
+  relatedYachtsPrev: 'Previous boats',
+  relatedYachtsNext: 'Next boats',
+  viewAllYachts: 'View all boats',
   termsNotesHeading: 'Terms and notes',
   cardNoImage: 'No image',
   cardFeaturedBadge: 'Featured',
@@ -399,57 +407,56 @@ const EN: YachtUi = {
   selectFromCalendarFallback: 'Select from the calendar',
   selectedDayLabel: 'Selected day',
   dailyLabel: 'Daily',
-  perDaySuffix: '/ day',
+  startingPriceLabel: 'Starting price:',
   overnightTotalLabel: 'Overnight total',
   overnightLabel: 'Overnight',
   perNightSuffix: '/ night',
   modesClosedWarning:
     'Daily and overnight requests are both closed for this yacht. Please enable at least one mode from the content management.',
-  inquiryModalTitle: 'Booking request',
+  inquiryModalTitle: 'Booking',
   modalCloseAria: 'Close',
   stepAria: (step, max) => `Step ${step} / ${max}`,
-  step1Label: 'Date & Guests',
+  step1Label: 'Guests & Date',
   step2Label: 'Your Details',
-  step1Subtitle: 'Choose a date and number of guests',
-  step2Subtitle: 'Leave your contact details',
-  guestCountLabel: 'Number of guests',
+  guestCountLabel: 'How many guests?',
   decreaseAria: 'Decrease',
   increaseAria: 'Increase',
-  pickDayHint: 'Select a day from the calendar to continue.',
-  pickRangeHint: 'Select a check-in and check-out day to continue (at least 1 night).',
-  overnightPriceHint:
-    'For the overnight price, all nights must be priced in the calendar, or a nightly reference price must be entered.',
   continueButton: 'Continue',
-  backToDateGuests: 'Date and guests',
   validationFirstNameRequired: 'First name is required',
   validationLastNameRequired: 'Last name is required',
   validationEmailInvalid: 'Enter a valid email address',
-  validationPhoneRequired: 'Phone number is required',
-  validationMessageMin: 'Message must be at least 5 characters',
+  validationPhoneRequired: 'Enter a valid phone number',
   turnstileRequired: 'Please complete the verification checkbox.',
   selectDateRequired: 'Please select a date from the calendar.',
   selectRangeRequired: 'Please select a valid overnight date range.',
   submitFailed: 'Submission failed.',
   connectionError: 'Connection error.',
   submitSuccess: 'Your request has been received. We will contact you shortly.',
-  summaryTitle: 'Request summary',
-  summaryYacht: 'Yacht',
-  summaryLocation: 'Location',
-  summaryRentalType: 'Rental type',
-  summaryDate: 'Date',
+  summaryTitle: 'Rental summary',
   summaryDuration: 'Duration',
-  summaryDurationHours: '7 hours',
   summaryNights: (n) => `${n} night${n === 1 ? '' : 's'}`,
-  summaryGuestCount: 'Number of guests',
-  summaryDailyPrice: 'Daily price',
-  summaryTotalPrice: 'Total price',
-  rentalTypeDailyLabel: 'Daily rental',
-  rentalTypeOvernightLabel: 'Overnight rental',
-  labelFirstName: 'First name *',
-  labelLastName: 'Last name *',
-  labelEmail: 'Email *',
-  labelPhone: 'Phone *',
-  labelMessage: 'Message / special request *',
+  labelFirstName: 'First name',
+  labelLastName: 'Last name',
+  labelEmail: 'Email address',
+  labelPhone: 'Phone',
+  labelMessage: 'Message (optional)',
+  step3Label: 'Review & Send',
+  datesHeading: 'Choose your rental date',
+  rangeHeading: 'Choose your rental dates',
+  pickStartCta: 'Choose a start date to continue',
+  pickEndCta: 'Choose a check-out date to continue',
+  priceMissingCta: 'No price is set for these dates',
+  toReviewButton: 'Continue to review',
+  submitButton: 'Send booking request',
+  backButton: 'Back',
+  contactHeading: 'Your contact details',
+  reviewDetailsHeading: 'Your details',
+  editButton: 'Edit',
+  emailReplyNote: 'We will get back to you at this address or by phone',
+  summaryOneDay: '1 day',
+  priceOnRequest: 'We will let you know',
+  paymentHeading: 'Payment',
+  paymentNote: 'No payment is taken now. We will check availability and get in touch with you.',
   sending: 'Sending...',
 }
 
@@ -458,36 +465,39 @@ const DE: YachtUi = {
   numberLocale: 'de-DE',
   dateLocale: 'de-DE',
   locationInfoAria: (loc) => `Standort: ${loc}`,
-  highlightsHeading: 'Wichtige Informationen',
+  headerDeparture: 'Abfahrtsort:',
+  headerDeposit: (percent) => `Mit ${percent} % Anzahlung reservieren`,
+  headerRentalDaily: 'Tagesmiete',
+  headerRentalOvernight: 'Miete mit Übernachtung',
+  headerRentalBoth: 'Tagesmiete und Miete mit Übernachtung',
+  technicalHeading: 'Technische Daten',
   specBuildYear: 'Baujahr',
-  specCapacity: 'Kapazität',
+  specCapacity: 'Gästekapazität',
   specCabins: 'Kabinen',
-  specWc: 'WC / Bad',
+  specWc: 'WC',
   specLength: 'Länge',
-  specCrew: 'Besatzung',
+  specCrew: 'Kapitän und Besatzung',
   specEngine: 'Motor',
-  specDeparture: 'Abfahrt',
-  personSuffix: 'Personen',
-  descriptionHeading: 'Beschreibung',
-  descriptionShowMore: 'Mehr über diese Yacht erfahren',
-  galleryHeading: 'Galerie',
-  galleryAriaLabel: 'Galerie, inklusive und nicht inklusive Leistungen',
-  galleryEnlargeAriaSuffix: 'vergrößern',
-  galleryLightboxAria: 'Fotogalerie',
+  descriptionHeading: 'Details zum Boot',
+  descriptionShowMore: 'Mehr über dieses Boot erfahren',
   galleryLoadingAria: 'Galerie wird geladen',
   breadcrumbYachtRental: 'Yachtcharter',
   locationHeadingSuffix: 'YACHTCHARTER',
   locationEmptyStateMessage: 'Für diesen Standort wurden noch keine Yachten hinzugefügt.',
   routeHeading: 'Routenvorschläge',
-  amenitiesHeading: 'Ausstattung',
+  amenitiesHeading: 'Ausstattung an Bord',
+  preInfoHeading: 'Vor der Miete',
   policyCancelTitle: 'Storno- / Zahlungsbedingungen',
   policyCancelCheckPriceDefault: 'Preis prüfen',
   policyLicenceTitle: 'Erforderliches Dokument / Führerschein',
   policyPetsTitle: 'Haustiere',
   policyPaymentMethodsTitle: 'Vom Charterunternehmen akzeptierte Zahlungsmethoden',
   policyMarinaTitle: 'Über die Marina',
-  relatedToursHeading: 'Empfohlene Touren',
-  relatedYachtsHeading: 'Ähnliche Yachten',
+  relatedToursHeading: 'Empfohlene Touren mit diesem Boot',
+  relatedYachtsHeading: 'Ähnliche Boote, die Ihnen gefallen könnten',
+  relatedYachtsPrev: 'Vorherige Boote',
+  relatedYachtsNext: 'Nächste Boote',
+  viewAllYachts: 'Alle Boote ansehen',
   termsNotesHeading: 'Bedingungen und Hinweise',
   cardNoImage: 'Kein Bild',
   cardFeaturedBadge: 'Empfohlen',
@@ -546,57 +556,56 @@ const DE: YachtUi = {
   selectFromCalendarFallback: 'Im Kalender auswählen',
   selectedDayLabel: 'Ausgewählter Tag',
   dailyLabel: 'Täglich',
-  perDaySuffix: '/ Tag',
+  startingPriceLabel: 'Startpreis:',
   overnightTotalLabel: 'Übernachtung gesamt',
   overnightLabel: 'Übernachtung',
   perNightSuffix: '/ Nacht',
   modesClosedWarning:
     'Für diese Yacht sind weder Tages- noch Übernachtungsanfragen verfügbar. Bitte aktivieren Sie mindestens einen Modus in der Inhaltsverwaltung.',
-  inquiryModalTitle: 'Buchungsanfrage',
+  inquiryModalTitle: 'Buchung',
   modalCloseAria: 'Schließen',
   stepAria: (step, max) => `Schritt ${step} / ${max}`,
-  step1Label: 'Datum & Gäste',
+  step1Label: 'Gäste und Datum',
   step2Label: 'Ihre Daten',
-  step1Subtitle: 'Wählen Sie Datum und Anzahl der Gäste',
-  step2Subtitle: 'Hinterlassen Sie Ihre Kontaktdaten',
-  guestCountLabel: 'Anzahl der Gäste',
+  guestCountLabel: 'Wie viele Gäste?',
   decreaseAria: 'Verringern',
   increaseAria: 'Erhöhen',
-  pickDayHint: 'Wählen Sie einen Tag im Kalender, um fortzufahren.',
-  pickRangeHint: 'Wählen Sie An- und Abreisetag, um fortzufahren (mindestens 1 Nacht).',
-  overnightPriceHint:
-    'Für den Übernachtungspreis müssen alle Nächte im Kalender bepreist sein, oder es muss ein nächtlicher Referenzpreis angegeben werden.',
   continueButton: 'Weiter',
-  backToDateGuests: 'Datum und Gäste',
   validationFirstNameRequired: 'Vorname erforderlich',
   validationLastNameRequired: 'Nachname erforderlich',
   validationEmailInvalid: 'Gültige E-Mail-Adresse eingeben',
-  validationPhoneRequired: 'Telefonnummer erforderlich',
-  validationMessageMin: 'Nachricht muss mindestens 5 Zeichen lang sein',
+  validationPhoneRequired: 'Gültige Telefonnummer eingeben',
   turnstileRequired: 'Bitte bestätigen Sie das Kontrollkästchen.',
   selectDateRequired: 'Bitte wählen Sie ein Datum im Kalender.',
   selectRangeRequired: 'Bitte wählen Sie einen gültigen Übernachtungszeitraum.',
   submitFailed: 'Übermittlung fehlgeschlagen.',
   connectionError: 'Verbindungsfehler.',
   submitSuccess: 'Ihre Anfrage ist eingegangen. Wir melden uns in Kürze bei Ihnen.',
-  summaryTitle: 'Zusammenfassung',
-  summaryYacht: 'Yacht',
-  summaryLocation: 'Standort',
-  summaryRentalType: 'Mietart',
-  summaryDate: 'Datum',
+  summaryTitle: 'Mietübersicht',
   summaryDuration: 'Dauer',
-  summaryDurationHours: '7 Stunden',
   summaryNights: (n) => (n === 1 ? `${n} Nacht` : `${n} Nächte`),
-  summaryGuestCount: 'Anzahl der Gäste',
-  summaryDailyPrice: 'Tagespreis',
-  summaryTotalPrice: 'Gesamtpreis',
-  rentalTypeDailyLabel: 'Tagesmiete',
-  rentalTypeOvernightLabel: 'Übernachtungsmiete',
-  labelFirstName: 'Vorname *',
-  labelLastName: 'Nachname *',
-  labelEmail: 'E-Mail *',
-  labelPhone: 'Telefon *',
-  labelMessage: 'Nachricht / Sonderwunsch *',
+  labelFirstName: 'Vorname',
+  labelLastName: 'Nachname',
+  labelEmail: 'E-Mail-Adresse',
+  labelPhone: 'Telefon',
+  labelMessage: 'Nachricht (optional)',
+  step3Label: 'Prüfen und senden',
+  datesHeading: 'Wählen Sie Ihr Mietdatum',
+  rangeHeading: 'Wählen Sie Ihren Mietzeitraum',
+  pickStartCta: 'Startdatum wählen, um fortzufahren',
+  pickEndCta: 'Abreisedatum wählen, um fortzufahren',
+  priceMissingCta: 'Für diese Daten ist kein Preis hinterlegt',
+  toReviewButton: 'Weiter zur Prüfung',
+  submitButton: 'Buchungsanfrage senden',
+  backButton: 'Zurück',
+  contactHeading: 'Ihre Kontaktdaten',
+  reviewDetailsHeading: 'Ihre Daten',
+  editButton: 'Ändern',
+  emailReplyNote: 'Wir melden uns per E-Mail oder Telefon bei Ihnen',
+  summaryOneDay: '1 Tag',
+  priceOnRequest: 'Teilen wir Ihnen mit',
+  paymentHeading: 'Zahlung',
+  paymentNote: 'Jetzt wird keine Zahlung erhoben. Wir prüfen die Verfügbarkeit und melden uns bei Ihnen.',
   sending: 'Wird gesendet...',
 }
 
@@ -605,36 +614,39 @@ const RU: YachtUi = {
   numberLocale: 'ru-RU',
   dateLocale: 'ru-RU',
   locationInfoAria: (loc) => `Местоположение: ${loc}`,
-  highlightsHeading: 'Основная информация',
+  headerDeparture: 'Место отправления:',
+  headerDeposit: (percent) => `Бронирование с предоплатой ${percent}%`,
+  headerRentalDaily: 'Аренда на день',
+  headerRentalOvernight: 'Аренда с ночёвкой',
+  headerRentalBoth: 'Аренда на день и с ночёвкой',
+  technicalHeading: 'Технические характеристики',
   specBuildYear: 'Год постройки',
-  specCapacity: 'Вместимость',
+  specCapacity: 'Вместимость гостей',
   specCabins: 'Каюты',
-  specWc: 'Туалет / ванная',
+  specWc: 'Туалет',
   specLength: 'Длина',
-  specCrew: 'Экипаж',
+  specCrew: 'Капитан и экипаж',
   specEngine: 'Двигатель',
-  specDeparture: 'Отправление',
-  personSuffix: 'чел.',
-  descriptionHeading: 'Описание',
-  descriptionShowMore: 'Узнать больше об этой яхте',
-  galleryHeading: 'Галерея',
-  galleryAriaLabel: 'Галерея, включено и не включено',
-  galleryEnlargeAriaSuffix: 'увеличить',
-  galleryLightboxAria: 'Фотогалерея',
+  descriptionHeading: 'О судне',
+  descriptionShowMore: 'Узнать больше об этом судне',
   galleryLoadingAria: 'Загрузка галереи',
   breadcrumbYachtRental: 'Аренда яхт',
   locationHeadingSuffix: 'АРЕНДА ЯХТ',
   locationEmptyStateMessage: 'Для этого места пока не добавлены яхты.',
   routeHeading: 'Предлагаемые маршруты',
-  amenitiesHeading: 'Удобства',
+  amenitiesHeading: 'Удобства на борту',
+  preInfoHeading: 'Перед арендой',
   policyCancelTitle: 'Политика отмены / оплаты',
   policyCancelCheckPriceDefault: 'Уточните цену',
   policyLicenceTitle: 'Необходимый документ / права',
   policyPetsTitle: 'Домашние животные',
   policyPaymentMethodsTitle: 'Способы оплаты, принимаемые чартерной компанией',
   policyMarinaTitle: 'О марине',
-  relatedToursHeading: 'Рекомендуемые туры',
-  relatedYachtsHeading: 'Похожие яхты',
+  relatedToursHeading: 'Рекомендуемые туры на этом судне',
+  relatedYachtsHeading: 'Похожие суда, которые могут вам понравиться',
+  relatedYachtsPrev: 'Предыдущие суда',
+  relatedYachtsNext: 'Следующие суда',
+  viewAllYachts: 'Смотреть все суда',
   termsNotesHeading: 'Условия и примечания',
   cardNoImage: 'Нет фото',
   cardFeaturedBadge: 'Рекомендуем',
@@ -693,57 +705,56 @@ const RU: YachtUi = {
   selectFromCalendarFallback: 'Выберите в календаре',
   selectedDayLabel: 'Выбранный день',
   dailyLabel: 'Посуточно',
-  perDaySuffix: '/ день',
+  startingPriceLabel: 'Цена от:',
   overnightTotalLabel: 'Итого с ночёвкой',
   overnightLabel: 'С ночёвкой',
   perNightSuffix: '/ ночь',
   modesClosedWarning:
     'Для этой яхты закрыты оба варианта запроса — посуточный и с ночёвкой. Включите хотя бы один режим в управлении контентом.',
-  inquiryModalTitle: 'Запрос на бронирование',
+  inquiryModalTitle: 'Бронирование',
   modalCloseAria: 'Закрыть',
   stepAria: (step, max) => `Шаг ${step} / ${max}`,
-  step1Label: 'Дата и гости',
+  step1Label: 'Гости и дата',
   step2Label: 'Ваши данные',
-  step1Subtitle: 'Выберите дату и количество гостей',
-  step2Subtitle: 'Оставьте свои контактные данные',
-  guestCountLabel: 'Количество гостей',
+  guestCountLabel: 'Сколько будет гостей?',
   decreaseAria: 'Уменьшить',
   increaseAria: 'Увеличить',
-  pickDayHint: 'Выберите день в календаре, чтобы продолжить.',
-  pickRangeHint: 'Выберите день заезда и отъезда, чтобы продолжить (минимум 1 ночь).',
-  overnightPriceHint:
-    'Для расчёта цены с ночёвкой все ночи должны иметь цену в календаре, либо должна быть указана справочная цена за ночь.',
   continueButton: 'Продолжить',
-  backToDateGuests: 'Дата и гости',
   validationFirstNameRequired: 'Укажите имя',
   validationLastNameRequired: 'Укажите фамилию',
   validationEmailInvalid: 'Введите корректный адрес электронной почты',
-  validationPhoneRequired: 'Укажите номер телефона',
-  validationMessageMin: 'Сообщение должно содержать не менее 5 символов',
+  validationPhoneRequired: 'Введите корректный номер телефона',
   turnstileRequired: 'Пожалуйста, отметьте галочку подтверждения.',
   selectDateRequired: 'Пожалуйста, выберите дату в календаре.',
   selectRangeRequired: 'Пожалуйста, выберите корректный период с ночёвкой.',
   submitFailed: 'Отправка не удалась.',
   connectionError: 'Ошибка соединения.',
   submitSuccess: 'Ваш запрос получен. Мы свяжемся с вами в ближайшее время.',
-  summaryTitle: 'Итоги запроса',
-  summaryYacht: 'Яхта',
-  summaryLocation: 'Местоположение',
-  summaryRentalType: 'Тип аренды',
-  summaryDate: 'Дата',
+  summaryTitle: 'Детали аренды',
   summaryDuration: 'Длительность',
-  summaryDurationHours: '7 часов',
   summaryNights: (n) => `${n} ноч.`,
-  summaryGuestCount: 'Количество гостей',
-  summaryDailyPrice: 'Цена за день',
-  summaryTotalPrice: 'Итоговая цена',
-  rentalTypeDailyLabel: 'Аренда на день',
-  rentalTypeOvernightLabel: 'Аренда с ночёвкой',
-  labelFirstName: 'Имя *',
-  labelLastName: 'Фамилия *',
-  labelEmail: 'Эл. почта *',
-  labelPhone: 'Телефон *',
-  labelMessage: 'Сообщение / особая просьба *',
+  labelFirstName: 'Имя',
+  labelLastName: 'Фамилия',
+  labelEmail: 'Адрес эл. почты',
+  labelPhone: 'Телефон',
+  labelMessage: 'Сообщение (необязательно)',
+  step3Label: 'Проверка и отправка',
+  datesHeading: 'Выберите дату аренды',
+  rangeHeading: 'Выберите даты аренды',
+  pickStartCta: 'Выберите дату начала, чтобы продолжить',
+  pickEndCta: 'Выберите дату выезда, чтобы продолжить',
+  priceMissingCta: 'На эти даты цена не указана',
+  toReviewButton: 'Перейти к проверке',
+  submitButton: 'Отправить запрос на бронирование',
+  backButton: 'Назад',
+  contactHeading: 'Ваши контактные данные',
+  reviewDetailsHeading: 'Ваши данные',
+  editButton: 'Изменить',
+  emailReplyNote: 'Мы ответим вам по почте или по телефону',
+  summaryOneDay: '1 день',
+  priceOnRequest: 'Сообщим вам отдельно',
+  paymentHeading: 'Оплата',
+  paymentNote: 'Сейчас оплата не взимается. Мы проверим наличие и свяжемся с вами.',
   sending: 'Отправка...',
 }
 

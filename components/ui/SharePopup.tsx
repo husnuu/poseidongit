@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { Facebook, Link2, Mail, MessageCircle, Send, Twitter, X as XIcon } from 'lucide-react'
+import { Check, Copy, Mail, X as CloseIcon } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
+import WhatsappGlyph from './WhatsappGlyph'
 import styles from './SharePopup.module.css'
 
 const SHARE_LABELS: Record<
@@ -67,45 +68,53 @@ const SHARE_LABELS: Record<
   },
 }
 
+const TELEGRAM_PATH =
+  'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z'
+const FACEBOOK_PATH = 'M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z'
+const X_PATH =
+  'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z'
+
+function Glyph({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d={d} />
+    </svg>
+  )
+}
+
 interface SharePopupProps {
   title: string
   description?: string | null
   imageUrl?: string | null
-  /** Paylaşılacak sayfanın locale önekli yolu, ör. "/tur/cesme-tekne-turu". */
-  path: string
+  /** Paylaşılacak sayfanın locale önekli yolu; verilmezse açık olan sayfa paylaşılır. */
+  path?: string | null
   locale: SiteLocale
   onClose: () => void
 }
 
-/** PhotoGrid'deki (tur sayfası) paylaşım penceresiyle birebir aynı görünüm ve
-    işlev — kopyala / WhatsApp / e-posta / Telegram / Facebook / X. Kart
-    bileşenlerinden açıldığında (hover'da transform uygulayan ata'lar
-    yüzünden `position: fixed` bozulmasın diye) her zaman document.body'ye
-    portal ile render edilir. */
+/** Sitedeki tek paylaşım penceresi: galeri, tur/yat kartları ve blog buradan paylaşır.
+    Kartın içinden açıldığında etkilenmemesi için sayfanın köküne eklenir. */
 export default function SharePopup({ title, description, imageUrl, path, locale, onClose }: SharePopupProps) {
-  const [mounted, setMounted] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const [copied, setCopied] = useState(false)
   const ui = SHARE_LABELS[locale] ?? SHARE_LABELS.tr
 
   useEffect(() => {
-    setMounted(true)
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [onClose])
+  }, [])
 
-  if (!mounted) return null
+  // Pencere yalnızca tıklamayla açılır; sunucuda çizilmez.
+  if (typeof document === 'undefined') return null
 
-  const url = `${window.location.origin}${path}`
-  const textEncoded = encodeURIComponent(title)
-  const urlEncoded = encodeURIComponent(url)
+  const url = `${window.location.origin}${path || window.location.pathname}`
+  const text = encodeURIComponent(title)
+  const link = encodeURIComponent(url)
 
   const handleCopyLink = async () => {
     try {
@@ -117,106 +126,79 @@ export default function SharePopup({ title, description, imageUrl, path, locale,
     }
   }
 
-  const openShareTarget = (targetUrl: string) => {
-    window.open(targetUrl, '_blank', 'noopener,noreferrer')
-  }
+  const targets = [
+    { key: 'whatsapp', label: ui.whatsapp, icon: <WhatsappGlyph />, href: `https://wa.me/?text=${text}%20${link}` },
+    { key: 'email', label: ui.email, icon: <Mail aria-hidden />, href: `mailto:?subject=${text}&body=${link}` },
+    {
+      key: 'telegram',
+      label: ui.telegram,
+      icon: <Glyph d={TELEGRAM_PATH} />,
+      href: `https://t.me/share/url?url=${link}&text=${text}`,
+    },
+    {
+      key: 'facebook',
+      label: ui.facebook,
+      icon: <Glyph d={FACEBOOK_PATH} />,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+    },
+    { key: 'x', label: ui.x, icon: <Glyph d={X_PATH} />, href: `https://twitter.com/intent/tweet?url=${link}&text=${text}` },
+  ]
 
   return createPortal(
-    <div
-      className={styles.shareOverlay}
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={ui.title}
+    <dialog
+      ref={dialogRef}
+      className={`siteFontScope ${styles.dialog}`}
+      aria-labelledby="share-popup-title"
+      onClose={onClose}
+      onClick={(e) => {
+        // Kartın içinden açıldığında tıklama karta ulaşmasın.
+        e.stopPropagation()
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
     >
-      <div className={styles.sharePanel} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.sharePanelHeader}>
-          <span className={styles.sharePanelTitle}>{ui.title}</span>
-          <button type="button" className={styles.sharePanelClose} onClick={onClose} aria-label={ui.close}>
-            <XIcon className="h-5 w-5" strokeWidth={2} aria-hidden />
+      <div className={styles.panel}>
+        <div className={styles.header}>
+          <h2 id="share-popup-title" className={styles.title}>
+            {ui.title}
+          </h2>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={() => dialogRef.current?.close()}
+            aria-label={ui.close}
+            title={ui.close}
+          >
+            <CloseIcon aria-hidden />
           </button>
         </div>
 
-        <div className={styles.sharePreview}>
-          {imageUrl && (
-            <span className={styles.sharePreviewThumb}>
-              <Image src={imageUrl} alt={title} width={64} height={64} className={styles.sharePreviewThumbImg} />
-            </span>
-          )}
-          <span className={styles.sharePreviewInfo}>
-            <span className={styles.sharePreviewTitle}>{title}</span>
-            {description && <span className={styles.sharePreviewDesc}>{description}</span>}
-          </span>
+        <div className={styles.preview}>
+          {imageUrl && <Image src={imageUrl} alt="" width={128} height={128} className={styles.thumb} />}
+          <div className={styles.info}>
+            <p className={styles.itemTitle}>{title}</p>
+            {description && <p className={styles.itemDesc}>{description}</p>}
+          </div>
         </div>
 
-        <div className={styles.shareOptions}>
-          <button type="button" className={styles.shareOption} onClick={handleCopyLink}>
-            <Link2
-              className={styles.shareOptionIcon}
-              style={{ color: 'var(--primary, #2168b8)' }}
-              strokeWidth={2}
-              aria-hidden
-            />
+        <div className={styles.options}>
+          <button type="button" className={styles.option} onClick={handleCopyLink} aria-live="polite">
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
             {copied ? ui.copied : ui.copyLink}
           </button>
-          <button
-            type="button"
-            className={styles.shareOption}
-            onClick={() => openShareTarget(`https://wa.me/?text=${textEncoded}%20${urlEncoded}`)}
-          >
-            <MessageCircle
-              className={styles.shareOptionIcon}
-              style={{ color: '#25d366' }}
-              strokeWidth={2}
-              aria-hidden
-            />
-            {ui.whatsapp}
-          </button>
-          <a className={styles.shareOption} href={`mailto:?subject=${textEncoded}&body=${urlEncoded}`}>
-            <Mail
-              className={styles.shareOptionIcon}
-              style={{ color: 'var(--primary, #2168b8)' }}
-              strokeWidth={2}
-              aria-hidden
-            />
-            {ui.email}
-          </a>
-          <button
-            type="button"
-            className={styles.shareOption}
-            onClick={() => openShareTarget(`https://t.me/share/url?url=${urlEncoded}&text=${textEncoded}`)}
-          >
-            <span className={styles.shareOptionIconBadge} style={{ background: '#229ed9' }}>
-              <Send className={styles.shareOptionIcon} strokeWidth={2} fill="currentColor" aria-hidden />
-            </span>
-            {ui.telegram}
-          </button>
-          <button
-            type="button"
-            className={styles.shareOption}
-            onClick={() => openShareTarget(`https://www.facebook.com/sharer/sharer.php?u=${urlEncoded}`)}
-          >
-            <span className={styles.shareOptionIconBadge} style={{ background: '#1877f2' }}>
-              <Facebook className={styles.shareOptionIcon} strokeWidth={2} fill="currentColor" aria-hidden />
-            </span>
-            {ui.facebook}
-          </button>
-          <button
-            type="button"
-            className={styles.shareOption}
-            onClick={() => openShareTarget(`https://twitter.com/intent/tweet?url=${urlEncoded}&text=${textEncoded}`)}
-          >
-            <Twitter
-              className={styles.shareOptionIcon}
-              style={{ color: 'var(--secondary, #131719)' }}
-              strokeWidth={2}
-              aria-hidden
-            />
-            {ui.x}
-          </button>
+          {targets.map((t) => (
+            <a
+              key={t.key}
+              className={styles.option}
+              href={t.href}
+              {...(t.key === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+            >
+              {t.icon}
+              {t.label}
+            </a>
+          ))}
         </div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   )
 }

@@ -52,6 +52,7 @@ export const tourBySlugQuery = `*[_type == "tour" && slug.current == $slug][0] {
   },
   tourVideo{
     enabled,
+    showFirst,
     type,
     youtubeUrl,
     vimeoUrl,
@@ -392,6 +393,7 @@ export const tourByLocaleSlugQuery = `*[_type == "tour" && (
   },
   tourVideo{
     enabled,
+    showFirst,
     type,
     youtubeUrl,
     vimeoUrl,
@@ -1599,11 +1601,7 @@ export const footerPopularToursQuery = `*[_type == "homePage"][0]{
   }
 }`
 
-/**
- * Tur detay sayfası altındaki "Diğer Turlarımız" bölümü — mevcut turu hariç
- * tutarak en fazla 3 tur getirir (popüler olanlar önce).
- */
-export const otherToursForTourPageQuery = `*[_type == "tour" && slug.current != $excludeSlug && defined(slug.current)] | order(isPopular desc, _createdAt desc) [0...3] {
+const TOUR_CARD_FIELDS = `
   _id,
   title,
   "slug": slug.current,
@@ -1620,6 +1618,18 @@ export const otherToursForTourPageQuery = `*[_type == "tour" && slug.current != 
   isPopular,
   mainImage{ asset, alt },
   translations
+`
+
+/** Tur detayının altındaki bölüm: mevcut tur hariç en fazla 8 tur (popüler olanlar önce). */
+export const otherToursForTourPageQuery = `*[_type == "tour" && slug.current != $excludeSlug && defined(slug.current)] | order(isPopular desc, _createdAt desc) [0...8] {
+  ${TOUR_CARD_FIELDS}
+}`
+
+/** Yat detayındaki "Bu tekne için önerilen turlar": bu teknenin seçilebildiği özel turlar ve yatta elle seçilenler. */
+export const toursForYachtQuery = `*[_type == "tour" && defined(slug.current) && (
+  slug.current in $relatedSlugs || (privateTour == true && $yachtId in privateBoats[].yacht._ref)
+)] | order(isPopular desc, _createdAt desc) [0...8] {
+  ${TOUR_CARD_FIELDS}
 }`
 
 /** Feribot hattı detay sayfası (örn. /feribot/cesme-sakiz) */

@@ -1,5 +1,5 @@
 .header {
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
 }
 
 /* ── Başlık ── */
@@ -9,7 +9,7 @@
   line-height: 1.38;
   text-transform: uppercase;
   font-size: 1.375rem;
-  margin: 0 0 18px 0;
+  margin: 0 0 12px 0;
   letter-spacing: 0.02em;
   -webkit-text-stroke: 0.04em currentColor;
 }
@@ -19,45 +19,54 @@
   display: block;
 }
 
-@media (min-width: 640px)  { .title { font-size: 1.5rem; margin-bottom: 22px; } }
+@media (min-width: 640px)  { .title { font-size: 1.5rem; margin-bottom: 14px; } }
 @media (min-width: 768px)  { .title { font-size: 1.625rem; } }
-@media (min-width: 1024px) { .title { font-size: 1.875rem; margin-bottom: 24px; -webkit-text-stroke: 0.05em currentColor; } }
-@media (min-width: 1300px) { .title { font-size: 2rem; } }
+@media (min-width: 1024px) { .title { font-size: 1.875rem; margin-bottom: 14px; -webkit-text-stroke: 0.05em currentColor; } }
+@media (min-width: 1300px) { .title { font-size: 2.375rem; line-height: 1.25; } }
 
-/* ── Meta blok ── */
-.metaBlock {
-  border-top: 1px solid rgba(0, 0, 0, 0.09);
-  padding: 4px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-/* ── Her satır: ikon + içerik ── */
+/* ── Bilgi satırları: çizgi ve kutu yok; geniş ekranda iki sütun ── */
 .metaItem {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0;
+  gap: 12px;
+  padding: 8px 0;
 }
 
-/* ── İkon ── */
+.facts {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .metaItem {
+    padding: 9px 0;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+}
+
 .metaIcon {
-  display: inline-flex;
-  align-items: center;
+  width: 21px;
+  height: 21px;
   flex-shrink: 0;
-  color: #52525b;
+  color: #52565c;
 }
 
-/* ── Metin ── */
 .metaText {
+  min-width: 0;
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: #1a1a2e;
+  font-size: 16px;
+  font-weight: 500;
+  color: #4b4f55;
   line-height: 1.4;
+}
+
+.ratingLabel {
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* ── Yıldız + puan — tur kartlarındaki (TourCard.tsx) ile aynı renk/şekil ── */
@@ -77,18 +86,18 @@
 
 .ratingScore {
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: #1a1a2e;
+  font-size: 16px;
+  font-weight: 800;
+  color: #4b4f55;
   line-height: 1.4;
 }
 
 /* ── Yorum linki ── */
 .reviewsLink {
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
-  color: #374151;
+  color: #4b4f55;
   text-decoration: none;
   line-height: 1.4;
   white-space: nowrap;
@@ -100,57 +109,34 @@
 }
 
 .factLink {
-  font-weight: 400;
-  color: #1e3a8a;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-transform: none;
-  letter-spacing: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
-/* ── Özellik pill'leri ── */
-.featuresRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0 4px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  margin-top: 4px;
-  flex-wrap: wrap;
+.factLink:hover {
+  color: var(--primary, #2168b8);
 }
 
-.pill {
+.factChevron {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin-left: 6px;
+  vertical-align: -3px;
+}
+
+.factInfo {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #f4f4f5;
-  border-radius: 10px;
-  padding: 7px 12px 7px 9px;
+  margin-left: 8px;
+  vertical-align: -4px;
+  color: var(--primary, #2168b8);
 }
 
-.pillIcon {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  color: #3f3f46;
-}
-
-.pillLabel {
-  font-family: var(--font-family), sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  color: #18181b;
-  line-height: 1.4;
-}
-
-.pillArrow {
-  display: inline-flex;
-  align-items: center;
-  color: #71717a;
-  margin-left: 1px;
+.factInfo svg {
+  width: 19px;
+  height: 19px;
 }
 
 @media (max-width: 479px) {
-  .metaText, .reviewsLink, .ratingScore { font-size: 14px; }
-  .ratingStar { width: 14px; height: 14px; }
+  .ratingStar { width: 15px; height: 15px; }
 }

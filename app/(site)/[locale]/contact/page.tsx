@@ -5,9 +5,11 @@ import { contactPageQuery } from '@/lib/queries'
 import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
 import ContactFormClient from '@/components/contact/ContactFormClient'
-import ContactSidebar, { ContactQuickActions } from '@/components/contact/ContactSidebar'
+import ContactSidebar from '@/components/contact/ContactSidebar'
 import type { ContactSidebarData, ContactSidebarLabels } from '@/components/contact/ContactSidebar'
-import PopularToursSection from '@/components/home/PopularToursSection'
+import CardCarouselSection from '@/components/ui/CardCarouselSection'
+import { TOUR_ARROW_LABELS } from '@/components/OtherToursSection'
+import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
 import { absoluteUrl, getSiteName } from '@/lib/seo'
 import { buildStandardPageLd } from '@/lib/seo/pageSchemas'
@@ -23,20 +25,6 @@ import { mergeContactPageLocale, mergeContactPageSeoForLocale } from '@/lib/i18n
 import { mergeTourForLocale, tourFieldHasManualTranslation } from '@/lib/i18n/mergeTourForLocale'
 import { translatePortableTextBlocks, translateText } from '@/lib/i18n/runtimeTranslate'
 import { getContactPageUiStrings, mergeContactUiFromSanity } from '@/lib/i18n/strings/contactPage'
-
-// Popüler Turlar bölüm başlığı için
-// daha ölçülü bir boyut — referans sitedeki alt başlık stiline uygun.
-const CONTACT_SUBHEADING_CLASS =
-  'text-[20px] font-extrabold uppercase leading-[1.2] mb-6 sm:text-[22px] md:text-[24px]'
-
-/**
- * Google Haritalar'dan kopyalanan gömme bağlantısı arayüz dilini `pb` içinde
- * sabitliyor ("!1str" → "Haritalar'da aç"); yabancı dilde sayfanın diline çevrilir.
- */
-function localizeMapEmbedUrl(url: string | null, locale: SiteLocale): string | null {
-  if (!url || locale === 'tr') return url
-  return url.replace(/(!(?:3m2|5m2)!1s)tr(?=!)/g, `$1${locale}`)
-}
 
 type ContactPageData = {
   title?: string | null
@@ -54,9 +42,7 @@ type ContactPageData = {
   youtubeUrl?: string | null
   youtubeLabel?: string | null
   instagramLabel?: string | null
-  mapEmbedUrl?: string | null
   locationMapLink?: string | null
-  locationTitle?: string | null
   showPopularTours?: boolean
   popularToursTitle?: string | null
   popularTours?: Array<{
@@ -193,12 +179,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       }
     }),
   )
-  const popularToursSectionData = {
-    enabled: showPopularTours && popularTourItems.length > 0,
-    title: popularToursTitle,
-    subtitle: undefined as string | null | undefined,
-    items: popularTourItems.map((t) => applyLiveRating(t, liveRatings)),
-  }
+  const tourCards = showPopularTours ? popularTourItems.map((t) => applyLiveRating(t, liveRatings)) : []
 
   // schemaTypes/contactPage.ts'deki submitLabel/successMessage alanlarının hiç
   // değiştirilmemiş İngilizce varsayılanları ("SEND MESSAGE", "Success!") —
@@ -225,12 +206,6 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         : ui.defaultSuccessMessage,
   }
 
-  // "KONUM" gibi Türkçe konum başlığı yabancı dilde çevirisi yoksa gösterilmez.
-  const locationTitle =
-    data?.locationTitle?.trim() && !untranslated(data.locationTitle, trData?.locationTitle)
-      ? data.locationTitle.trim()
-      : null
-
   const sidebarLabels: ContactSidebarLabels = {
     sidebarAria: ui.sidebarAria,
     rowEmail: ui.rowEmail,
@@ -248,10 +223,6 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
     ariaInstagram: ui.ariaInstagram,
     instagramFallbackLabel: ui.instagramFallbackLabel,
     youtubeFallbackLabel: ui.youtubeFallbackLabel,
-    officeTitle: locationTitle || ui.officeTitle,
-    directionsCta: ui.directionsCta,
-    socialTitle: ui.socialTitle,
-    mapIframeTitle: locationTitle || ui.mapIframeTitle,
   }
   const sidebarData: ContactSidebarData = {
     email: data?.email ?? null,
@@ -263,67 +234,49 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
     youtubeLabel: data?.youtubeLabel ?? null,
     instagramUrl: data?.instagramUrl ?? null,
     instagramLabel: data?.instagramLabel ?? null,
-    mapEmbedUrl: localizeMapEmbedUrl(data?.mapEmbedUrl ?? null, locale),
     locationMapLink: data?.locationMapLink ?? null,
   }
 
   const socialProfiles = await getFooterSocialProfileUrls()
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-white">
+    <div className="min-h-screen overflow-hidden bg-white">
       {pageLd.map((d, i) => (
         <JsonLd key={i} data={d} />
       ))}
       <JsonLd data={buildBusinessContactStructuredData({ sameAs: socialProfiles })} />
-      {/* Koylar sayfasındaki gibi başlığın arkasında çok açık mavi bir ışıltı. */}
-      <div
-        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[460px] w-[1000px] -translate-x-1/2 -translate-y-1/3 rounded-full opacity-70 blur-3xl"
-        style={{ background: 'radial-gradient(closest-side, #dbeafe, rgba(219,234,254,0))' }}
-        aria-hidden
-      />
 
-      {/* ── Başlık ── */}
-      <div className="w-full px-4 pb-8 pt-14 text-center sm:pb-10 sm:pt-16 md:pt-20">
-        <h1 className="pageSectionHeading">{toHeadingUpper(title || ui.defaultTitle)}</h1>
-        {intro.length > 0 && (
-          <div className="pageSectionLead mx-auto max-w-2xl">
-            <PortableText value={intro} />
-          </div>
-        )}
-      </div>
+      <div className="container mx-auto max-w-[1360px] px-4 pb-14 md:pb-20">
+        <header className="pb-10 pt-14 text-center sm:pt-16 md:pb-16 md:pt-20">
+          <h1 className="pageSectionHeading">{toHeadingUpper(title || ui.defaultTitle)}</h1>
+          {intro.length > 0 && (
+            <div className="pageSectionLead mx-auto max-w-3xl">
+              <PortableText value={intro} />
+            </div>
+          )}
+        </header>
 
-      <div className="mx-auto max-w-[1200px] px-4 pb-12 sm:pb-16">
-        {/* ── Hızlı iletişim ── */}
-        <h2 className="sr-only">{ui.quickTitle}</h2>
-        <ContactQuickActions data={sidebarData} labels={sidebarLabels} />
-
-        {/* ── Form + ofis paneli ── */}
-        <div className="mt-10 grid w-full grid-cols-1 gap-10 md:mt-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
-          <section className="min-w-0" aria-labelledby="form-heading">
-            <h2 id="form-heading" className="tourSectionHeading mb-2">
-              {toHeadingUpper(ui.formTitle)}
-            </h2>
-            <p className="mb-6 text-[15px] leading-relaxed text-[var(--text-color,#58595b)]">{ui.formLead}</p>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,62fr)_minmax(0,31fr)] lg:gap-[7%]">
+          <section className="min-w-0" aria-label={ui.formSectionAria}>
             <ContactFormClient {...formProps} />
           </section>
-
-          <div className="min-w-0">
-            <ContactSidebar labels={sidebarLabels} data={sidebarData} />
-          </div>
+          <ContactSidebar labels={sidebarLabels} data={sidebarData} />
         </div>
 
-      </div>
-
-      <div className="pb-4">
-        <PopularToursSection
-          data={popularToursSectionData}
-          locale={locale}
-          headingClassName={CONTACT_SUBHEADING_CLASS}
-          headingAlign="left"
-          headingColor="var(--secondary, #131719)"
-          sectionBgClassName="bg-white"
-          hideViewAllButton
-        />
+        {tourCards.length > 0 && (
+          <div className="mt-10 md:mt-16">
+            <CardCarouselSection
+              headingId="popular-tours-heading"
+              heading={popularToursTitle}
+              prevLabel={TOUR_ARROW_LABELS[locale].prev}
+              nextLabel={TOUR_ARROW_LABELS[locale].next}
+            >
+              {tourCards.map((tour) => (
+                <TourCard key={tour._id} tour={tour} locale={locale} />
+              ))}
+            </CardCarouselSection>
+          </div>
+        )}
       </div>
     </div>
   )

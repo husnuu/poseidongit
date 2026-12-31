@@ -46,16 +46,6 @@ function localeTagForNumbers(locale: TourPageUi['locale']): string {
   return 'tr-TR'
 }
 
-function reviewsCountHeading(count: number | undefined, locale: TourPageUi['locale'], numLocale: string): string {
-  if (count == null)
-    return locale === 'en' ? 'reviews' : locale === 'de' ? 'Bewertungen' : locale === 'ru' ? 'отзывов' : 'yorum'
-  const n = count.toLocaleString(numLocale)
-  if (locale === 'en') return `${n} reviews`
-  if (locale === 'de') return `${n} Bewertungen`
-  if (locale === 'ru') return `${n} отзывов`
-  return `${n} yorum`
-}
-
 function verifiedGuestLabel(locale: TourPageUi['locale']): string {
   if (locale === 'en') return 'Verified guest'
   if (locale === 'de') return 'Verifizierter Gast'
@@ -84,15 +74,6 @@ function closeLabel(locale: TourPageUi['locale']): string {
   return 'Kapat'
 }
 
-/** Puan özeti satırı ("Google'da 2.971 yorum") ve dış bağlantının etiketi. */
-function summaryCountLabel(count: string, source: string | undefined, locale: TourPageUi['locale']): string {
-  const src = source?.trim()
-  if (locale === 'en') return src ? `${count} reviews on ${src}` : `${count} reviews`
-  if (locale === 'de') return src ? `${count} Bewertungen auf ${src}` : `${count} Bewertungen`
-  if (locale === 'ru') return src ? `${count} отзывов в ${src}` : `${count} отзывов`
-  return src ? `${src}'da ${count} yorum` : `${count} yorum`
-}
-
 function allReviewsLabel(locale: TourPageUi['locale']): string {
   if (locale === 'en') return 'See all reviews'
   if (locale === 'de') return 'Alle Bewertungen ansehen'
@@ -118,7 +99,9 @@ export default function ReviewsSection({
     .filter((g) => (g.text && g.text.trim()) || g.photos.length > 0)
     .map((g) => ({
       key: g.id,
+      verified: true,
       name: g.displayName,
+      sourceLabel: verifiedGuestLabel(locale),
       dateLabel: reviewMonthLabel(g.tourDate ?? g.createdAt, locale),
       description: g.text ?? '',
       rating: g.rating,
@@ -133,16 +116,17 @@ export default function ReviewsSection({
     liveRating?.reviewCount ??
     (typeof reviewsSection?.reviewCount === 'number' ? reviewsSection.reviewCount : undefined)
   const numLocale = localeTagForNumbers(tourUi.locale)
-  const headingText = reviewsCountHeading(reviewCount, tourUi.locale, numLocale)
-  const ratingValue =
-    liveRating?.rating ?? (typeof reviewsSection?.ratingValue === 'number' ? reviewsSection.ratingValue : undefined)
-  const sourceLabel = liveRating ? 'Google' : reviewsSection?.sourceLabel
+  const itemsFromGoogle = /google/i.test(reviewsSection?.sourceLabel ?? 'Google')
+  // Google işareti yalnızca kaynak açıkça Google girildiyse (ya da puan Google'dan canlı geliyorsa) çıkar.
+  const itemsMarkedGoogle = /google/i.test(reviewsSection?.sourceLabel ?? '')
   const allReviewsHref =
     reviewsSection?.moreLinkUrl?.trim() || reviewsUrl?.trim() || liveRating?.mapsUrl?.trim() || null
 
   const sanityItems: ReviewListItem[] = allItems.map((it) => ({
     name: it.name,
-    dateLabel: it.title || '',
+    fromGoogle: itemsMarkedGoogle,
+    sourceLabel: itemsFromGoogle ? tourUi.reviewExcerptSourceLabel : reviewsSection?.sourceLabel,
+    title: it.title?.trim() || null,
     description: it.description,
     rating: typeof it.rating === 'number' ? it.rating : 5,
     avatarSrc: it.avatar?.asset ? urlFor(it.avatar.asset).width(88).height(88).auto('format').url() : it.avatar?.url ?? null,
@@ -151,55 +135,23 @@ export default function ReviewsSection({
   const listItems = [...guestItems, ...sanityItems]
 
   return (
-    <section
-      id="all-reviews"
-      className={`${styles.sectionWrapper} scroll-mt-24`}
-      aria-labelledby="tour-reviews-heading"
-    >
-      <div className={styles.header}>
-        <h2 id="tour-reviews-heading" className="tourSectionHeading">
-          {headingText}
-        </h2>
-      </div>
-
-      {/* Puan özeti — yalnızca Sanity'de dolu alanlar (ratingValue,
-          reviewCount, sourceLabel, moreLinkUrl). Yıldız dağılımı verisi
-          olmadığı için dağılım çubuğu gösterilmiyor. */}
-      {typeof ratingValue === 'number' && ratingValue > 0 && (
-        <div className={styles.summary}>
-          <div className={styles.summaryScore}>
-            <span className={styles.summaryValue}>
-              {ratingValue.toLocaleString(numLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-            </span>
-            <div className={styles.summaryText}>
-              <span className={styles.stars} aria-label={`${ratingValue} / 5`}>
-                {Array.from({ length: 5 }, (_, i) => (
-                  <span key={i} style={{ color: i < Math.round(ratingValue) ? 'rgb(245, 166, 35)' : '#dcdce6' }}>
-                    ★
-                  </span>
-                ))}
-              </span>
-              {reviewCount != null && (
-                <span className={styles.summaryCount}>
-                  {summaryCountLabel(reviewCount.toLocaleString(numLocale), sourceLabel, tourUi.locale)}
-                </span>
-              )}
-            </div>
-          </div>
-          {allReviewsHref && (
-            <a href={allReviewsHref} target="_blank" rel="noopener noreferrer" className={styles.summaryLink}>
-              {reviewsSection?.moreLinkText?.trim() || allReviewsLabel(tourUi.locale)}
-            </a>
-          )}
-        </div>
-      )}
+    <section id="all-reviews" className="scroll-mt-24" aria-labelledby="tour-reviews-heading">
+      <h2 id="tour-reviews-heading" className="tourSectionHeading">
+        {reviewCount != null
+          ? `${reviewCount.toLocaleString(numLocale)} ${tourUi.reviewsCountSuffix}`
+          : tourUi.reviewsSectionTitle}
+      </h2>
 
       <ReviewsList
         items={listItems}
-        verifiedGuestLabel={verifiedGuestLabel(tourUi.locale)}
         loadMoreLabel={loadMoreLabel(tourUi.locale)}
         readMoreLabel={readMoreLabel(tourUi.locale)}
         closeLabel={closeLabel(tourUi.locale)}
+        allReviews={
+          allReviewsHref
+            ? { href: allReviewsHref, label: allReviewsLabel(tourUi.locale) }
+            : null
+        }
         guestLabels={{
           photosTitle: guestText.photosTitle,
           showOriginal: guestText.showOriginal,

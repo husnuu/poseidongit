@@ -276,3 +276,82 @@
     height: 44px;
   }
 }
+
+/* ── Tur ve rezervasyon sayfası: aralıklı satırlar, gri soru metni, degrade düğmeler.
+   Feribot, yat ve sık sorulanlar sayfaları yukarıdaki düzeni kullanır. ── */
+.tour {
+  margin: 0;
+  max-width: none;
+}
+
+.tour .accordionItem,
+.tour .accordionItem:last-child {
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.tour .accordionItemLine {
+  gap: 13px;
+  padding: 23px 0;
+}
+
+.tour .accordionItem:first-child .accordionItemLine {
+  padding-top: 4px;
+}
+
+.tour .accordionItemTitle {
+  font-size: 16px;
+  font-weight: 500;
+  color: #58595b;
+}
+
+.tour .accordionItemIcon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.4;
+}
+
+.tour .accordionItemContentInner {
+  padding: 0 0 0 34px;
+}
+
+.tour .accordionItemContent[data-open='true'] .accordionItemContentInner {
+  padding-bottom: 24px;
+}
+
+.tour .accordionItemParagraph {
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 500;
+}
+
+.tour .missingQuestion {
+  margin-top: 36px;
+  gap: 22px;
+}
+
+.tour .missingQuestionLeft p {
+  font-size: 18px;
+}
+
+.tour .contactBtn {
+  background: linear-gradient(to right, var(--primary, #2168b8), #4f8dc7);
+}
+
+.tour .whatsappBtn {
+  background: linear-gradient(to right, #5ccb70, #3c8a78);
+}
+
+@media (max-width: 640px) {
+  .tour .accordionItemLine {
+    padding: 18px 0;
+  }
+
+  .tour .accordionItemTitle,
+  .tour .accordionItemParagraph {
+    font-size: 15px;
+  }
+
+  .tour .missingQuestionLeft p {
+    font-size: 16px;
+  }
+}

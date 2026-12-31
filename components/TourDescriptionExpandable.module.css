@@ -1,63 +1,3 @@
-/* Dış margin kaldırıldı (ritim page.tsx'te). Tur başlığı .tourSectionHeading'e
-   bağlandı; kendi alt boşluğunu taşıdığı için satırın margin'i sıfırlandı ve
-   ikon, başlığın alt çizgisiyle çakışmasın diye üste hizalandı.
-   .headingYacht/.headingRowYacht bilinçli yat varyantı — dokunulmadı. */
-.section {
-}
-
-.headingRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 0;
-}
-
-.headingRowYacht {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.headingIconWrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #f1f5f9;
-  color: var(--secondary, #131719);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.headingIconWrapYacht {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--primary, #2168b8);
-}
-
-.headingYacht {
-  font-family: var(--font-family), sans-serif;
-  font-weight: 700;
-  font-size: 15px;
-  line-height: 22px;
-  text-transform: uppercase;
-  color: var(--primary, #2168b8);
-  margin: 0;
-  letter-spacing: 0.02em;
-}
-
-
-@media (min-width: 640px) {
-  .heading {
-    font-size: 21px;
-  }
-}
-
 .content {
   font-family: var(--font-family), sans-serif;
   font-weight: 400;
@@ -67,60 +7,24 @@
   box-sizing: border-box;
 }
 
-/* ── Timeline item ── */
-.timelineItem {
-  display: flex;
-  align-items: stretch;
-  gap: 14px;
-  position: relative;
-}
-
-.timelineItem:last-child .timelineLine {
-  display: none;
-}
-
-.timelineLeft {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-  width: 20px;
-  padding-top: 2px;
-}
-
-.timelineIconWrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  /* Öne Çıkanlar / tur kartlarındaki ikonlarla aynı muted ton — tutarlılık için. */
-  color: #8a99ad;
-  flex-shrink: 0;
-}
-
-.timelineLine {
-  flex: 1;
-  width: 2px;
-  background: #d1d5db;
-  margin: 4px 0 0;
-  min-height: 16px;
-  border-radius: 1px;
-}
-
-.paragraphRow {
-  margin: 4px 0 18px;
+.plainParagraph {
+  margin: 0 0 14px;
   font-family: var(--font-family), sans-serif;
-  font-weight: 400;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--text-color, #58595b);
-  flex: 1;
-  min-width: 0;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #58595b;
 }
 
-.timelineItem:last-child .paragraphRow {
-  margin-bottom: 4px;
+.plainParagraph:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .plainParagraph {
+    font-size: 15px;
+    line-height: 1.65;
+  }
 }
 
 .contentCollapsed {
@@ -142,8 +46,7 @@
   );
 }
 
-/* Kalın mavi metin ve sağda ince "˅". Altı çizgi istenmedi; hover'da
-   yalnızca renk açılıyor ve ok hafifçe aşağı kayıyor. */
+/* Vurgulu mavi metin (.more-link-label) ve sağda ince "˅". */
 .toggle {
   margin-top: 18px;
   border: 0;
@@ -161,10 +64,6 @@
   padding: 0;
   text-align: left;
   transition: color 0.15s ease;
-}
-
-.toggleLabel {
-  text-decoration: none;
 }
 
 .toggle:hover {

@@ -1,10 +1,10 @@
+import { FileCheck2, MapPin, PawPrint, ReceiptText, ScrollText, Wallet, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PortableText, type PortableTextComponents } from '@portabletext/react'
 import type { PortableTextBlock, PortableTextSpan } from '@portabletext/types'
 import type { YachtRentalDocument } from '@/lib/yachtTypes'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
-import headingStyles from '@/components/yacht/yachtDetailHeading.module.css'
 import styles from './YachtPolicySections.module.css'
 
 /**
@@ -60,25 +60,10 @@ function RichPolicyText({ blocks }: { blocks: PortableTextBlock[] }) {
   )
 }
 
-function CheckLine({ children }: { children: ReactNode }) {
-  return (
-    <li className={styles.checkItem}>
-      <span className={styles.checkMark} aria-hidden>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path
-            d="M5 12.5l4.5 4L19 7"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-      <span>{children}</span>
-    </li>
-  )
-}
+/** Başlıktaki "Kalkış Noktası" satırı bu satıra iner. */
+export const YACHT_MARINA_ANCHOR = 'marina-info'
 
+/** "Kiralama öncesi bilgiler": tur sayfasındaki "Tur öncesi bilgiler" (TourPreInfo) ile aynı düzen. */
 export default function YachtPolicySections({
   yacht,
   locale = 'tr',
@@ -89,87 +74,79 @@ export default function YachtPolicySections({
   const ui = getYachtUi(locale)
   const cancel = yacht.cancellationPaymentPolicies
   const cancelUrl = yacht.cancellationCheckPriceUrl?.trim()
-  const cancelLinkLabel = yacht.cancellationCheckPriceLabel?.trim() || ui.policyCancelCheckPriceDefault
   const licence = yacht.sailingLicenceRequired?.trim()
   const pets = yacht.petsPolicy?.trim()
   const methods = yacht.paymentMethodsAccepted?.filter((m) => m?.trim()) ?? []
   const marina = yacht.marinaInformation
+  const terms = yacht.termsAndNotes?.trim()
 
-  const blocks: { key: string; title: string; body: ReactNode }[] = []
+  const rows: { key: string; icon: LucideIcon; title: string; body: ReactNode; id?: string }[] = []
 
+  if (marina?.length) {
+    rows.push({
+      key: 'marina',
+      id: YACHT_MARINA_ANCHOR,
+      icon: MapPin,
+      title: ui.policyMarinaTitle,
+      body: <RichPolicyText blocks={marina} />,
+    })
+  }
   if (cancel?.length) {
-    blocks.push({
+    rows.push({
       key: 'cancel',
+      icon: ReceiptText,
       title: ui.policyCancelTitle,
       body: (
-        <div className={styles.rich}>
+        <>
           <RichPolicyText blocks={cancel} />
           {cancelUrl ? (
-            <p className={styles.linkWrap}>
+            <p>
               <a href={cancelUrl} className={styles.inlineLink} target="_blank" rel="noopener noreferrer">
-                {cancelLinkLabel}
+                {yacht.cancellationCheckPriceLabel?.trim() || ui.policyCancelCheckPriceDefault}
               </a>
             </p>
           ) : null}
-        </div>
+        </>
       ),
     })
   }
-
-  if (licence) {
-    blocks.push({
-      key: 'licence',
-      title: ui.policyLicenceTitle,
-      body: <p className={styles.plain}>{licence}</p>,
-    })
-  }
-
-  if (pets) {
-    blocks.push({
-      key: 'pets',
-      title: ui.policyPetsTitle,
-      body: <p className={styles.plain}>{pets}</p>,
-    })
-  }
-
   if (methods.length > 0) {
-    blocks.push({
+    rows.push({
       key: 'pay',
+      icon: Wallet,
       title: ui.policyPaymentMethodsTitle,
-      body: (
-        <ul className={styles.checkList}>
-          {methods.map((m) => (
-            <CheckLine key={m}>{m}</CheckLine>
-          ))}
-        </ul>
-      ),
+      body: methods.map((m) => <p key={m}>{m}</p>),
+    })
+  }
+  if (licence) rows.push({ key: 'licence', icon: FileCheck2, title: ui.policyLicenceTitle, body: <p>{licence}</p> })
+  if (pets) rows.push({ key: 'pets', icon: PawPrint, title: ui.policyPetsTitle, body: <p>{pets}</p> })
+  if (terms) {
+    rows.push({
+      key: 'terms',
+      icon: ScrollText,
+      title: ui.termsNotesHeading,
+      body: <p className={styles.preserveLines}>{terms}</p>,
     })
   }
 
-  if (marina?.length) {
-    blocks.push({
-      key: 'marina',
-      title: ui.policyMarinaTitle,
-      body: (
-        <div className={styles.rich}>
-          <RichPolicyText blocks={marina} />
-        </div>
-      ),
-    })
-  }
-
-  if (blocks.length === 0) return null
+  if (rows.length === 0) return null
 
   return (
-    <div className={styles.wrap}>
-      {blocks.map((row) => (
-        <section key={row.key} className={styles.row} aria-labelledby={`yp-${row.key}`}>
-          <h2 id={`yp-${row.key}`} className={`${headingStyles.h2} ${styles.rowTitle}`}>
-            {row.title}
-          </h2>
-          <div className={styles.rowBody}>{row.body}</div>
-        </section>
-      ))}
-    </div>
+    <section aria-labelledby="yacht-pre-info-heading">
+      <h2 id="yacht-pre-info-heading" className="tourSectionHeading">
+        {ui.preInfoHeading}
+      </h2>
+      <ul className={styles.rows}>
+        {rows.map(({ key, id, icon: Icon, title, body }) => (
+          <li key={key} id={id} className={styles.row}>
+            <Icon className={styles.rowIcon} strokeWidth={1.75} aria-hidden />
+            <div className={styles.rowText}>
+              <h3 className={styles.rowTitle}>{title}</h3>
+              <div className={styles.rowBody}>{body}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

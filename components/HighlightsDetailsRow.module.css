@@ -1,138 +1,54 @@
-/* Dış margin kaldırıldı: bölümler arası ritmi artık tur sayfası (page.tsx)
-   tek bir space-y ile yönetiyor. Başlık stili .tourSectionHeading'de
-   (globals.css) — buradaki kopya silindi. */
+/* Öne çıkanlar: ikon ve kutu yok; mavi noktalı düz liste.
+   Dış boşluk sayfada (page.tsx), başlık .tourSectionHeading'de. */
 .wrapper {
   width: 100%;
-  max-width: none;
 }
 
-/* 2-column grid on desktop */
 .grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .item {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 14px 16px 14px 0;
-  border-radius: 10px;
-  /* Kademeli giriş: öğeler, ScrollReveal sarmalayıcısı görünür olunca
-     sırayla (70ms arayla) belirir — tek blok hâlinde "pat" diye değil.
-     transition + transition-delay DEĞİL, animation + animation-delay:
-     sınıf eklendiği anda yeni eşleşen bir kuraldaki transition-delay
-     Chromium'da güvenilir okunmuyordu (sonda: 320ms gecikmeli öğe 60ms'de
-     zaten 0.98 opaklıktaydı). `both` dolgu modu gecikme boyunca opacity:0'ı
-     kesin tutar. */
-  opacity: 0;
-  transition: background-color 0.2s ease;
+  position: relative;
+  padding-left: 34px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #58595b;
 }
 
-.item:nth-child(even) {
-  padding-left: 24px;
-}
-
-@keyframes hlItemIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-:global(.scroll-reveal-visible) .item {
-  animation: hlItemIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-:global(.scroll-reveal-visible) .item:nth-child(1) { animation-delay: 0.1s; }
-:global(.scroll-reveal-visible) .item:nth-child(2) { animation-delay: 0.17s; }
-:global(.scroll-reveal-visible) .item:nth-child(3) { animation-delay: 0.24s; }
-:global(.scroll-reveal-visible) .item:nth-child(4) { animation-delay: 0.31s; }
-:global(.scroll-reveal-visible) .item:nth-child(5) { animation-delay: 0.38s; }
-:global(.scroll-reveal-visible) .item:nth-child(6) { animation-delay: 0.45s; }
-:global(.scroll-reveal-visible) .item:nth-child(n + 7) { animation-delay: 0.5s; }
-
-/* Hover: ikon marka mavisine döner ve hafifçe büyür, satır çok açık bir
-   zemin alır — öğenin "canlı" olduğunu hissettirir, bağlantı değil. */
-.item:hover .iconBox {
-  color: var(--primary, #2168b8);
-  transform: scale(1.12);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .item {
-    opacity: 1;
-  }
-  :global(.scroll-reveal-visible) .item {
-    animation: none;
-  }
-  .item:hover .iconBox {
-    transform: none;
-  }
-}
-
-/* Tur kartlarındaki süre/kalkış ikonlarıyla (TourCard.tsx META_ICON_COLOR)
-   birebir aynı mavimsi-gri ton. */
-.iconBox {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #8a99ad;
-  margin-top: 2px;
-  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.textBlock {
-  flex: 1;
-  min-width: 0;
-  padding-top: 4px;
+.item::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: calc(0.8em - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary, #2168b8);
 }
 
 .title {
-  font-family: var(--font-family), sans-serif;
-  font-size: 15px;
   font-weight: 700;
-  color: var(--secondary, #131719);
-  margin: 0 0 4px 0;
-  line-height: 1.4;
 }
 
-.desc {
-  font-family: var(--font-family), sans-serif;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--text-color, #58595b);
-  margin: 0;
-}
-
-/* Mobile: single column */
 @media (max-width: 640px) {
   .grid {
-    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .item {
-    padding: 12px 0;
+    padding-left: 26px;
+    font-size: 15px;
   }
 
-  .item:nth-child(even) {
-    padding-left: 0;
-  }
-
-  .iconBox {
-    width: 26px;
-    height: 26px;
-  }
-
-  .title {
-    font-size: 14px;
-  }
-
-  .desc {
-    font-size: 13px;
+  .item::before {
+    left: 4px;
   }
 }

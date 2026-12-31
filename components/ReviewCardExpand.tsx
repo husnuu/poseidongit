@@ -11,7 +11,7 @@ interface ReviewCardExpandProps {
 
 export default function ReviewCardExpand({
   text,
-  maxChars = 130,
+  maxChars = 180,
   readMoreLabel = 'Devamını oku',
   onReadMore,
 }: ReviewCardExpandProps) {
@@ -19,14 +19,15 @@ export default function ReviewCardExpand({
   // preventing surrogate pairs (e.g. emoji) from being split in half.
   const chars = Array.from(text)
   const isLong = chars.length > maxChars
-  const displayText = isLong ? chars.slice(0, maxChars).join('').trimEnd() + '…' : text
+  // Son kelime yarıda kalmasın diye boşluktan kesilir.
+  const displayText = isLong ? chars.slice(0, maxChars).join('').replace(/\s+\S*$/, '').replace(/[\s,.;:!–-]+$/, '') + '…' : text
 
   return (
     <p className={styles.cardDesc}>
       {displayText}
       {isLong && (
         <button type="button" className={styles.readMore} onClick={onReadMore}>
-          {readMoreLabel}
+          <span className="more-link-label">{readMoreLabel}</span>
         </button>
       )}
     </p>

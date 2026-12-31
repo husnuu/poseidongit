@@ -26,33 +26,6 @@ function CheckIcon() {
   )
 }
 
-function DemandIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
-      className={styles.noteIcon}
-    >
-      <path
-        d="M12 22C6.477 22 2 17.523 2 12C2 6.477 6.477 2 12 2C17.523 2 22 6.477 22 12C22 17.523 17.523 22 12 22Z"
-        stroke="#fc6c4f"
-        strokeWidth="2"
-      />
-      <path
-        d="M12 7V12L15 14"
-        stroke="#fc6c4f"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 interface StickyInquiryCardProps {
   priceLabel?: string
   priceValue: string
@@ -81,28 +54,31 @@ export default function StickyInquiryCard({
   const noteTitle = inquiryCard?.noteTitle?.trim() || ui.defaultNoteTitle
   const noteSubtitle = inquiryCard?.noteSubtitle?.trim() || ui.defaultNoteSubtitle
 
-  // "/ gün" | "/ gece" gibi kısa birim ekleri fiyatın hemen yanında, aynı satırda
-  // gösterilsin (daha derli toplu); seçili tarih veya konaklama özeti gibi daha
-  // uzun metinler ise eskisi gibi alt satırda kalsın.
-  const trimmedMeta = priceMeta?.trim() || null
-  const inlineSuffix = trimmedMeta?.startsWith('/') ? trimmedMeta : null
-  const belowMeta = inlineSuffix ? null : trimmedMeta
+  // "/ gece" gibi kısa birim eki fiyatın yanında; seçili tarih veya konaklama özeti alt satırda.
+  const meta = priceMeta?.trim() || null
+  const unit = meta?.startsWith('/') ? meta : null
 
   return (
     <div className={styles.sidebar}>
-      <div className={styles.content}>
+      <div className={`${styles.content} ${styles.tourCard}`}>
         <h2 className={styles.title}>{title}</h2>
 
-        <div className={styles.priceBlock}>
-          {priceLabel ? <span className={styles.priceFrom}>{priceLabel}</span> : null}
-          <span className={styles.priceValueRow}>
-            <span className={styles.priceValue}>{priceValue}</span>
-            {inlineSuffix ? <span className={styles.priceSuffix}>{inlineSuffix}</span> : null}
-          </span>
-          {belowMeta ? <span className={styles.depositLine}>{belowMeta}</span> : null}
+        <div className={styles.tourPrice}>
+          <p className={styles.tourPriceLine}>
+            {priceLabel ? `${priceLabel} ` : null}
+            <span className={styles.tourPriceValue}>
+              {priceValue}
+              {unit ? ` ${unit}` : null}
+            </span>
+          </p>
+          {meta && !unit ? <span className={styles.depositLine}>{meta}</span> : null}
         </div>
 
-        <ul className={styles.list}>
+        <button type="button" className={styles.ctaButton} onClick={onOpenInquiry}>
+          {ctaText}
+        </button>
+
+        <ul className={`${styles.list} ${styles.listBelow}`}>
           {trustBadges.map((badge, index) => (
             <li key={index} className={styles.listItem}>
               <CheckIcon />
@@ -111,17 +87,9 @@ export default function StickyInquiryCard({
           ))}
         </ul>
 
-        <button type="button" className={styles.ctaButton} onClick={onOpenInquiry}>
-          {ctaText}
-        </button>
-
-        <div className={styles.note} role="note">
-          <DemandIcon />
-          <div className={styles.noteText}>
-            <p className={styles.noteTitle}>{noteTitle}</p>
-            <p className={styles.noteSubtitle}>{noteSubtitle}</p>
-          </div>
-        </div>
+        <p className={styles.cardNote}>
+          <strong>{noteTitle}:</strong> {noteSubtitle}
+        </p>
       </div>
     </div>
   )

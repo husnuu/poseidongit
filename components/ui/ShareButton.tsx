@@ -25,10 +25,7 @@ interface ShareButtonProps {
   label?: string
 }
 
-/** Kart görselinin üstünde, favori (kalp) butonunun altında duran yuvarlak
-    paylaşım butonu — tur sayfasındaki (PhotoGrid) paylaşım penceresiyle
-    birebir aynı popup'ı açar (kopyala / WhatsApp / e-posta / Telegram /
-    Facebook / X). */
+/** Kart görselinin üstünde, favori düğmesinin altındaki paylaşım düğmesi; SharePopup'ı açar. */
 export default function ShareButton({ title, description, imageUrl, path, locale, className, label }: ShareButtonProps) {
   const [open, setOpen] = useState(false)
 

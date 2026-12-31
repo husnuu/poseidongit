@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 function parseBody(body: unknown): {
   name?: string
   groupSize?: number
+  tourDate?: string
   email?: string
   phone?: string
   message?: string
@@ -24,6 +25,13 @@ function parseBody(body: unknown): {
       : typeof b.groupSize === 'string'
         ? parseInt(b.groupSize, 10)
         : undefined
+  // İsteğe bağlı; takvimde olmayan bir gün gelirse yok sayılır.
+  const rawDate = typeof b.tourDate === 'string' ? b.tourDate.trim() : ''
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(`${rawDate}T12:00:00Z`) : null
+  const tourDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().startsWith(rawDate)
+      ? rawDate
+      : undefined
   const email =
     typeof b.email === 'string' ? b.email.trim().toLowerCase().slice(0, 254) : undefined
   const phoneSan = typeof b.phone === 'string' ? sanitizePhoneDisplay(b.phone, 48) : ''
@@ -31,7 +39,7 @@ function parseBody(body: unknown): {
   const message =
     typeof b.message === 'string' ? sanitizeMultilineText(b.message, 4000) : undefined
   const turnstileToken = typeof b.turnstileToken === 'string' ? b.turnstileToken.trim() : undefined
-  return { name, groupSize, email, phone, message, turnstileToken }
+  return { name, groupSize, tourDate, email, phone, message, turnstileToken }
 }
 
 export async function POST(request: Request) {
@@ -57,7 +65,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { name, groupSize, email, message, turnstileToken } = data
+    const { name, groupSize, tourDate, email, message, turnstileToken } = data
     const phone = data.phone
 
     if (!name || name.length < 2) {
@@ -68,7 +76,7 @@ export async function POST(request: Request) {
     }
     if (typeof groupSize !== 'number' || Number.isNaN(groupSize) || groupSize < 1) {
       return NextResponse.json(
-        { error: 'Grup büyüklüğü en az 1 olmalıdır.' },
+        { error: 'Kişi sayısı en az 1 olmalıdır.' },
         { status: 400 }
       )
     }
@@ -110,6 +118,7 @@ export async function POST(request: Request) {
     const payload = {
       name,
       groupSize,
+      ...(tourDate ? { tourDate } : {}),
       email,
       ...(phone ? { phone } : {}),
       message,

@@ -228,7 +228,7 @@ export default defineType({
       name: 'tourVideo',
       title: 'Tur Videosu',
       type: 'object',
-      description: 'Tur tanıtım videosu ayarları',
+      description: 'Tur sayfasının üstündeki galeride "Videoyu izle" düğmesiyle açılır.',
       fields: [
         defineField({
           name: 'enabled',
@@ -289,6 +289,15 @@ export default defineType({
           title: 'Video Açıklaması',
           type: 'string',
           description: 'Video altında gösterilecek açıklama metni',
+          hidden: ({ parent }) => !parent?.enabled,
+        }),
+        defineField({
+          name: 'showFirst',
+          title: 'Videoyu en başta göster',
+          type: 'boolean',
+          description:
+            'Açıksa galerinin ilk fotoğrafının ortasında büyük bir oynat düğmesi çıkar. Kapalıyken video yalnızca "Videoyu izle" düğmesinden açılır.',
+          initialValue: false,
           hidden: ({ parent }) => !parent?.enabled,
         }),
       ],

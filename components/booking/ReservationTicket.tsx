@@ -1,56 +1,26 @@
 'use client'
 
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
-import { useEffect, useState } from 'react'
-import { CalendarDays, Clock, Crown, MapPin, Ship, Users } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import styles from './ReservationTicket.module.css'
 
 type L = Record<string, string>
 
-const TOTAL_PRICE_LABEL: L = { tr: 'Toplam ücret', en: 'Total price', de: 'Gesamtpreis', ru: 'Итого' }
+const TOTAL_PRICE_LABEL: L = { tr: 'Toplam Ücret:', en: 'Total price:', de: 'Gesamtpreis:', ru: 'Итого:' }
 const MEETING_POINT_LABEL: L = { tr: 'Hareket noktası', en: 'Departure point', de: 'Abfahrtsort', ru: 'Место отправления' }
-const BOAT_LABEL: L = { tr: 'Tekne', en: 'Boat', de: 'Boot', ru: 'Лодка' }
+const BOAT_LABEL: L = { tr: 'Tekneniz', en: 'Your boat', de: 'Ihr Boot', ru: 'Ваш корабль' }
 const CLASS_LABEL: L = { tr: 'Sınıf', en: 'Class', de: 'Klasse', ru: 'Класс' }
 const LOCA_LABEL: L = { tr: 'Loca', en: 'Booth', de: 'Loge', ru: 'Ложа' }
-const GUEST_LABEL: L = { tr: 'Misafir', en: 'Guests', de: 'Gäste', ru: 'Гости' }
+const GUEST_LABEL: L = { tr: 'Misafir:', en: 'Guests:', de: 'Gäste:', ru: 'Гости:' }
 const DATE_LABEL: L = { tr: 'Tarih', en: 'Date', de: 'Datum', ru: 'Дата' }
 const TIME_LABEL: L = { tr: 'Kalkış saati', en: 'Departure', de: 'Abfahrt', ru: 'Отправление' }
-const PENDING_LABEL: L = { tr: 'Seçilmedi', en: 'Not selected', de: 'Nicht gewählt', ru: 'Не выбрано' }
+const DATE_PENDING_LABEL: L = { tr: 'Tarih seçilmedi', en: 'No date selected', de: 'Kein Datum gewählt', ru: 'Дата не выбрана' }
+const TEAR_LABEL: L = { tr: 'Buradan yırtın', en: 'Tear here', de: 'Hier abreißen', ru: 'Линия отрыва' }
 const PRICE_PENDING_LABEL: L = {
   tr: 'Sınıf seçiminden sonra',
   en: 'After choosing a class',
   de: 'Nach Klassenwahl',
   ru: 'После выбора класса',
-}
-/** Sitenin logosu (header/footer ile aynı kaynak: siteSettings.logo), aynı
-    origin'deki /api/site-logo üzerinden. Bilet birden fazla adımda tekrar
-    çizildiği için tek bir istekle çekilip modül düzeyinde saklanıyor. */
-type SiteLogo = { url: string; alt: string } | null
-let logoPromise: Promise<SiteLogo> | null = null
-function loadSiteLogo(): Promise<SiteLogo> {
-  if (!logoPromise) {
-    logoPromise = fetch('/api/site-logo')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((row: { url?: string | null; alt?: string | null } | null) =>
-        row?.url ? { url: row.url, alt: row.alt || 'Poseidon' } : null,
-      )
-      .catch(() => null)
-  }
-  return logoPromise
-}
-
-function useSiteLogo(): SiteLogo {
-  const [logo, setLogo] = useState<SiteLogo>(null)
-  useEffect(() => {
-    let alive = true
-    loadSiteLogo().then((l) => {
-      if (alive) setLogo(l)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-  return logo
 }
 
 const CONFIRMATION_EMAIL_LABEL: L = {
@@ -93,6 +63,14 @@ export function boatNameForTour(tour?: { slug?: string | null; ticketBoatName?: 
   return DEFAULT_BOAT_NAME
 }
 
+/** Biletteki "Hareket noktası" bağlantısı: Sanity'deki "Nerede" bölümünün harita linki. */
+export function meetingMapHrefForTour(
+  tour?: { whereSection?: { enabled?: boolean | null; locationMapLink?: string | null } | null } | null,
+): string | null {
+  const href = tour?.whereSection?.enabled ? tour.whereSection.locationMapLink?.trim() : null
+  return href && /^https?:\/\//.test(href) ? href : null
+}
+
 export interface ReservationTicketGuestLine {
   /** Örn. "1" veya "2 Yetişkin" */
   label: string
@@ -103,12 +81,12 @@ export interface ReservationTicketGuestLine {
 export interface ReservationTicketRow {
   label: string
   value: string
-  /** true ise kapora satırı gibi vurgulu (turuncu) gösterilir. */
+  /** true ise kapora satırı gibi vurgulu gösterilir. */
   emphasis?: boolean
 }
 
 export interface ReservationTicketProps {
-  ui: BookingWizardUi
+  ui: Pick<BookingWizardUi, 'locale' | 'numberLocale'>
   tourTitle: string
   /** Örn. "Tam Gün (yaklaşık 7 saat)" — sadece gerçek veri varsa gösterilir. */
   durationText?: string | null
@@ -116,6 +94,8 @@ export interface ReservationTicketProps {
   hostName?: string | null
   /** Örn. "Çeşme Sahil" — sadece gerçek veri varsa gösterilir. */
   meetingLocation?: string | null
+  /** Varsa hareket noktası haritaya bağlanır. */
+  meetingMapHref?: string | null
   /** Seçilen bilet sınıfının görünen adı (örn. "First Class") — seçilmediyse gösterilmez. */
   classLabel?: string | null
   /** First Class için seçilen loca numaraları (örn. ["L1", "L2"]) — sadece First Class'ta ve seçim yapıldıysa gösterilir. */
@@ -125,134 +105,145 @@ export interface ReservationTicketProps {
   dateLabel?: string | null
   /** Örn. "10:50" — tur için tanımlıysa. */
   timeLabel?: string | null
+  /** Büyük mavi satırın ekran okuyucu adı (varsayılan: kalkış saati). */
+  timeSrLabel?: string
+  /** Tarih seçilmeden sağ parçada yazı yerine gri kutular gösterilir (yat kiralama). */
+  skeleton?: boolean
+  /** Ücret yokken gösterilecek yazı (varsayılan: "Sınıf seçiminden sonra"). */
+  pricePendingText?: string
   /** Toplam ücret (₺) — sınıf seçilmeden hesaplanamıyorsa null (yer tutucu gösterilir, uydurma değer yok). */
   totalValue?: number | null
-  /** Kapora / kalan tutar satırları — verilirse bilete, yırtık bir kesik çizginin
-      altında, aynı kartın devamı olarak eklenir (3. adımda). */
+  /** Ekstra / kapora / kalan tutar satırları — biletin altında listelenir (3. adımda). */
   breakdownRows?: ReservationTicketRow[]
   /** Girilmişse biletin altında "Onay e-postası şu adrese gönderilecek: …" notu gösterilir. */
   confirmationEmail?: string | null
 }
 
-/** Biniş kartı (boarding pass) görünümlü rezervasyon özeti: üstte degrade
-    başlık bandı (E-Bilet + tur adı + süre), ortada ikonlu bilgi alanları,
-    yan çentikli kesik çizgi ve altta toplam ücret + dekoratif barkod.
-    Henüz seçilmemiş alanlar (tarih/fiyat) uydurma değer yerine "Seçilmedi"
-    gibi soluk bir yer tutucuyla gösterilir. */
+/** Yırtmalı bilet görünümlü rezervasyon özeti: solda tur adı ve sefer bilgileri,
+    kesik çizginin sağında saat, tarih ve toplam ücret. Henüz seçilmemiş
+    alanlar uydurma değer yerine soluk bir yer tutucuyla gösterilir. */
 export default function ReservationTicket({
   ui,
   tourTitle,
   durationText,
   hostName,
   meetingLocation,
+  meetingMapHref,
   classLabel,
   locaIds,
   guestLines,
   dateLabel,
   timeLabel,
+  timeSrLabel,
+  skeleton = false,
+  pricePendingText,
   totalValue,
   breakdownRows,
   confirmationEmail,
 }: ReservationTicketProps) {
   const t = (m: L) => m[ui.locale] ?? m.tr
-  const logo = useSiteLogo()
   const locaIdsClean = (locaIds ?? []).filter((x) => x?.trim())
   const guestText = guestLines
     .map((g) => `${g.label}${g.unitPriceText ? ` × ${g.unitPriceText}` : ''}`)
     .join(', ')
 
-  const fields: { key: string; Icon: typeof Clock; label: string; value: string | null; wide?: boolean }[] = [
-    { key: 'date', Icon: CalendarDays, label: t(DATE_LABEL), value: dateLabel ?? null },
-    { key: 'time', Icon: Clock, label: t(TIME_LABEL), value: dateLabel ? (timeLabel ?? null) : null },
-    ...(meetingLocation ? [{ key: 'meet', Icon: MapPin, label: t(MEETING_POINT_LABEL), value: meetingLocation }] : []),
-    ...(hostName ? [{ key: 'boat', Icon: Ship, label: t(BOAT_LABEL), value: hostName }] : []),
-    ...(classLabel
-      ? [
-          {
-            key: 'class',
-            Icon: Crown,
-            label: t(CLASS_LABEL),
-            value: `${classLabel}${locaIdsClean.length > 0 ? ` · ${t(LOCA_LABEL)} ${locaIdsClean.join(', ')}` : ''}`,
-          },
-        ]
-      : []),
-    { key: 'guests', Icon: Users, label: t(GUEST_LABEL), value: guestText || null, wide: guestText.length > 18 },
-  ]
-  // Saat yalnızca tur için tanımlıysa ve tarih seçildiyse gösterilir; tarih
-  // seçiliyken saat tanımsızsa alanı hiç göstermiyoruz.
-  const visibleFields = fields.filter((f) => !(f.key === 'time' && dateLabel && !timeLabel))
+  const meetingText = meetingLocation?.trim()
 
   return (
     <>
-      <div className={styles.ticket}>
-        <div className={styles.top}>
-        {/* ── Başlık bandı ── */}
-        <div className={styles.head}>
-          <svg className={styles.headWave} viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden>
-            <path d="M0 35 C 100 10, 200 55, 300 32 S 500 8, 600 30 V60 H0 Z" fill="rgba(255,255,255,0.08)" />
-          </svg>
-          <div className={styles.headTop}>
-            {/* Logo yüklenene kadar aynı yükseklikte boş yer — bant zıplamasın. */}
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo.url} alt={logo.alt} className={styles.logo} />
-            ) : (
-              <span className={styles.logoPlaceholder} aria-hidden />
-            )}
-          </div>
-          <p className={styles.title}>{tourTitle}</p>
-          {durationText && (
-            <span className={styles.durationChip}>
-              <Clock size={13} strokeWidth={2.4} aria-hidden />
-              {durationText}
-            </span>
-          )}
-        </div>
-
-        {/* ── Bilgi alanları ── */}
-        <dl className={styles.fields}>
-          {visibleFields.map(({ key, Icon, label, value, wide }) => (
-            <div key={key} className={`${styles.field} ${wide ? styles.fieldWide : ''}`}>
-              <dt className={styles.fieldLabel}>
-                <Icon size={13} strokeWidth={2.4} aria-hidden />
-                {label}
-              </dt>
-              <dd className={`${styles.fieldValue} ${value ? '' : styles.fieldPending}`}>
-                {value ?? t(PENDING_LABEL)}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        </div>
-
-        {/* ── Alt kısım: kesik çizgi + toplam + barkod. Üst/alt parçaların
-            birleştiği köşeler mask ile gerçekten kesik (çentik). ── */}
-        <div className={styles.stub}>
-          <div className={styles.perforation} aria-hidden />
-          <div className={styles.totalRow}>
-            <div className={styles.totalBlock}>
-              <span className={styles.totalLabel}>{t(TOTAL_PRICE_LABEL)}</span>
-              {totalValue != null ? (
-                <span className={styles.totalValue}>{totalValue.toLocaleString(ui.numberLocale)} ₺</span>
-              ) : (
-                <span className={styles.totalPending}>{t(PRICE_PENDING_LABEL)}</span>
+      <div className={styles.papers}>
+        <div className={styles.ticket}>
+          <div className={styles.main}>
+            <p className={styles.title}>{tourTitle}</p>
+            <div className={styles.info}>
+              {durationText && <p className={styles.duration}>{durationText}</p>}
+              {hostName && (
+                <p>
+                  {t(BOAT_LABEL)} <span className={styles.accent}>{hostName}</span>
+                </p>
+              )}
+              {meetingText && (
+                <p>
+                  {t(MEETING_POINT_LABEL)}{' '}
+                  {meetingMapHref ? (
+                    <a href={meetingMapHref} target="_blank" rel="noopener noreferrer" className={styles.accent}>
+                      {meetingText}
+                      <ExternalLink className={styles.linkIcon} strokeWidth={2.4} aria-hidden />
+                    </a>
+                  ) : (
+                    <span className={styles.accent}>{meetingText}</span>
+                  )}
+                </p>
+              )}
+              {classLabel && (
+                <p>
+                  {t(CLASS_LABEL)}{' '}
+                  <span className={styles.accent}>
+                    {classLabel}
+                    {locaIdsClean.length > 0 && ` · ${t(LOCA_LABEL)} ${locaIdsClean.join(', ')}`}
+                  </span>
+                </p>
+              )}
+              {guestText && (
+                <p>
+                  {t(GUEST_LABEL)} <span className={styles.strong}>{guestText}</span>
+                </p>
               )}
             </div>
-            <span className={styles.barcode} aria-hidden />
           </div>
 
-          {breakdownRows && breakdownRows.length > 0 && (
-            <div className={styles.breakdown}>
-              {breakdownRows.map((row, i) => (
-                <div key={i} className={`${styles.breakdownRow} ${row.emphasis ? styles.breakdownRowEmphasis : ''}`}>
-                  <span className={styles.breakdownLabel}>{row.label}</span>
-                  <span className={styles.breakdownValue}>{row.value}</span>
-                </div>
-              ))}
+          <div className={styles.stub}>
+            <span className={styles.notchTop} aria-hidden />
+            <span className={styles.notchBottom} aria-hidden />
+            <span className={styles.tear} aria-hidden>
+              <span>{t(TEAR_LABEL)}</span>
+            </span>
+            <div>
+              {timeLabel && (
+                <p className={styles.time}>
+                  <span className="sr-only">{timeSrLabel ?? t(TIME_LABEL)}: </span>
+                  {timeLabel}
+                </p>
+              )}
+              {dateLabel ? (
+                <p className={styles.date}>
+                  <span className="sr-only">{t(DATE_LABEL)}: </span>
+                  {dateLabel}
+                </p>
+              ) : skeleton ? (
+                <>
+                  <span className="sr-only">{t(DATE_PENDING_LABEL)}</span>
+                  <span className={styles.skeleton} style={{ width: '72%', height: 24 }} aria-hidden />
+                  <span className={styles.skeleton} style={{ width: '92%', height: 16 }} aria-hidden />
+                </>
+              ) : (
+                <p className={styles.pending}>{t(DATE_PENDING_LABEL)}</p>
+              )}
             </div>
-          )}
+            <div>
+              <p className={styles.totalLabel}>{t(TOTAL_PRICE_LABEL)}</p>
+              {totalValue != null ? (
+                <p className={styles.totalValue}>{totalValue.toLocaleString(ui.numberLocale)} ₺</p>
+              ) : skeleton && !dateLabel ? (
+                <span className={styles.skeleton} style={{ width: '80%', height: 24 }} aria-hidden />
+              ) : (
+                <p className={styles.pending}>{pricePendingText ?? t(PRICE_PENDING_LABEL)}</p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
+
+      {breakdownRows && breakdownRows.length > 0 && (
+        <div className={styles.breakdown}>
+          {breakdownRows.map((row, i) => (
+            <div key={i} className={`${styles.breakdownRow} ${row.emphasis ? styles.breakdownRowEmphasis : ''}`}>
+              <span className={styles.breakdownLabel}>{row.label}</span>
+              <span className={styles.breakdownValue}>{row.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {confirmationEmail && (
         <p className={styles.emailNote}>
           {t(CONFIRMATION_EMAIL_LABEL)} <span className={styles.emailValue}>{confirmationEmail}</span>

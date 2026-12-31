@@ -1,282 +1,268 @@
-/* ── Wrapper: dış margin kaldırıldı (ritim page.tsx'te); başlık
-   .tourSectionHeading'de — kendi alt boşluğunu taşıdığı için .header'ın
-   ek margin'i çift boşluk yaratmasın diye sıfırlandı. ── */
-.sectionWrapper {
+/* Yorumlar. Kişi/yıldız/metin sınıflarını üstteki "Misafirlerimiz ne diyor?" da kullanır.
+   Bölümler arası boşluk sayfada (page.tsx) verilir. */
+
+/* Alt bölüm: tek sütun; solda daire, sağda isim, yıldız, kaynak ve metin */
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
 }
 
-.header {
-  margin: 0;
+.entry {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: start;
 }
 
-/* ── Star row: referans siteyle birebir aynı, metin karakteri ── */
+.entryName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #4b4f55;
+}
+
+.verified {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: #fff;
+  fill: #4a9be8;
+}
+
+.entryMeta {
+  margin: 6px 0 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #6b7480;
+}
+
+@media (max-width: 640px) {
+  .entries {
+    gap: 26px;
+  }
+
+  .entry {
+    column-gap: 14px;
+  }
+}
+
+.average {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.averageRow {
+  display: flex;
+  gap: 2px;
+}
+
+.averageRow > svg {
+  flex-shrink: 0;
+}
+
+/* Boş yıldız zemini: 4,8'de kalan parça kesik değil, soluk altın görünsün. */
+.averageRow:not(.averageFill) > svg {
+  fill: #fbdca6;
+}
+
+.averageFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+}
+
+.googleMark {
+  flex-shrink: 0;
+}
+
+.person .googleMark {
+  margin-left: auto;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
 .stars {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 20px;
-  line-height: 1;
+  line-height: 0;
 }
 
-/* ── List ── */
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-.review {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.reviewAvatarWrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  overflow: hidden;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.reviewAvatarImg {
-  width: 44px;
-  height: 44px;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.reviewBody {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-}
-
-.nameRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.reviewerName {
-  font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: #6b7280;
-}
-
-.metaRow {
-  font-family: var(--font-family), sans-serif;
-  font-size: 14px;
-  color: #9ca3af;
-  font-weight: 400;
-}
-
-.cardDesc {
-  font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  line-height: 1.55;
-  font-weight: 500;
-  color: var(--secondary, #131719);
-  margin: 4px 0 0;
-}
-
-.readMore {
-  display: block;
-  margin-top: 6px;
-  font-family: var(--font-family), sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--primary, #2168b8);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.readMore:hover {
-  opacity: 0.75;
-}
-
-/* ── Load more ── */
-.actions {
-  display: flex;
-  justify-content: flex-start;
-  margin-top: 8px;
-}
-
-.loadMore {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: var(--font-family), sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--primary, #2168b8);
-}
-
-.loadMore:hover {
-  opacity: 0.75;
-}
-
-/* ── Responsive ── */
-@media (max-width: 640px) {
-  .sectionWrapper {
-    margin-top: 40px;
-  }
-
-  .header {
-    margin-bottom: 20px;
-  }
-
-  .list {
-    gap: 24px;
-  }
-}
-
-/* ══ Modern görünüm: puan özeti + kart ızgarası ══════════════════════════ */
-
-/* Puan özeti — sitenin kart dili (gölge yok, ince kenarlık). */
-.summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  border: 1px solid #d3dce6;
-  border-radius: 16px;
-  background: #f7f8fa;
-}
-
-.summaryScore {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.summaryValue {
-  font-family: var(--font-family-title, var(--font-family)), sans-serif;
-  font-size: 44px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--secondary, #131719);
-}
-
-.summaryText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.summaryCount {
-  font-family: var(--font-family), sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-color, #58595b);
-}
-
-.summaryLink {
-  display: inline-flex;
-  align-items: center;
-  height: 42px;
-  padding: 0 18px;
-  border: 2px solid var(--primary, #2168b8);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--primary, #2168b8);
-  font-family: var(--font-family), sans-serif;
-  font-size: 13px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  transition: background-color 0.2s ease;
-}
-
-.summaryLink:hover {
-  background: rgba(var(--primary-rgb, 33, 104, 184), 0.06);
-}
-
-/* Yorumlar: alt alta düz metin yerine kartlar; desktop'ta 2 sütun. */
 .list {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
+  gap: 24px;
 }
 
 @media (min-width: 768px) {
   .list {
-    grid-template-columns: repeat(2, 1fr);
-    column-gap: 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 48px;
   }
 }
 
-/* Kartsız: 2 sütunlu düz yorumlar, aralarında yalnızca ince alt çizgi.
-   Puan özeti kart olarak kalıyor (bölümün tek vurgusu). */
 .review {
+  min-width: 0;
+}
+
+.person {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 4px 0 20px;
-  border-bottom: 1px solid #e8edf3;
+}
+
+.initial,
+.avatarImg {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.avatarImg {
+  object-fit: cover;
+}
+
+.personText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .reviewerName {
-  font-weight: 800;
+  font-family: var(--font-family), sans-serif;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
   color: var(--secondary, #131719);
 }
 
-.stars {
-  font-size: 17px;
-}
-
-.summary .stars {
-  font-size: 20px;
+.source {
+  font-family: var(--font-family), sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b7480;
 }
 
 .metaRow {
-  font-size: 12.5px;
-  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 14px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b7480;
 }
 
-.reviewBody .cardDesc {
-  font-size: 14.5px;
-  font-weight: 400;
-  line-height: 1.6;
-  color: #334155;
+.reviewTitle {
+  margin: 8px 0 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--secondary, #131719);
 }
 
+.reviewTitle + .cardDesc {
+  margin-top: 4px;
+}
+
+.cardDesc {
+  margin: 8px 0 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  font-weight: 500;
+  color: #58595b;
+  overflow-wrap: anywhere;
+}
+
+.readMore {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--font-family), sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  cursor: pointer;
+}
+
+.readMore:hover {
+  color: #123f73;
+}
+
+/* Bölüm altı bağlantıları: kalın mavi metin ve ok. */
 .actions {
-  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  margin-top: 28px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary, #2168b8);
+  font-family: var(--font-family), sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actionIcon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.action:hover .actionIcon {
+  transform: translateX(3px);
+}
+
+.action:focus-visible,
+.readMore:focus-visible {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
-  .summary {
-    padding: 16px;
+  .actions {
+    margin-top: 22px;
   }
-  .summaryValue {
-    font-size: 38px;
-  }
-  .summaryLink {
-    width: 100%;
-    justify-content: center;
-  }
-  .list {
-    gap: 12px;
-  }
-  .review {
-    padding: 2px 0 18px;
+
+  .action {
+    font-size: 15.5px;
   }
 }

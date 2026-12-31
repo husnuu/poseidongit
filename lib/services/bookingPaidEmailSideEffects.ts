@@ -3,7 +3,7 @@ import { normalizeAdditionalTravelersFromStorage } from '@/lib/bookingAdditional
 import { computeDepositAmounts } from '@/lib/bookingDepositAmount'
 import { sendBookingPaidEmails, sendYachtDepositPaidEmails } from '@/lib/email'
 import { client, urlFor } from '@/lib/sanity'
-import { tourImageAndPickupQuery, siteSettingsQuery } from '@/lib/queries'
+import { tourImageAndPickupQuery } from '@/lib/queries'
 import { getBaseUrl } from '@/lib/seo'
 import { supabase } from '@/lib/supabase'
 import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
@@ -61,7 +61,6 @@ export async function runBookingPaidEmailSideEffects(
   const tourId = String(data.tour_id ?? '')
   let tourImageUrl: string | undefined
   let pickup: string | undefined
-  let logoUrl: string | undefined
   let startTime: string | undefined
   let paidNow: number = Number(data.total_price ?? 0)
   // Yöneticinin açtığı kayıtta (ödeme linki) tahsil edilecek tutar kayda yazılıdır ve karttan
@@ -100,14 +99,6 @@ export async function runBookingPaidEmailSideEffects(
     }
   } else {
     startTime = data.time != null ? String(data.time) : undefined
-  }
-  try {
-    const siteSettings = await client.fetch<{ logo?: { asset?: { _ref?: string } } } | null>(siteSettingsQuery)
-    if (siteSettings?.logo?.asset) {
-      logoUrl = urlFor(siteSettings.logo.asset).width(220).height(70).url()
-    }
-  } catch {
-    // Logo opsiyonel
   }
   const siteBaseUrl = getBaseUrl().replace(/\/$/, '')
   let accessToken =
@@ -163,7 +154,6 @@ export async function runBookingPaidEmailSideEffects(
     customer,
     tourImageUrl,
     pickup,
-    logoUrl,
     siteBaseUrl,
     ...(mealPreference && { mealPreference }),
     ...(additionalTravelers.length > 0 && { additionalTravelers }),

@@ -4,17 +4,17 @@ import { useId, useState, forwardRef } from 'react'
 
 const WRAPPER_STYLE = {
   backgroundColor: '#fff',
-  borderWidth: 1,
+  borderWidth: 'var(--field-border-width, 1px)',
   borderStyle: 'solid',
-  borderColor: '#e2e8f0',
-  borderRadius: 10,
+  borderColor: 'var(--field-border, #e2e8f0)',
+  borderRadius: 'var(--field-radius, 10px)',
   boxShadow: 'none',
 }
 const FOCUS_STYLE = {
-  borderColor: 'var(--primary, #2168b8)',
-  boxShadow: '0 0 0 2px rgba(var(--primary-rgb, 33, 104, 184), 0.1)',
+  borderColor: 'var(--field-border-focus, var(--primary, #2168b8))',
+  boxShadow: 'var(--field-focus-ring, 0 0 0 2px rgba(var(--primary-rgb, 33, 104, 184), 0.1))',
 }
-const LABEL_COLOR = '#94a3b8'
+const LABEL_COLOR = 'var(--field-label, #94a3b8)'
 const LABEL_COLOR_FOCUS = 'var(--primary, #2168b8)'
 
 export interface FloatingTextareaProps

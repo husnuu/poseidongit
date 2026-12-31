@@ -8,6 +8,7 @@ import {
 } from '@/lib/yachtCalendar'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtCalendarUi } from '@/lib/yachtCalendarUi'
+import { getBookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import styles from '@/components/booking/booking.module.css'
 
 export type YachtCalendarRange = { checkIn: string | null; checkOut: string | null }
@@ -68,7 +69,7 @@ export default function YachtCalendar({
   )
 
   const calUi = getYachtCalendarUi(locale)
-  const dateLocale = locale === 'en' ? 'en-US' : locale === 'de' ? 'de-DE' : 'tr-TR'
+  const { numberLocale: dateLocale, weekdaysShort: weekdays } = getBookingWizardUi(locale)
 
   /** Ay/yıl etiketine tıklayınca gerçek bir seçim listesi (native select) açılsın diye
       — tur rezervasyon takvimiyle (Step1PeopleDate) birebir aynı desen. */
@@ -99,14 +100,6 @@ export default function YachtCalendar({
     } else setViewMonth((m) => m + 1)
   }
 
-  const weekdays = useMemo(() => {
-    const baseMonday = new Date(2024, 0, 1)
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(baseMonday)
-      d.setDate(baseMonday.getDate() + i)
-      return d.toLocaleDateString(dateLocale, { weekday: 'short' })
-    })
-  }, [dateLocale])
   const firstDayOfMonth = new Date(viewYear, viewMonth - 1, 1)
   const gridStart = (firstDayOfMonth.getDay() + 6) % 7
 
@@ -122,7 +115,9 @@ export default function YachtCalendar({
         return p != null && p > 0 ? p : null
       })
       .filter((p): p is number => p != null)
-    return prices.length === 0 ? null : Math.min(...prices)
+    // Bütün günler aynı fiyattaysa "en ucuz gün" yıldızı anlamsız.
+    const min = Math.min(...prices)
+    return prices.length > 0 && min < Math.max(...prices) ? min : null
   }, [calendar, blocked, todayStr, resolveDayPrice])
 
   const isBeforeToday = (dateStr: string) => dateStr < todayStr
@@ -151,7 +146,7 @@ export default function YachtCalendar({
   const title = titleOverride?.trim() || defaultTitle
 
   return (
-    <div className={compactTitle || sectionTitle ? undefined : styles.card}>
+    <div className={sectionTitle ? styles.rentalCalendar : compactTitle ? undefined : styles.card}>
       {sectionTitle ? (
         <div className={styles.sectionHeaderPlain}>
           <h3 className={styles.sectionTitlePlain}>{title}</h3>
@@ -273,7 +268,7 @@ export default function YachtCalendar({
                 }
                 aria-pressed={selected}
                 style={
-                  isToday && !selected && selectable
+                  isToday && !selected && selectable && !sectionTitle
                     ? { borderColor: '#fc6c4f', color: '#fc6c4f' }
                     : undefined
                 }

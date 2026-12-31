@@ -28,6 +28,7 @@ export const tourForBookingProjection = `{
     groupType,
     maxCapacity
   },
+  whereSection{ enabled, locationMapLink },
   host{ name, title },
   highlights[]{ icon, title, description },
   foodMenu{

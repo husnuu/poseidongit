@@ -88,7 +88,7 @@ export default function YachtInquiryExperience({ yacht, locale = 'tr' }: YachtIn
     yacht,
   ])
 
-  const sidebarPrice = useMemo((): YachtStickyPriceDisplay & { meta?: string } => {
+  const sidebarPrice = useMemo((): YachtStickyPriceDisplay & { meta?: string; starting?: boolean } => {
     const cur = yacht.currency ?? 'TRY'
     if (rentalMode === 'daily') {
       if (selectedDate) {
@@ -105,7 +105,7 @@ export default function YachtInquiryExperience({ yacht, locale = 'tr' }: YachtIn
         return {
           label: ui.dailyLabel,
           value: `${yacht.priceFrom.toLocaleString(numberLocale)} ₺`,
-          meta: ui.perDaySuffix,
+          starting: true,
         }
       }
       return { value: formatYachtStickyPriceLine(yacht.priceFrom, cur) }
@@ -139,12 +139,18 @@ export default function YachtInquiryExperience({ yacht, locale = 'tr' }: YachtIn
         label: ui.overnightLabel,
         value: `${adv.toLocaleString(numberLocale)} ₺`,
         meta: ui.perNightSuffix,
+        starting: true,
       }
     }
     return splitYachtOvernightStickyLine(formatYachtOvernightStickyPriceLine(adv, cur))
   }, [yacht, rentalMode, selectedDate, overnightRange.checkIn, overnightRange.checkOut, locale, numberLocale, ui])
 
   const stickyPrice = sidebarPrice
+  const cardPriceLabel = stickyPrice.label
+    ? stickyPrice.starting
+      ? `${ui.startingPriceLabel} ${stickyPrice.label}`
+      : `${stickyPrice.label}:`
+    : undefined
 
   const mobileDateSubtitle = useMemo(() => {
     if (rentalMode === 'daily') {
@@ -210,7 +216,7 @@ export default function YachtInquiryExperience({ yacht, locale = 'tr' }: YachtIn
     <>
       <aside className="hidden lg:block lg:flex-shrink-0 lg:w-[360px]">
         <StickyInquiryCard
-          priceLabel={stickyPrice.label}
+          priceLabel={cardPriceLabel}
           priceValue={stickyPrice.value}
           priceMeta={stickyPrice.meta ?? null}
           inquiryCard={yacht.inquiryCard}
@@ -247,7 +253,6 @@ export default function YachtInquiryExperience({ yacht, locale = 'tr' }: YachtIn
         guestCount={Math.min(guestCount, maxGuests)}
         onGuestCountChange={(n) => setGuestCount(Math.min(maxGuests, Math.max(1, n)))}
         maxGuests={maxGuests}
-        ctaText={ctaText}
         resolveDayPrice={resolveDayPrice}
       />
     </>

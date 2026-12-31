@@ -6,7 +6,7 @@ import type { TourForBooking, BookingWizardState } from '@/lib/sanity/bookingTyp
 import { getEarliestBookableDateStr, todayStrLocal } from '@/lib/booking/bookingWindow'
 import { buildCalendarDaysForMonth, getFirstAvailableYearMonth } from '@/lib/sanity/bookingPricing'
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
-import ReservationTicket, { formatTicketDateLabel, boatNameForTour } from '../ReservationTicket'
+import ReservationTicket, { formatTicketDateLabel, boatNameForTour, meetingMapHrefForTour } from '../ReservationTicket'
 import styles from '../booking.module.css'
 
 /** Referans site ile birebir: bu iki başlık ikon yerine büyük/koyu düz metin
@@ -430,6 +430,7 @@ export default function Step1PeopleDate({
           durationText={tour.quickFacts?.durationText}
           hostName={boatNameForTour(tour)}
           meetingLocation={tour.quickFacts?.meetingLocation}
+          meetingMapHref={meetingMapHrefForTour(tour)}
           guestLines={[{ label: String(total) }]}
           dateLabel={dateWithWeekday}
           timeLabel={tour.quickFacts?.startTime}

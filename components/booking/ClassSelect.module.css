@@ -1,0 +1,564 @@
+/* 2. adım: sınıf satırları (Step2ClassSelect) ve ekstralar (ExtrasList). */
+
+/* ── Sınıflar ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Fotoğraf solda, bilgiler sağda; mobilde maddeler fotoğrafın altına iner. */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0 18px;
+  padding: 12px 18px 12px 12px;
+  border: 1px solid #e2e2e5;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  border-color: #b9c2ce;
+}
+
+.cardSelected,
+.cardSelected:hover {
+  border-color: var(--primary, #2168b8);
+  box-shadow: inset 0 0 0 1px var(--primary, #2168b8);
+}
+
+.card:has(.radio:focus-visible) {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
+}
+
+.cardOff {
+  cursor: not-allowed;
+}
+
+.cardOff:hover {
+  border-color: #e2e2e5;
+}
+
+.cardOff .photo,
+.cardOff .title,
+.cardOff .price,
+.cardOff .desc,
+.cardOff .bullets {
+  opacity: 0.45;
+}
+
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.photo {
+  position: relative;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 236px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e9eef4;
+  color: #9fb2c8;
+}
+
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.head {
+  position: relative;
+  padding: 4px 40px 0 0;
+}
+
+.badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eef3f9;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #45566b;
+}
+
+.badgePopular {
+  background: #ffc736;
+  color: #1a1a1a;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-title, var(--font-family)), sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--secondary, #131719);
+}
+
+.price {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--secondary, #131719);
+  font-variant-numeric: tabular-nums;
+}
+
+.price span,
+.extraPrice span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+/* Sağ üstteki seçim dairesi. */
+.mark {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #c3ccd8;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.cardSelected .mark {
+  border-color: var(--primary, #2168b8);
+  background: var(--primary, #2168b8);
+}
+
+.status {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #f1f3f6;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #475569;
+}
+
+.headWide {
+  padding-right: 84px;
+}
+
+.body {
+  padding: 10px 0 4px;
+}
+
+.desc {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #58595b;
+}
+
+.bullets {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bullets li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #58595b;
+}
+
+.bullets li::before {
+  content: '';
+  position: absolute;
+  top: calc(0.725em - 3px);
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary, #2168b8);
+}
+
+/* Neden seçilemediği (tek sayılı kişi, 16 yaş, yer yok). */
+.reason {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #b45309;
+}
+
+/* ── Ekstralar ── */
+.optional {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.extras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.extra {
+  padding: 16px 0;
+  border-bottom: 1px solid #e8ebf0;
+}
+
+.extra:first-child {
+  padding-top: 0;
+}
+
+.extra:last-child {
+  border-bottom: 0;
+}
+
+.extraRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.extraThumb {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f1f4f8;
+  font-size: 26px;
+}
+
+.extraThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.extraText {
+  flex: 1;
+  min-width: 0;
+}
+
+.extraTitle {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--secondary, #131719);
+}
+
+.extraDesc {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #58595b;
+}
+
+.extraPrice {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--secondary, #131719);
+  font-variant-numeric: tabular-nums;
+}
+
+.addBtn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--primary, #2168b8);
+  border-radius: 8px;
+  background: #fff;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.addBtn:hover {
+  background: rgba(var(--primary-rgb, 33, 104, 184), 0.07);
+}
+
+.addBtnOn,
+.addBtnOn:hover {
+  background: rgba(var(--primary-rgb, 33, 104, 184), 0.1);
+}
+
+.addBtn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+
+.extraOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.extraQty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.extraQtyLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: #58595b;
+}
+
+.extraQtyLabel strong {
+  margin-left: 8px;
+  font-weight: 800;
+  color: var(--secondary, #131719);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Ekstralar penceresi (sonraki adıma geçerken) ── */
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(720px, calc(100dvh - 48px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  color: inherit;
+  text-align: left;
+}
+
+.dialog::backdrop {
+  background: rgba(15, 23, 32, 0.55);
+}
+
+.dialog[open] {
+  animation: dialogIn 0.22s ease-out;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.dialogInner {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.dialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 18px;
+}
+
+.dialogClose {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f6;
+  color: #52565c;
+  cursor: pointer;
+}
+
+.dialogClose:hover {
+  background: #e4e8ed;
+}
+
+.dialogBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 24px 0;
+}
+
+.dialogFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid #e8ebf0;
+}
+
+/* ── Alt çubuktaki toplam ── */
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #58595b;
+}
+
+.total strong {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--secondary, #131719);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .card {
+    grid-template-columns: 44% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0 14px;
+    padding: 10px 14px 12px 10px;
+  }
+
+  .photo {
+    grid-row: 1;
+    min-height: 156px;
+  }
+
+  /* Daire sağ üst köşede; rozet, ad ve fiyat altta tam genişlikte. */
+  .head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 34px 0 4px;
+  }
+
+  .mark,
+  .status {
+    top: 2px;
+  }
+
+  .badge {
+    margin-bottom: 6px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .title {
+    font-size: 18px;
+  }
+
+  .price {
+    font-size: 17px;
+  }
+
+  .body {
+    grid-column: 1 / -1;
+    padding: 12px 0 0 4px;
+  }
+
+  /* Buton fiyatla aynı satırda, sağ altta. */
+  .extraRow {
+    position: relative;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .extraPrice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 5px;
+    min-height: 38px;
+    margin-top: 6px;
+    padding-right: 108px;
+  }
+
+  .extraThumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  .addBtn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: 38px;
+  }
+}
+
+/* Telefonda pencere alttan açılır. */
+@media (max-width: 560px) {
+  .dialog {
+    width: 100%;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .dialogHead {
+    padding: 18px 16px 16px;
+  }
+
+  .dialogBody {
+    padding: 2px 16px 0;
+  }
+
+  .dialogFoot {
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}

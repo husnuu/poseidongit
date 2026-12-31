@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import ReviewCardExpand from './ReviewCardExpand'
+import { GoogleMark, ReviewInitial, Stars } from './ReviewBits'
 import styles from './ReviewsSection.module.css'
 import modalStyles from './home/ReviewModal.module.css'
 
@@ -12,7 +13,16 @@ export type ReviewListPhoto = { url: string; thumbUrl: string; width: number; he
 
 export type ReviewListItem = {
   name: string
-  dateLabel: string
+  /** Yorumun başlığı (varsa), metnin üstünde kalın satır. */
+  title?: string | null
+  /** Tur ayı; yıldızların yanında görünür. */
+  dateLabel?: string | null
+  /** İsmin altındaki satır: "Google yorumu" / "Doğrulanmış misafir". */
+  sourceLabel?: string | null
+  /** Yalnızca tur sonrası davetle gelen (bileti doğrulanan) yorumlarda mavi tik. */
+  verified?: boolean
+  /** Google yorumuysa ismin yanında Google işareti görünür. */
+  fromGoogle?: boolean
   description: string
   rating: number
   avatarSrc?: string | null
@@ -38,12 +48,13 @@ export type GuestReviewLabels = {
 
 type ReviewsListProps = {
   items: ReviewListItem[]
-  verifiedGuestLabel: string
   loadMoreLabel: string
   readMoreLabel?: string
   closeLabel?: string
   pageSize?: number
   guestLabels?: GuestReviewLabels
+  /** Tüm yorumların bulunduğu dış sayfa (Google). */
+  allReviews?: { href: string; label: string } | null
 }
 
 type LightboxPhoto = ReviewListPhoto & { name: string; rating: number }
@@ -142,74 +153,14 @@ function PhotoLightbox({
   )
 }
 
-/** İsimden deterministik pastel avatar rengi (referans siteyle aynı görünüm). */
-function avatarPalette(name: string): { bg: string; fg: string } {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 360
-  const hue = hash
-  return {
-    bg: `linear-gradient(135deg, hsl(${hue}, 70%, 94%), hsl(${hue}, 60%, 89%))`,
-    fg: `hsl(${hue}, 55%, 28%)`,
-  }
-}
-
-/** Anasayfadaki "yorumun tamamını oku" modalıyla aynı: isimden deterministik
-    DOLU (koyu doygun) avatar rengi — modalda Google'ın kendi yorum kutusundaki
-    gibi bold renkli daire + beyaz harf. */
-function modalAvatarColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 360
-  return `hsl(${hash}, 62%, 46%)`
-}
-
-/** Google'ın doğrulanmış-yorum mavi rozeti (referans site ile birebir aynı ikon). */
-function VerifiedMark() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 22 22" aria-hidden focusable="false">
-      <path
-        fill="#1d9bf0"
-        d="M20.396 11a3.49 3.49 0 0 0-2.008-3.062 3.47 3.47 0 0 0-.742-3.584 3.474 3.474 0 0 0-3.584-.742A3.47 3.47 0 0 0 11 1.604a3.46 3.46 0 0 0-3.053 2.008 3.47 3.47 0 0 0-1.902-.14c-.635.13-1.22.436-1.69.882a3.461 3.461 0 0 0-.734 3.584A3.49 3.49 0 0 0 1.604 11a3.496 3.496 0 0 0 2.017 3.062 3.471 3.471 0 0 0 .733 3.584 3.49 3.49 0 0 0 3.584.742A3.49 3.49 0 0 0 11 20.396a3.48 3.48 0 0 0 3.062-2.007 3.335 3.335 0 0 0 4.326-4.327A3.49 3.49 0 0 0 20.396 11M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"
-      />
-    </svg>
-  )
-}
-
-/** Referans siteyle birebir aynı: metin yıldız karakteri, altın/gri renk. */
-function StarRow({ value }: { value: number }) {
-  const filled = Math.max(0, Math.min(5, Math.round(value)))
-  return (
-    <div className={styles.stars} aria-label={`${filled} / 5`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} style={{ color: i < filled ? 'rgb(245, 166, 35)' : '#dcdce6' }}>
-          ★
-        </span>
-      ))}
-    </div>
-  )
-}
-
-/** Referans siteyle birebir aynı "daha fazla göster" ok ikonu. */
-function ChevronIcon() {
-  return (
-    <svg width="19" height="18" fill="none" viewBox="0 0 19 18" aria-hidden focusable="false">
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        d="M11.881 9 6.366 3.53l1.07-1.06L14.02 9l-6.584 6.53-1.07-1.06z"
-        clipRule="evenodd"
-      />
-    </svg>
-  )
-}
-
 export default function ReviewsList({
   items,
-  verifiedGuestLabel,
   loadMoreLabel,
   readMoreLabel,
   closeLabel = 'Kapat',
-  pageSize = 5,
+  pageSize = 6,
   guestLabels,
+  allReviews,
 }: ReviewsListProps) {
   const [visibleCount, setVisibleCount] = useState(pageSize)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -299,24 +250,18 @@ export default function ReviewsList({
                     <Image
                       src={openItem.avatarSrc}
                       alt={openItem.name}
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 shrink-0 rounded-full object-cover"
+                      width={44}
+                      height={44}
+                      className={styles.avatarImg}
                       placeholder={openItem.avatarLqip ? 'blur' : 'empty'}
                       blurDataURL={openItem.avatarLqip}
                     />
                   ) : (
-                    <span
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white"
-                      style={{ background: modalAvatarColor(openItem.name || 'A') }}
-                      aria-hidden
-                    >
-                      {(openItem.name || '?').trim().charAt(0).toUpperCase()}
-                    </span>
+                    <ReviewInitial name={openItem.name} />
                   )}
                   <div className={modalStyles.reviewerText}>
                     <p className={modalStyles.reviewerName}>{openItem.name}</p>
-                    <StarRow value={openItem.rating} />
+                    <Stars value={openItem.rating} />
                     {openItem.dateLabel && (
                       <span className={modalStyles.dateLabel}>{openItem.dateLabel}</span>
                     )}
@@ -331,6 +276,7 @@ export default function ReviewsList({
                   </button>
                 </div>
 
+                {openItem.title ? <p className={styles.reviewTitle}>{openItem.title}</p> : null}
                 <p className={modalStyles.fullText}>{textOf(openItem, openIndex ?? 0)}</p>
                 <div className="mt-3">
                   {translationToggle(openItem, openIndex ?? 0)}
@@ -377,49 +323,43 @@ export default function ReviewsList({
         </div>
       ) : null}
 
-      <div className={styles.list}>
+      <div className={styles.entries}>
         {visibleItems.map((it, idx) => {
-          const initial = (it.name || '?').trim().charAt(0).toUpperCase()
-          const palette = avatarPalette(it.name || 'A')
-
+          const meta = [it.dateLabel, it.sourceLabel].filter(Boolean).join(' · ')
           return (
-            <div key={`${it.name}-${idx}`} className={styles.review}>
-              <div
-                className={styles.reviewAvatarWrap}
-                style={!it.avatarSrc ? { background: palette.bg, color: palette.fg } : undefined}
-              >
-                {it.avatarSrc ? (
-                  <Image
-                    src={it.avatarSrc}
-                    alt={it.name}
-                    width={44}
-                    height={44}
-                    className={styles.reviewAvatarImg}
-                    placeholder={it.avatarLqip ? 'blur' : 'empty'}
-                    blurDataURL={it.avatarLqip}
-                  />
-                ) : (
-                  initial
-                )}
-              </div>
+            <div key={it.key ?? `${it.name}-${idx}`} className={styles.entry}>
+              {it.avatarSrc ? (
+                <Image
+                  src={it.avatarSrc}
+                  alt=""
+                  width={48}
+                  height={48}
+                  className={styles.avatarImg}
+                  placeholder={it.avatarLqip ? 'blur' : 'empty'}
+                  blurDataURL={it.avatarLqip}
+                />
+              ) : (
+                <ReviewInitial name={it.name} />
+              )}
 
-              <div className={styles.reviewBody}>
-                <span className={styles.nameRow}>
-                  <strong className={styles.reviewerName}>{it.name}</strong>
-                  <VerifiedMark />
-                </span>
-                <StarRow value={it.rating} />
-                <span className={styles.metaRow}>
-                  {it.dateLabel ? `${it.dateLabel} · ${verifiedGuestLabel}` : verifiedGuestLabel}
-                </span>
+              <div className={styles.entryBody}>
+                <p className={styles.entryName}>
+                  {it.name.trim()}
+                  {it.verified ? <BadgeCheck className={styles.verified} aria-hidden /> : null}
+                  {it.fromGoogle ? <GoogleMark size={15} /> : null}
+                </p>
+                <Stars value={it.rating} size={19} />
+                {meta ? <p className={styles.entryMeta}>{meta}</p> : null}
+                {it.title ? <p className={styles.reviewTitle}>{it.title}</p> : null}
                 <ReviewCardExpand
                   text={textOf(it, idx)}
+                  maxChars={320}
                   readMoreLabel={readMoreLabel}
                   onReadMore={() => setOpenIndex(idx)}
                 />
                 {translationToggle(it, idx)}
                 {it.photos?.length ? (
-                  <div className="mt-1 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     {it.photos.slice(0, 4).map((p, pi) => (
                       <button
                         key={p.thumbUrl}
@@ -444,18 +384,26 @@ export default function ReviewsList({
         })}
       </div>
 
-      {hasMore && (
+      {hasMore || allReviews ? (
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.loadMore}
-            onClick={() => setVisibleCount((c) => Math.min(c + pageSize, items.length))}
-          >
-            <span>{loadMoreLabel}</span>
-            <ChevronIcon />
-          </button>
+          {hasMore ? (
+            <button
+              type="button"
+              className={styles.action}
+              onClick={() => setVisibleCount((c) => Math.min(c + pageSize, items.length))}
+            >
+              <span className="more-link-label">{loadMoreLabel}</span>
+              <ChevronRight className={styles.actionIcon} aria-hidden />
+            </button>
+          ) : null}
+          {allReviews ? (
+            <a href={allReviews.href} target="_blank" rel="noopener noreferrer" className={styles.action}>
+              <span className="more-link-label">{allReviews.label}</span>
+              <ChevronRight className={styles.actionIcon} aria-hidden />
+            </a>
+          ) : null}
         </div>
-      )}
+      ) : null}
 
       {modal}
       {lightbox}

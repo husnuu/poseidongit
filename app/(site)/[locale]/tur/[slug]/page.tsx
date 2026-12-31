@@ -2,7 +2,6 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { privateTourStartingPrice } from '@/lib/sanity/privateBoats'
 import type { Metadata } from 'next'
 import { client, urlFor } from '@/lib/sanity'
-import { tourCoverImageUrl } from '@/lib/sanityImage'
 import {
   tourSlugRowsForLocalesQuery,
   siteFooterQuery,
@@ -10,15 +9,15 @@ import {
 } from '@/lib/queries'
 import OtherToursSection from '@/components/OtherToursSection'
 import type { TourListItem } from '@/components/tours/TourCard'
+import { mapTourCards, type TourCardRaw } from '@/lib/tours/mapTourCards'
 import { buildWhatsAppLink } from '@/lib/whatsapp'
-import { mergeTourForLocale, tourFieldHasManualTranslation } from '@/lib/i18n/mergeTourForLocale'
-import { translateText } from '@/lib/i18n/runtimeTranslate'
 import { withLocalePath } from '@/lib/i18n/paths'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { isSiteLocale } from '@/lib/i18n/config'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
 import PhotoGrid from '@/components/PhotoGrid'
 import { TourHeader } from '@/components/TourHeader'
+import { getTourHeaderFacts } from '@/lib/tourHeaderFacts'
 import FAQAccordion from '@/components/FAQAccordion'
 import IncludedNotIncluded from '@/components/IncludedNotIncluded'
 import ItineraryTimeline from '@/components/ItineraryTimeline'
@@ -30,9 +29,11 @@ import type { TourForBooking } from '@/lib/sanity/bookingTypes'
 import ReviewsSection from '@/components/ReviewsSection'
 import ReviewExcerptStrip from '@/components/ReviewExcerptStrip'
 import { applyLiveRating, getGuestReviewsForTour, getLiveRatings } from '@/lib/reviews/public'
-import WhereSection from '@/components/tour/WhereSection'
-import TourKnowBefore from '@/components/tour/TourKnowBefore'
-import { getTourKnowBefore, KNOW_BEFORE_HEADING } from '@/lib/i18n/tourKnowBefore'
+import TourPreInfo from '@/components/tour/TourPreInfo'
+import TourBoatCards from '@/components/tour/TourBoatCards'
+import { getTourBoat } from '@/lib/sanity/getTourBoat'
+import { getTourMeetingPoint } from '@/lib/tourMeetingPoint'
+import { getTourKnowBefore } from '@/lib/i18n/tourKnowBefore'
 import { isLunchIncludedTour } from '@/lib/i18n/tourLunchIncluded'
 import TourReelsRail from '@/components/tour/TourReelsRail'
 import ScrollReveal from '@/components/ui/ScrollReveal'
@@ -49,7 +50,7 @@ import {
   getTour,
   buildGalleryHeroImages,
   buildItineraryTimelineItems,
-  getVideoEmbedUrl,
+  getTourHeroVideo,
 } from '@/lib/sanity/getTourFull'
 import { withBrandSuffix } from '@/lib/seo/brand'
 
@@ -185,63 +186,6 @@ export async function generateMetadata({
   }
 }
 
-type OtherTourRaw = {
-  _id: string
-  title?: string | null
-  slug?: string | null
-  shortDescription?: string | null
-  durationLabel?: string | null
-  departureLabel?: string | null
-  priceFrom?: number | null
-  rating?: number | null
-  reviewCount?: number | null
-  reviewsUrl?: string | null
-  isPopular?: boolean | null
-  cardDiscount?: { enabled?: boolean | null; percentage?: number | null } | null
-  mainImage?: { asset?: { _ref: string }; alt?: string | null } | null
-  translations?: unknown
-}
-
-/** Tur detay sayfasının altındaki "Diğer Turlarımız" bölümü için — ana sayfadaki
-    popüler turlar bölümüyle aynı şekilde yerelleştirir (elle çeviri varsa o,
-    yoksa anlık çeviri). */
-async function mapOtherTours(raw: OtherTourRaw[], locale: SiteLocale): Promise<TourListItem[]> {
-  return Promise.all(
-    raw.map(async (t) => {
-      const rawItem = t as unknown as Record<string, unknown>
-      const merged = mergeTourForLocale(rawItem, locale) as unknown as OtherTourRaw
-      const [title, shortDescription, durationLabel, departureLabel] = await Promise.all([
-        tourFieldHasManualTranslation(rawItem, locale, 'title')
-          ? merged.title
-          : translateText(merged.title, locale),
-        tourFieldHasManualTranslation(rawItem, locale, 'shortDescription')
-          ? merged.shortDescription
-          : translateText(merged.shortDescription, locale),
-        translateText(merged.durationLabel, locale),
-        translateText(merged.departureLabel, locale),
-      ])
-      return {
-        _id: merged._id,
-        title: title || merged.title || '',
-        slug: merged.slug ?? null,
-        shortDescription: shortDescription ?? null,
-        durationLabel: durationLabel || merged.durationLabel || null,
-        departureLabel: departureLabel || merged.departureLabel || null,
-        priceFrom: merged.priceFrom ?? null,
-        privateTour: Boolean((merged as { privateTour?: boolean | null }).privateTour),
-        privateTourPriceFrom: Boolean((merged as { privateTourPriceFrom?: boolean | null }).privateTourPriceFrom),
-        rating: merged.rating ?? null,
-        reviewCount: merged.reviewCount ?? null,
-        reviewsUrl: merged.reviewsUrl ?? null,
-        isPopular: merged.isPopular ?? false,
-        cardDiscount: merged.cardDiscount ?? null,
-        coverImageUrl: tourCoverImageUrl(merged.mainImage?.asset ?? null),
-        coverImageAlt: merged.mainImage?.alt ?? null,
-      }
-    })
-  )
-}
-
 export default async function TourPage({
   params,
 }: {
@@ -279,20 +223,20 @@ export default async function TourPage({
 
   let otherTours: TourListItem[] = []
   try {
-    const otherToursRaw = await client.fetch<OtherTourRaw[]>(
+    const otherToursRaw = await client.fetch<TourCardRaw[]>(
       otherToursForTourPageQuery,
       { excludeSlug: slug },
       { useCdn: false }
     )
-    otherTours = (await mapOtherTours(otherToursRaw ?? [], locale)).map((t) => applyLiveRating(t, liveRatings))
+    otherTours = (await mapTourCards(otherToursRaw ?? [], locale)).map((t) => applyLiveRating(t, liveRatings))
   } catch {
     otherTours = []
   }
 
-  const videoEmbedUrl = tour.tourVideo ? getVideoEmbedUrl(tour.tourVideo) : null
   const galleryHeroImages = buildGalleryHeroImages(tour, tourUi)
   const itineraryTimelineItems = buildItineraryTimelineItems(tour)
   const knowBeforeItems = getTourKnowBefore(tour._id, locale)
+  const boat = await getTourBoat(tour._id, locale)
   // Öğle yemeği başlıktaki bilgi satırında gösterilen turlarda Öne Çıkanlar'daki
   // yemek maddesi tekrar etmesin.
   const lunchIncluded = isLunchIncludedTour(tour._id)
@@ -368,6 +312,7 @@ export default async function TourPage({
             tourId={tour._id}
             tourSlug={tour.slug}
             tourDescription={tour.shortDescription}
+            video={getTourHeroVideo(tour)}
           />
         </div>
       )}
@@ -394,6 +339,7 @@ export default async function TourPage({
                 locale={locale}
                 highDemand={!!tour.isPopular}
                 lunchIncluded={lunchIncluded}
+                facts={getTourHeaderFacts(tour)}
               />
               {/* Mobildeki "yoğun talep" şeridi TourHeader'ın meta satırları
                   içinde (compact varyant) — bkz. TourHeader.tsx. */}
@@ -407,6 +353,20 @@ export default async function TourPage({
             tourUi={tourUi}
           />
         </ScrollReveal>
+
+        <ScrollReveal>
+          <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
+        </ScrollReveal>
+
+        <ScrollReveal>
+          <ItineraryTimeline items={itineraryTimelineItems} sectionTitle={tourUi.itineraryTitle} locale={locale} />
+        </ScrollReveal>
+
+        {reelsSlides.length > 0 ? (
+          <ScrollReveal>
+            <TourReelsRail slides={reelsSlides} locale={locale} />
+          </ScrollReveal>
+        ) : null}
 
         <ScrollReveal>
           <ReviewExcerptStrip
@@ -430,13 +390,9 @@ export default async function TourPage({
           />
         </ScrollReveal>
 
-        <ScrollReveal>
-          <ItineraryTimeline items={itineraryTimelineItems} sectionTitle={tourUi.itineraryTitle} locale={locale} />
-        </ScrollReveal>
-
-        {reelsSlides.length > 0 ? (
+        {boat ? (
           <ScrollReveal>
-            <TourReelsRail slides={reelsSlides} locale={locale} />
+            <TourBoatCards boat={boat} locale={locale} />
           </ScrollReveal>
         ) : null}
 
@@ -444,84 +400,12 @@ export default async function TourPage({
           <TourDescription description={tour.description} locale={locale} />
         </ScrollReveal>
 
-        {/* Video Section */}
-        {tour.tourVideo?.enabled && (
-          <ScrollReveal>
-            {videoEmbedUrl && tour.tourVideo.type !== 'upload' ? (
-              <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-zinc-900">
-                {tour.tourVideo.type === 'youtube' && (
-                  <iframe
-                    src={videoEmbedUrl}
-                    title={tour.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="absolute inset-0 w-full h-full"
-                  />
-                )}
-                {tour.tourVideo.type === 'vimeo' && (
-                  <iframe
-                    src={videoEmbedUrl}
-                    title={tour.title}
-                    allow="autoplay; fullscreen; picture-in-picture"
-                    allowFullScreen
-                    className="absolute inset-0 w-full h-full"
-                  />
-                )}
-              </div>
-            ) : tour.tourVideo.type === 'upload' && tour.tourVideo.fileUrl ? (
-              <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-zinc-900">
-                <video
-                  controls
-                  poster={
-                    tour.tourVideo.poster?.asset
-                      ? urlFor(tour.tourVideo.poster.asset)
-                          .width(1280)
-                          .height(720)
-                          .auto('format')
-                          .url()
-                      : tour.tourVideo.poster?.url
-                        ? tour.tourVideo.poster.url
-                        : undefined
-                  }
-                  className="w-full h-full object-contain"
-                >
-                  <source src={tour.tourVideo.fileUrl} type="video/mp4" />
-                  {tourUi.videoNotSupported}
-                </video>
-              </div>
-            ) : null}
-            {tour.tourVideo.caption && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 text-center">
-                {tour.tourVideo.caption}
-              </p>
-            )}
-          </ScrollReveal>
-        )}
-
         <ScrollReveal>
-          <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
+          <TourPreInfo locale={locale} meetingPoint={getTourMeetingPoint(tour)} items={knowBeforeItems} />
         </ScrollReveal>
-
-        {knowBeforeItems ? (
-          <ScrollReveal>
-            <TourKnowBefore heading={KNOW_BEFORE_HEADING[locale]} items={knowBeforeItems} />
-          </ScrollReveal>
-        ) : null}
 
         <ScrollReveal>
           <HostBlock host={tour.host} whyYouWillLove={tour.whyYouWillLove} tourUi={tourUi} />
-        </ScrollReveal>
-
-        <ScrollReveal>
-          <FAQAccordion faqs={tour.faqs} locale={locale} whatsappUrl={whatsappUrl} />
-        </ScrollReveal>
-
-        <ScrollReveal>
-          <WhereSection
-            data={tour.whereSection}
-            headingFallback={tourUi.whereHeadingFallback}
-            locale={locale}
-          />
         </ScrollReveal>
 
         <ScrollReveal>
@@ -532,6 +416,10 @@ export default async function TourPage({
             liveRating={liveRating}
             tourUi={tourUi}
           />
+        </ScrollReveal>
+
+        <ScrollReveal>
+          <FAQAccordion faqs={tour.faqs} locale={locale} whatsappUrl={whatsappUrl} variant="tour" />
         </ScrollReveal>
 
           </div>
@@ -545,7 +433,7 @@ export default async function TourPage({
           />
         </div>
 
-        <ScrollReveal>
+        <ScrollReveal className="mt-4">
           <OtherToursSection items={otherTours} locale={locale} />
         </ScrollReveal>
       </div>

@@ -11,6 +11,7 @@ export type ContactPageUiStrings = {
   formSectionAria: string
   labelFullName: string
   labelGroupSize: string
+  labelTourDate: string
   labelEmail: string
   labelPhone: string
   labelMessage: string
@@ -22,6 +23,7 @@ export type ContactPageUiStrings = {
   submitErrorNetwork: string
   valNameMin: string
   valGroupMin: string
+  valTourDatePast: string
   valEmail: string
   valMessageMin: string
   sidebarAria: string
@@ -38,18 +40,11 @@ export type ContactPageUiStrings = {
   ariaWhatsapp: string
   ariaYoutube: string
   ariaInstagram: string
-  mapIframeTitle: string
   defaultPopularToursTitle: string
   /** Sanity'de instagramLabel boşsa gösterilecek varsayılan metin. */
   instagramFallbackLabel: string
   /** Sanity'de youtubeLabel boşsa gösterilecek varsayılan metin. */
   youtubeFallbackLabel: string
-  formTitle: string
-  formLead: string
-  officeTitle: string
-  directionsCta: string
-  socialTitle: string
-  quickTitle: string
 }
 
 const TR: ContactPageUiStrings = {
@@ -58,7 +53,8 @@ const TR: ContactPageUiStrings = {
     'Çeşme tekne turu rezervasyonu, özel tur ve grup talepleriniz için bize telefon, WhatsApp veya e-posta ile ulaşın; sorularınızı hızla yanıtlıyoruz.',
   formSectionAria: 'İletişim formu',
   labelFullName: 'Adınız *',
-  labelGroupSize: 'Kaç Kişi *',
+  labelGroupSize: 'Kişi sayısı *',
+  labelTourDate: 'Tur tarihi (isteğe bağlı)',
   labelEmail: 'E-posta Adresiniz *',
   labelPhone: 'Telefon Numarası',
   labelMessage: 'Mesajınız *',
@@ -69,7 +65,8 @@ const TR: ContactPageUiStrings = {
   submitErrorGeneric: 'Gönderim başarısız. Lütfen tekrar deneyin.',
   submitErrorNetwork: 'Bağlantı hatası. Lütfen tekrar deneyin.',
   valNameMin: 'Ad soyad en az 2 karakter olmalıdır',
-  valGroupMin: 'Grup büyüklüğü en az 1 olmalıdır',
+  valGroupMin: 'Kişi sayısını yazın (en az 1)',
+  valTourDatePast: 'Geçmiş bir tarih seçilemez',
   valEmail: 'Geçerli bir e-posta girin',
   valMessageMin: 'Mesaj en az 10 karakter olmalıdır',
   sidebarAria: 'İletişim bilgileri',
@@ -86,16 +83,9 @@ const TR: ContactPageUiStrings = {
   ariaWhatsapp: "WhatsApp'tan yaz",
   ariaYoutube: 'YouTube kanalımız',
   ariaInstagram: 'Instagram’da takip et',
-  mapIframeTitle: 'Harita',
   defaultPopularToursTitle: 'VEYA POPÜLER TURLARIMIZI BURADA BULABİLİRSİNİZ!',
   instagramFallbackLabel: "Instagram'da bizi takip edin",
   youtubeFallbackLabel: "Bizi YouTube'da bulun",
-  formTitle: "Bize mesaj gönderin",
-  formLead: "Tur, rezervasyon veya özel istekleriniz için formu doldurun.",
-  officeTitle: "Ofisimiz",
-  directionsCta: "Yol tarifi al",
-  socialTitle: "Bizi takip edin",
-  quickTitle: "Hızlı iletişim",
 }
 
 const EN: ContactPageUiStrings = {
@@ -105,6 +95,7 @@ const EN: ContactPageUiStrings = {
   formSectionAria: 'Contact form',
   labelFullName: 'Your Name *',
   labelGroupSize: 'Group Size *',
+  labelTourDate: 'Tour date (optional)',
   labelEmail: 'Your Email Address *',
   labelPhone: 'Phone Number',
   labelMessage: 'Your Message *',
@@ -115,7 +106,8 @@ const EN: ContactPageUiStrings = {
   submitErrorGeneric: 'Something went wrong. Please try again.',
   submitErrorNetwork: 'Network error. Please try again.',
   valNameMin: 'Name must be at least 2 characters',
-  valGroupMin: 'Group size must be at least 1',
+  valGroupMin: 'Enter the number of people (at least 1)',
+  valTourDatePast: 'Please choose a date that has not passed',
   valEmail: 'Please enter a valid email',
   valMessageMin: 'Message must be at least 10 characters',
   sidebarAria: 'Contact details',
@@ -132,16 +124,9 @@ const EN: ContactPageUiStrings = {
   ariaWhatsapp: 'Message us on WhatsApp',
   ariaYoutube: 'Our YouTube channel',
   ariaInstagram: 'Follow on Instagram',
-  mapIframeTitle: 'Map',
   defaultPopularToursTitle: 'OR YOU CAN FIND OUR MOST POPULAR TOURS HERE!',
   instagramFallbackLabel: 'Follow us on Instagram',
   youtubeFallbackLabel: 'Find us on Youtube',
-  formTitle: "Send us a message",
-  formLead: "Fill in the form for tours, bookings or special requests.",
-  officeTitle: "Our office",
-  directionsCta: "Get directions",
-  socialTitle: "Follow us",
-  quickTitle: "Quick contact",
 }
 
 const DE: ContactPageUiStrings = {
@@ -151,6 +136,7 @@ const DE: ContactPageUiStrings = {
   formSectionAria: 'Kontaktformular',
   labelFullName: 'Ihr Name *',
   labelGroupSize: 'Personenanzahl *',
+  labelTourDate: 'Tourdatum (optional)',
   labelEmail: 'Ihre E-Mail-Adresse *',
   labelPhone: 'Telefonnummer',
   labelMessage: 'Ihre Nachricht *',
@@ -161,7 +147,8 @@ const DE: ContactPageUiStrings = {
   submitErrorGeneric: 'Senden fehlgeschlagen. Bitte erneut versuchen.',
   submitErrorNetwork: 'Netzwerkfehler. Bitte erneut versuchen.',
   valNameMin: 'Name muss mindestens 2 Zeichen haben',
-  valGroupMin: 'Gruppengröße mindestens 1',
+  valGroupMin: 'Personenanzahl angeben (mindestens 1)',
+  valTourDatePast: 'Bitte kein vergangenes Datum wählen',
   valEmail: 'Bitte eine gültige E-Mail eingeben',
   valMessageMin: 'Nachricht mindestens 10 Zeichen',
   sidebarAria: 'Kontaktdaten',
@@ -178,16 +165,9 @@ const DE: ContactPageUiStrings = {
   ariaWhatsapp: 'Per WhatsApp schreiben',
   ariaYoutube: 'YouTube-Kanal',
   ariaInstagram: 'Auf Instagram folgen',
-  mapIframeTitle: 'Karte',
   defaultPopularToursTitle: 'HIER FINDEN SIE UNSERE BELIEBTESTEN TOUREN!',
   instagramFallbackLabel: 'Folgen Sie uns auf Instagram',
   youtubeFallbackLabel: 'Finden Sie uns auf YouTube',
-  formTitle: "Schreiben Sie uns",
-  formLead: "Füllen Sie das Formular für Touren, Buchungen oder besondere Wünsche aus.",
-  officeTitle: "Unser Büro",
-  directionsCta: "Route planen",
-  socialTitle: "Folgen Sie uns",
-  quickTitle: "Schnellkontakt",
 }
 
 const RU: ContactPageUiStrings = {
@@ -197,6 +177,7 @@ const RU: ContactPageUiStrings = {
   formSectionAria: 'Контактная форма',
   labelFullName: 'Ваше имя *',
   labelGroupSize: 'Количество человек *',
+  labelTourDate: 'Дата тура (по желанию)',
   labelEmail: 'Ваш адрес электронной почты *',
   labelPhone: 'Номер телефона',
   labelMessage: 'Ваше сообщение *',
@@ -207,7 +188,8 @@ const RU: ContactPageUiStrings = {
   submitErrorGeneric: 'Что-то пошло не так. Пожалуйста, попробуйте снова.',
   submitErrorNetwork: 'Ошибка сети. Пожалуйста, попробуйте снова.',
   valNameMin: 'Имя должно содержать не менее 2 символов',
-  valGroupMin: 'Количество человек должно быть не менее 1',
+  valGroupMin: 'Укажите количество человек (не менее 1)',
+  valTourDatePast: 'Нельзя выбрать прошедшую дату',
   valEmail: 'Введите действительный адрес электронной почты',
   valMessageMin: 'Сообщение должно содержать не менее 10 символов',
   sidebarAria: 'Контактная информация',
@@ -224,16 +206,9 @@ const RU: ContactPageUiStrings = {
   ariaWhatsapp: 'Написать в WhatsApp',
   ariaYoutube: 'Наш канал на YouTube',
   ariaInstagram: 'Подписаться в Instagram',
-  mapIframeTitle: 'Карта',
   defaultPopularToursTitle: 'ОТКРОЙТЕ НАШИ САМЫЕ ПОПУЛЯРНЫЕ МОРСКИЕ ПРОГУЛКИ',
   instagramFallbackLabel: 'Подписывайтесь на нас в Instagram',
   youtubeFallbackLabel: 'Найдите нас на YouTube',
-  formTitle: "Напишите нам",
-  formLead: "Заполните форму по вопросам туров, бронирования или особых пожеланий.",
-  officeTitle: "Наш офис",
-  directionsCta: "Проложить маршрут",
-  socialTitle: "Мы в соцсетях",
-  quickTitle: "Быстрая связь",
 }
 
 export function getContactPageUiStrings(locale: SiteLocale): ContactPageUiStrings {

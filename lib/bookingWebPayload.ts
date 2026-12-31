@@ -5,6 +5,7 @@ import {
   parseAdditionalTravelersFromBody,
 } from '@/lib/bookingAdditionalTravelers'
 import { parseInfantGendersFromBody, parsePassengerGender } from '@/lib/bookingPassengerGender'
+import { PRIVATE_TOUR_CLASS_ID } from '@/lib/sanity/privateTour'
 import { DEFAULT_LOCALE, isSiteLocale, type SiteLocale } from '@/lib/i18n/config'
 import {
   sanitizeCustomerNote,
@@ -129,12 +130,17 @@ export function parseBookingWebPayload(body: unknown): ParseWebBookingResult {
   }
   const v = parsed.data
 
-  const extraN = additionalTravelerSlotCount({
-    adult: v.counts.adult,
-    child: v.counts.child,
-    infant: v.counts.infant,
-  })
-  const parsedExtras = parseAdditionalTravelersFromBody(v.additionalTravelers)
+  // Özel tur (tekne kiralama): yalnızca rezervasyonu yapan kişinin bilgileri alınır.
+  // Turun gerçekten özel tur olduğunu API ayrıca doğrular.
+  const leadOnly = v.classId === PRIVATE_TOUR_CLASS_ID
+  const extraN = leadOnly
+    ? 0
+    : additionalTravelerSlotCount({
+        adult: v.counts.adult,
+        child: v.counts.child,
+        infant: v.counts.infant,
+      })
+  const parsedExtras = leadOnly ? [] : parseAdditionalTravelersFromBody(v.additionalTravelers)
   if (parsedExtras === null) {
     return { ok: false, error: 'Eksik veya geçersiz alan: diğer yolcu listesi geçersiz.' }
   }
@@ -149,26 +155,26 @@ export function parseBookingWebPayload(body: unknown): ParseWebBookingResult {
   }
 
   const customerGender = parsePassengerGender(v.customer.gender)
-  if (!customerGender) {
+  if (!customerGender && !leadOnly) {
     return { ok: false, error: 'Eksik veya geçersiz alan: ana yolcu cinsiyeti.' }
   }
   if (extraN > 0 && parsedExtras.some((t) => !t.gender)) {
     return { ok: false, error: 'Eksik veya geçersiz alan: tüm yolcuların cinsiyeti.' }
   }
 
-  const parsedInfantGenders = parseInfantGendersFromBody(v.infantGenders)
+  const parsedInfantGenders = leadOnly ? [] : parseInfantGendersFromBody(v.infantGenders)
   if (parsedInfantGenders === null) {
     return { ok: false, error: 'Eksik veya geçersiz alan: bebek cinsiyet bilgisi.' }
   }
-  if (v.counts.infant > 0 && parsedInfantGenders.length !== v.counts.infant) {
+  if (!leadOnly && v.counts.infant > 0 && parsedInfantGenders.length !== v.counts.infant) {
     return { ok: false, error: 'Eksik veya geçersiz alan: tüm bebeklerin cinsiyeti.' }
   }
 
   const extraGenders = parsedExtras
     .map((t) => t.gender)
     .filter((g): g is 'male' | 'female' => g === 'male' || g === 'female')
-  const allGenders: Array<'male' | 'female'> = [customerGender, ...extraGenders, ...parsedInfantGenders]
-  if (allGenders.length > 0 && allGenders.every((g) => g === 'male')) {
+  const allGenders = [customerGender, ...extraGenders, ...parsedInfantGenders]
+  if (!leadOnly && allGenders.length > 0 && allGenders.every((g) => g === 'male')) {
     return { ok: false, error: 'Rezervasyonu tamamlayabilmek için yolcular arasında en az bir bayan bulunmalıdır.' }
   }
 
@@ -238,7 +244,7 @@ export function parseBookingWebPayload(body: unknown): ParseWebBookingResult {
       lastName: v.customer.lastName,
       email: v.customer.email,
       phone: v.customer.phone,
-      gender: customerGender,
+      ...(customerGender && { gender: customerGender }),
       whatsappOptIn: v.customer.whatsappOptIn !== false,
       ...(v.customer.note !== undefined && v.customer.note !== '' && { note: v.customer.note }),
     },

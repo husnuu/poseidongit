@@ -6,8 +6,6 @@ interface IncludedNotIncludedProps {
   included?: string[]
   notIncluded?: string[]
   tourUi?: TourPageUi
-  embedded?: boolean
-  columnHeadingClassName?: string
 }
 
 /** Minimal çizgi tik — yeşil (currentColor) */
@@ -38,9 +36,7 @@ const XIcon = () => (
 export default function IncludedNotIncluded({
   included,
   notIncluded,
-  embedded = false,
   tourUi: tourUiProp,
-  columnHeadingClassName,
 }: IncludedNotIncludedProps) {
   const tourUi = tourUiProp ?? getTourPageUi('tr')
   const hasIncluded = Array.isArray(included) && included.length > 0
@@ -48,47 +44,39 @@ export default function IncludedNotIncluded({
 
   if (!hasIncluded && !hasNotIncluded) return null
 
-  /* Diğer tur bölüm başlıklarıyla aynı kaynak; .heading yalnızca sütun
-     etiketi olduğu için dış boşluğu sıfırlıyor. */
-  const headingClass = columnHeadingClassName ?? `tourSectionHeading ${styles.heading}`
-
-  const inner = (
-    <div className={styles.row}>
-      <h3 className={headingClass}>{tourUi.includedTitle}</h3>
-
-      <ul className={styles.list}>
-        {hasIncluded &&
-          included!.map((item, idx) => (
-            <li key={`in-${idx}`} className={styles.item}>
-              <span className={styles.iconIncluded} aria-hidden>
-                <CheckIcon />
-              </span>
-              <span className={styles.text}>{item}</span>
-            </li>
-          ))}
-
-        {hasNotIncluded &&
-          notIncluded!.map((item, idx) => (
-            <li key={`out-${idx}`} className={styles.item}>
-              <span className={styles.iconExcluded} aria-hidden>
-                <XIcon />
-              </span>
-              <span className={`${styles.text} ${styles.textMuted}`}>{item}</span>
-            </li>
-          ))}
-      </ul>
-    </div>
-  )
-
-  const sectionAria =
-    hasIncluded && hasNotIncluded
-      ? `${tourUi.includedTitle}; ${tourUi.notIncludedTitle}`
-      : tourUi.includedTitle
-
-  if (embedded) return <div className={styles.embeddedRoot}>{inner}</div>
+  // Tur ve yat sayfası: iki ayrı başlık, yan yana iki sütun.
   return (
-    <section className={styles.section} aria-label={sectionAria}>
-      {inner}
+    <section className={styles.columns}>
+      {hasIncluded && (
+        <div>
+          <h2 className="tourSectionHeading">{tourUi.priceIncludedTitle}</h2>
+          <ul className={styles.columnList}>
+            {included!.map((item, idx) => (
+              <li key={idx} className={styles.columnItem}>
+                <span className={`${styles.columnIcon} ${styles.columnIconIn}`}>
+                  <CheckIcon />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {hasNotIncluded && (
+        <div>
+          <h2 className="tourSectionHeading">{tourUi.priceNotIncludedTitle}</h2>
+          <ul className={styles.columnList}>
+            {notIncluded!.map((item, idx) => (
+              <li key={idx} className={styles.columnItem}>
+                <span className={`${styles.columnIcon} ${styles.columnIconOut}`}>
+                  <XIcon />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

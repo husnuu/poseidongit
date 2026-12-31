@@ -46,17 +46,21 @@ export type BookingWizardUi = {
   weekdaysShort: string[]
   classSelectTitle: string
   extrasTitle: string
+  extrasOptional: string
+  extraAdd: string
+  extraAdded: string
+  stepTotalLabel: string
+  pickClassToContinue: string
+  pickLocaToContinue: string
+  fillExtraToContinue: string
+  continueWithoutExtras: string
   extraPerPersonSuffix: string
   extraTotalSuffix: string
   extraNoteDefaultLabel: string
   extrasDoneButton: string
-  extrasSkipButton: string
-  extrasSummaryNone: string
-  selectLocaFirstHint: string
   extraQuantityLabel: string
   decreaseAria: string
   increaseAria: string
-  extrasSummarySelected: (n: number) => string
   bungalowTwoPersonOdd: string
   statusFull: string
   statusClosed: string
@@ -65,7 +69,6 @@ export type BookingWizardUi = {
   quotaFullThisDate: string
   lastNSpots: (n: number) => string
   selectedBadge: string
-  selectedButtonLabel: string
   perPersonSlashSuffix: string
   adultPriceLine: (dateFormatted: string, priceFormatted: string) => string
   remainingSpots: (cap: number) => string
@@ -217,9 +220,6 @@ export type BookingWizardUi = {
   paymentDueNow: string
   depositBadge: (percent: number) => string
   paymentRemainingTourDay: string
-  selectClassButton: string
-  selectClassAriaPickLoca: (classLabel: string) => string
-  selectClassAriaContinue: (classLabel: string) => string
   classAriaAvailable: string
   classAriaInsufficient: string
   classAriaFull: string
@@ -287,17 +287,21 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     weekdaysShort: ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'],
     classSelectTitle: 'Sınıf Seçimi',
     extrasTitle: 'Ekstralar',
+    extrasOptional: 'İsteğe bağlı',
+    extraAdd: 'Ekle',
+    extraAdded: 'Eklendi',
+    stepTotalLabel: 'Toplam ücret',
+    pickClassToContinue: 'Devam etmek için sınıf seçin',
+    pickLocaToContinue: 'Devam etmek için loca seçin',
+    fillExtraToContinue: 'Ekstra için istenen bilgiyi yazın',
+    continueWithoutExtras: 'Ekstra istemiyorum, devam et',
     extraPerPersonSuffix: 'kişi başı',
     extraTotalSuffix: 'toplam',
     extraNoteDefaultLabel: 'Ek bilgi',
     extrasDoneButton: 'Tamam',
-    extrasSkipButton: 'Ekstra İstemiyorum',
-    extrasSummaryNone: 'Ekstraları görmek için dokunun',
-    selectLocaFirstHint: 'Önce localarınızı seçin',
     extraQuantityLabel: 'Kaç kişi için?',
     decreaseAria: 'Azalt',
     increaseAria: 'Artır',
-    extrasSummarySelected: (n) => `${n} ekstra seçildi`,
     bungalowTwoPersonOdd:
       'Bu alandaki bungalov yataklarımız 2 kişiliktir. Tek sayılı kişi ile rezervasyon verilmemektedir.',
     statusFull: 'DOLU',
@@ -307,7 +311,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     quotaFullThisDate: 'Bu tarih için kontenjan dolmuştur',
     lastNSpots: (n) => `Son ${n} yer`,
     selectedBadge: 'SEÇİLDİ',
-    selectedButtonLabel: 'Seçildi',
     perPersonSlashSuffix: '/kişi',
     adultPriceLine: (d, p) => `Yetişkin (${d}): ${p} ₺`,
     remainingSpots: (cap) => `Kalan: ${cap} kişi`,
@@ -455,9 +458,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     paymentDueNow: 'Şimdi ödenecek tutar',
     depositBadge: (percent) => `%${percent} kapora`,
     paymentRemainingTourDay: 'Kalan — kapıda ödeyin',
-    selectClassButton: 'Seçiniz',
-    selectClassAriaPickLoca: (classLabel) => `${classLabel} seç, loca seçin`,
-    selectClassAriaContinue: (classLabel) => `${classLabel} seç ve devam et`,
     classAriaAvailable: 'Müsait',
     classAriaInsufficient: 'Kapasite yetersiz',
     classAriaFull: 'Dolu',
@@ -523,17 +523,21 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     classSelectTitle: 'Choose a class',
     extrasTitle: 'Extras',
+    extrasOptional: 'Optional',
+    extraAdd: 'Add',
+    extraAdded: 'Added',
+    stepTotalLabel: 'Total price',
+    pickClassToContinue: 'Choose a class to continue',
+    pickLocaToContinue: 'Choose your booth to continue',
+    fillExtraToContinue: 'Fill in the details for your extra',
+    continueWithoutExtras: 'Continue without extras',
     extraPerPersonSuffix: 'per person',
     extraTotalSuffix: 'total',
     extraNoteDefaultLabel: 'Additional info',
     extrasDoneButton: 'Done',
-    extrasSkipButton: 'No extras, thanks',
-    extrasSummaryNone: 'Tap to see extras',
-    selectLocaFirstHint: 'Select your booths first',
     extraQuantityLabel: 'For how many people?',
     decreaseAria: 'Decrease',
     increaseAria: 'Increase',
-    extrasSummarySelected: (n) => `${n} extra${n === 1 ? '' : 's'} selected`,
     bungalowTwoPersonOdd:
       'Booth beds in this area are for two guests. Bookings with an odd number of guests are not available.',
     statusFull: 'FULL',
@@ -543,7 +547,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     quotaFullThisDate: 'No availability left on this date',
     lastNSpots: (n) => `Only ${n} left`,
     selectedBadge: 'SELECTED',
-    selectedButtonLabel: 'Selected',
     perPersonSlashSuffix: '/person',
     adultPriceLine: (d, p) => `Adult (${d}): ${p} ₺`,
     remainingSpots: (cap) => `${cap} spots left`,
@@ -690,9 +693,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     paymentDueNow: 'Amount due now',
     depositBadge: (percent) => `${percent}% deposit`,
     paymentRemainingTourDay: 'Remaining — pay at boarding',
-    selectClassButton: 'Select',
-    selectClassAriaPickLoca: (classLabel) => `Select ${classLabel}, choose booths`,
-    selectClassAriaContinue: (classLabel) => `Select ${classLabel} and continue`,
     classAriaAvailable: 'Available',
     classAriaInsufficient: 'Insufficient capacity',
     classAriaFull: 'Full',
@@ -758,17 +758,21 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     weekdaysShort: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
     classSelectTitle: 'Klasse wählen',
     extrasTitle: 'Extras',
+    extrasOptional: 'Optional',
+    extraAdd: 'Hinzufügen',
+    extraAdded: 'Hinzugefügt',
+    stepTotalLabel: 'Gesamtpreis',
+    pickClassToContinue: 'Klasse wählen, um fortzufahren',
+    pickLocaToContinue: 'Loge wählen, um fortzufahren',
+    fillExtraToContinue: 'Angaben zum Extra ergänzen',
+    continueWithoutExtras: 'Ohne Extras fortfahren',
     extraPerPersonSuffix: 'pro Person',
     extraTotalSuffix: 'gesamt',
     extraNoteDefaultLabel: 'Zusätzliche Angabe',
     extrasDoneButton: 'Fertig',
-    extrasSkipButton: 'Keine Extras',
-    extrasSummaryNone: 'Zum Anzeigen der Extras tippen',
-    selectLocaFirstHint: 'Wählen Sie zuerst Ihre Logen',
     extraQuantityLabel: 'Für wie viele Personen?',
     decreaseAria: 'Verringern',
     increaseAria: 'Erhöhen',
-    extrasSummarySelected: (n) => `${n} Extra${n === 1 ? '' : 's'} ausgewählt`,
     bungalowTwoPersonOdd:
       'Die Kabinenbetten in diesem Bereich sind für zwei Personen. Buchungen mit ungerader Personenzahl sind nicht möglich.',
     statusFull: 'AUSGEBUCHT',
@@ -778,7 +782,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     quotaFullThisDate: 'Für dieses Datum ist kein Kontingent mehr frei',
     lastNSpots: (n) => `Nur noch ${n} Plätze`,
     selectedBadge: 'GEWÄHLT',
-    selectedButtonLabel: 'Ausgewählt',
     perPersonSlashSuffix: '/Person',
     adultPriceLine: (d, p) => `Erwachsene (${d}): ${p} ₺`,
     remainingSpots: (cap) => `Noch ${cap} Plätze`,
@@ -925,9 +928,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     paymentDueNow: 'Jetzt fälliger Betrag',
     depositBadge: (percent) => `${percent}% Anzahlung`,
     paymentRemainingTourDay: 'Rest — vor Ort zahlen',
-    selectClassButton: 'Wählen',
-    selectClassAriaPickLoca: (classLabel) => `${classLabel} wählen, Logen wählen`,
-    selectClassAriaContinue: (classLabel) => `${classLabel} wählen und fortfahren`,
     classAriaAvailable: 'Verfügbar',
     classAriaInsufficient: 'Kapazität nicht ausreichend',
     classAriaFull: 'Ausgebucht',
@@ -993,17 +993,21 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     weekdaysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
     classSelectTitle: 'Выбор класса',
     extrasTitle: 'Дополнительно',
+    extrasOptional: 'По желанию',
+    extraAdd: 'Добавить',
+    extraAdded: 'Добавлено',
+    stepTotalLabel: 'Итого',
+    pickClassToContinue: 'Выберите класс, чтобы продолжить',
+    pickLocaToContinue: 'Выберите ложу, чтобы продолжить',
+    fillExtraToContinue: 'Заполните данные для дополнения',
+    continueWithoutExtras: 'Продолжить без дополнений',
     extraPerPersonSuffix: 'за человека',
     extraTotalSuffix: 'итого',
     extraNoteDefaultLabel: 'Дополнительная информация',
     extrasDoneButton: 'Готово',
-    extrasSkipButton: 'Без дополнений',
-    extrasSummaryNone: 'Нажмите, чтобы увидеть дополнения',
-    selectLocaFirstHint: 'Сначала выберите ложи',
     extraQuantityLabel: 'На сколько человек?',
     decreaseAria: 'Уменьшить',
     increaseAria: 'Увеличить',
-    extrasSummarySelected: (n) => `Выбрано дополнений: ${n}`,
     bungalowTwoPersonOdd:
       'Места в этой зоне рассчитаны на 2 человек. Бронирование с нечётным числом гостей недоступно.',
     statusFull: 'ЗАНЯТО',
@@ -1013,7 +1017,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     quotaFullThisDate: 'На эту дату мест не осталось',
     lastNSpots: (n) => `Осталось всего ${n} мест`,
     selectedBadge: 'ВЫБРАНО',
-    selectedButtonLabel: 'Выбрано',
     perPersonSlashSuffix: '/чел.',
     adultPriceLine: (d, p) => `Взрослый (${d}): ${p} ₺`,
     remainingSpots: (cap) => `Осталось: ${cap} чел.`,
@@ -1160,9 +1163,6 @@ const UI: Record<SiteLocale, BookingWizardUi> = {
     paymentDueNow: 'К оплате сейчас',
     depositBadge: (percent) => `Депозит ${percent}%`,
     paymentRemainingTourDay: 'Остаток — оплата на месте',
-    selectClassButton: 'Выбрать',
-    selectClassAriaPickLoca: (classLabel) => `Выбрать ${classLabel}, выбрать ложу`,
-    selectClassAriaContinue: (classLabel) => `Выбрать ${classLabel} и продолжить`,
     classAriaAvailable: 'Доступно',
     classAriaInsufficient: 'Недостаточно мест',
     classAriaFull: 'Занято',

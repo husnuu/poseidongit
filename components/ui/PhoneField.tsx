@@ -7,19 +7,19 @@ import styles from './PhoneField.module.css'
 
 const WRAPPER_STYLE = {
   backgroundColor: '#fff',
-  borderWidth: 1,
+  borderWidth: 'var(--field-border-width, 1px)',
   borderStyle: 'solid',
-  borderColor: '#e2e8f0',
-  borderRadius: 10,
+  borderColor: 'var(--field-border, #e2e8f0)',
+  borderRadius: 'var(--field-radius, 10px)',
   boxShadow: 'none',
 }
 const FOCUS_STYLE = {
-  borderColor: 'var(--primary, #2168b8)',
-  boxShadow: '0 0 0 2px rgba(var(--primary-rgb, 33, 104, 184), 0.1)',
+  borderColor: 'var(--field-border-focus, var(--primary, #2168b8))',
+  boxShadow: 'var(--field-focus-ring, 0 0 0 2px rgba(var(--primary-rgb, 33, 104, 184), 0.1))',
 }
 const INPUT_HEIGHT = 52
 const INPUT_HEIGHT_COMPACT = 42
-const LABEL_COLOR = '#94a3b8'
+const LABEL_COLOR = 'var(--field-label, #94a3b8)'
 
 export interface PhoneFieldProps {
   label?: string
@@ -63,7 +63,7 @@ export default function PhoneField({
   return (
     <div className={`relative ${wrapperClassName}`}>
       <div
-        className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''} ${isOutlined ? styles.wrapperOutlined : ''}`}
+        className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''} ${isOutlined ? styles.wrapperOutlined : ''} ${active && !isOutlined && !compact ? styles.wrapperFloating : ''}`}
         style={{
           ...WRAPPER_STYLE,
           ...(focused ? FOCUS_STYLE : {}),

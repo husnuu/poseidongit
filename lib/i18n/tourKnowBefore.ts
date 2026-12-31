@@ -1,9 +1,9 @@
 import type { SiteLocale } from './config'
 
 /**
- * Tur sayfasındaki "Bilmeniz Gerekenler" bölümü (biniş, yanınıza alın, yiyecek
+ * Tur sayfasındaki "Tur öncesi bilgiler" bölümü (biniş, yanınıza alın, yiyecek
  * & içecek). Yalnızca aşağıdaki turlarda görünür; anahtar Sanity tur _id'si
- * (slug değişse de bağ kopmasın). Konum bilgisi yok: sayfada "Nerede" bölümü var.
+ * (slug değişse de bağ kopmasın). Buluşma noktası ayrı: lib/tourMeetingPoint.ts.
  * Saat, yemek ve içecek bilgileri turun kendi Sanity içeriğiyle (dahil olanlar,
  * SSS, program) uyumlu tutulmalı.
  */
@@ -17,13 +17,6 @@ export type KnowBeforeItem = {
 }
 
 type Localized<T> = Record<SiteLocale, T>
-
-export const KNOW_BEFORE_HEADING: Localized<string> = {
-  tr: 'Bilmeniz gerekenler',
-  en: 'Good to know',
-  de: 'Gut zu wissen',
-  ru: 'Полезно знать',
-}
 
 const TITLES: Localized<{ boarding: string; transfer: string; bring: string; food: string }> = {
   tr: { boarding: 'Biniş', transfer: 'Servis ve Biniş', bring: 'Yanınıza Almanız Gerekenler', food: 'Yiyecek & İçecek' },
@@ -118,7 +111,7 @@ const TOURS: Record<string, ItemSpec[]> = {
   ],
 }
 
-/** Turun "Bilmeniz Gerekenler" maddeleri; listede olmayan turda null. */
+/** Turun "Tur öncesi bilgiler" maddeleri; listede olmayan turda null. */
 export function getTourKnowBefore(tourId: string | null | undefined, locale: SiteLocale): KnowBeforeItem[] | null {
   const id = tourId?.replace(/^drafts\./, '')
   const specs = id ? TOURS[id] : undefined

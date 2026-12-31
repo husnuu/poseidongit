@@ -92,7 +92,7 @@ export function isFirstClassKey(tour: TourForBooking, classKey: string | null): 
 
 /** Özel günde sınıf durumu: 'open' | 'full' | 'closed' | null (null = özel kural yok, kapasiteye bak) */
 export function getClassStatusForDate(
-  tour: TourForBooking,
+  tour: Pick<TourForBooking, 'availability'>,
   dateStr: string,
   classKey: string
 ): 'open' | 'full' | 'closed' | null {

@@ -23,6 +23,8 @@ interface FAQAccordionProps {
   whatsappUrl?: string | null
   /** Alt kısım "Sorunuz yukarıda yok mu?" bloğunu göster (varsayılan true). FAQ sayfasında her bölümde false, en sonda tek blok için true. */
   showMissingQuestion?: boolean
+  /** Tur ve rezervasyon sayfasındaki aralıklı görünüm. */
+  variant?: 'default' | 'tour'
 }
 
 const QuestionIcon = () => (
@@ -55,6 +57,7 @@ export default function FAQAccordion({
   title,
   whatsappUrl,
   showMissingQuestion = true,
+  variant = 'default',
 }: FAQAccordionProps) {
   const tourUi = useMemo(() => getTourPageUi(locale ?? 'tr'), [locale])
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -73,7 +76,7 @@ export default function FAQAccordion({
   const contactHref = withLocalePath(locale ?? 'tr', '/contact')
 
   return (
-    <section className={styles.faq}>
+    <section className={`${styles.faq} ${variant === 'tour' ? styles.tour : ''}`}>
       {(hasFaqs || hasTitle) && (
       <h2 className="tourSectionHeading">
         {titleContent}

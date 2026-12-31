@@ -223,6 +223,8 @@ export interface TourForBooking {
   privateBoatPricing?: string | null
   privateBoats?: PrivateBoatRaw[] | null
   quickFacts?: TourQuickFactsForBooking
+  /** "Nerede" bölümü: biletteki hareket noktasının harita bağlantısı. */
+  whereSection?: { enabled?: boolean | null; locationMapLink?: string | null } | null
   /** Tur kaptanı/host — gerçek veri varsa biletin "Tekneniz" satırında gösterilir. */
   host?: TourHostForBooking
   highlights?: TourHighlightForBooking[]

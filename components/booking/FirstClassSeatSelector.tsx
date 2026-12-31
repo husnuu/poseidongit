@@ -108,6 +108,8 @@ export default function FirstClassSeatSelector({
       >
         {isReserved ? (
           <Lock className={styles.iconSm} aria-hidden />
+        ) : isSelected ? (
+          <Check className={styles.iconMd} strokeWidth={2.6} aria-hidden />
         ) : (
           <Sofa className={styles.iconMd} strokeWidth={1.8} aria-hidden />
         )}
@@ -115,16 +117,9 @@ export default function FirstClassSeatSelector({
         <span className={styles.locaSub}>
           {isReserved ? locaUi.taken : isMine && !isSelected ? locaUi.yourBooth : locaUi.twoPerson}
         </span>
-        {!isReserved &&
-          (isSelected ? (
-            <span className={styles.checkWrap} aria-label={locaUi.selectedIconAria}>
-              <Check className={styles.checkIcon} strokeWidth={2.5} aria-hidden />
-            </span>
-          ) : isMine ? (
-            <span className={`${styles.badge} ${styles.badgeCurrent}`}>{locaUi.current}</span>
-          ) : (
-            <span className={`${styles.badge} ${styles.badgeOpen}`}>{locaUi.availableBadge}</span>
-          ))}
+        {isMine && !isSelected && !isReserved && (
+          <span className={`${styles.badge} ${styles.badgeCurrent}`}>{locaUi.current}</span>
+        )}
       </button>
     )
   }

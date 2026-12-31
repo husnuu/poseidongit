@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateBookingAccessToken } from '@/lib/bookingAccessToken'
 import { client } from '@/lib/sanity'
-import { tourImageAndPickupQuery, siteSettingsQuery } from '@/lib/queries'
+import { tourImageAndPickupQuery } from '@/lib/queries'
 import { computeBookableCapacityForDate, type TourCapacitySource } from '@/lib/availabilityCapacity'
 import { sendBookingPaidEmails, sendManualBookingAdminNotification } from '@/lib/email'
 import { getBaseUrl } from '@/lib/seo'
@@ -426,7 +426,6 @@ export async function POST(request: NextRequest) {
   if (shouldEmailCustomer) {
     let tourImageUrl: string | undefined
     let pickup: string | undefined
-    let logoUrl: string | undefined
     try {
       const tourMeta = await client.fetch<{
         mainImage?: { asset?: { _ref?: string } }
@@ -440,14 +439,6 @@ export async function POST(request: NextRequest) {
         tourMeta?.whereSection?.meetingPointAddress?.trim() ||
         tourMeta?.quickFacts?.meetingLocation?.trim() ||
         undefined
-    } catch {
-      // ignore
-    }
-    try {
-      const siteSettings = await client.fetch<{ logo?: { asset?: { _ref?: string } } } | null>(siteSettingsQuery)
-      if (siteSettings?.logo?.asset) {
-        logoUrl = urlFor(siteSettings.logo.asset).width(220).height(70).url()
-      }
     } catch {
       // ignore
     }
@@ -481,7 +472,6 @@ export async function POST(request: NextRequest) {
       },
       tourImageUrl,
       pickup,
-      logoUrl,
       siteBaseUrl,
       ...(firstClassLocasParsed && firstClassLocasParsed.length > 0 && { firstClassLocas: firstClassLocasParsed }),
       ...(mealPreferenceForEmail && { mealPreference: mealPreferenceForEmail }),

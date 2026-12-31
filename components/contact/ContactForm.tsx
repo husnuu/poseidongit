@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, type CSSProperties } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Script from 'next/script'
 import { Turnstile } from '@marsidev/react-turnstile'
-import { Check, Loader2, Send } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import FloatingInput from '@/components/ui/FloatingInput'
 import FloatingTextarea from '@/components/ui/FloatingTextarea'
 import PhoneField from '@/components/ui/PhoneField'
@@ -15,13 +15,20 @@ import type { ContactPageUiStrings } from '@/lib/i18n/strings/contactPage'
 const DEFAULT_SCRIPT_ID = 'cf-turnstile-script'
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
 
+/** Bugünün tarihi (YYYY-AA-GG), ziyaretçinin kendi saatine göre. */
+function todayISO() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 function buildContactSchema(s: Pick<
   ContactPageUiStrings,
-  'valNameMin' | 'valGroupMin' | 'valEmail' | 'valMessageMin'
+  'valNameMin' | 'valGroupMin' | 'valTourDatePast' | 'valEmail' | 'valMessageMin'
 >) {
   return z.object({
     name: z.string().min(2, s.valNameMin),
     groupSize: z.coerce.number().min(1, s.valGroupMin),
+    tourDate: z.string().refine((v) => !v || v >= todayISO(), s.valTourDatePast),
     email: z.string().email(s.valEmail),
     phone: z.string().optional(),
     message: z.string().min(10, s.valMessageMin),
@@ -41,6 +48,7 @@ export default function ContactForm(props: ContactFormProps) {
     successMessage,
     labelFullName,
     labelGroupSize,
+    labelTourDate,
     labelEmail,
     labelPhone,
     labelMessage,
@@ -50,6 +58,7 @@ export default function ContactForm(props: ContactFormProps) {
     submitErrorNetwork,
     valNameMin,
     valGroupMin,
+    valTourDatePast,
     valEmail,
     valMessageMin,
   } = props
@@ -62,10 +71,11 @@ export default function ContactForm(props: ContactFormProps) {
       buildContactSchema({
         valNameMin,
         valGroupMin,
+        valTourDatePast,
         valEmail,
         valMessageMin,
       }),
-    [valNameMin, valGroupMin, valEmail, valMessageMin],
+    [valNameMin, valGroupMin, valTourDatePast, valEmail, valMessageMin],
   )
 
   const {
@@ -78,25 +88,26 @@ export default function ContactForm(props: ContactFormProps) {
     resolver: zodResolver(schema) as Resolver<ContactFormValues>,
     defaultValues: {
       name: '',
-      groupSize: 1,
+      // Boş başlar; ziyaretçi kendisi yazar.
+      groupSize: '' as unknown as number,
+      tourDate: '',
       email: '',
       phone: '',
       message: '',
     },
   })
 
-  const nameValue = watch('name')
   const groupSizeValue = watch('groupSize')
-  const emailValue = watch('email')
   const phoneValue = watch('phone')
-  const messageValue = watch('message')
 
   const onSuccessTurnstile = useCallback((token: string) => {
     setTurnstileToken(token)
   }, [])
 
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
+
   const onSubmit = async (data: ContactFormValues) => {
-    if (!turnstileToken) {
+    if (siteKey && !turnstileToken) {
       setSubmitError(turnstileError)
       return
     }
@@ -109,6 +120,7 @@ export default function ContactForm(props: ContactFormProps) {
         body: JSON.stringify({
           name: data.name,
           groupSize: Number(data.groupSize),
+          tourDate: data.tourDate || undefined,
           email: data.email,
           phone: data.phone?.trim() || undefined,
           message: data.message,
@@ -143,8 +155,6 @@ export default function ContactForm(props: ContactFormProps) {
     )
   }
 
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''
-
   return (
     <>
       <Script
@@ -155,27 +165,46 @@ export default function ContactForm(props: ContactFormProps) {
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="space-y-5"
-        style={{ fontFamily: 'var(--font-family)' }}
+        style={
+          {
+            fontFamily: 'var(--font-family)',
+            '--field-border': '#e2e2e5',
+            '--field-border-width': '2px',
+            '--field-border-focus': '#7b8794',
+            '--field-focus-ring': 'none',
+            '--field-radius': '8px',
+            '--field-label': '#64748b',
+          } as CSSProperties
+        }
         noValidate
       >
-        {/* Row1: Full Name | Group Size */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <FloatingInput
-            label={labelFullName}
-            error={errors.name?.message}
-            {...register('name')}
-          />
+        <FloatingInput
+          label={labelFullName}
+          autoComplete="name"
+          error={errors.name?.message}
+          {...register('name')}
+        />
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <FloatingInput
             label={labelGroupSize}
             type="number"
+            inputMode="numeric"
             min={1}
             value={groupSizeValue ?? ''}
             error={errors.groupSize?.message}
             {...register('groupSize')}
           />
+          <FloatingInput
+            label={labelTourDate}
+            type="date"
+            min={todayISO()}
+            labelRaised
+            error={errors.tourDate?.message}
+            {...register('tourDate')}
+          />
         </div>
 
-        {/* Row2: Email | Phone Number */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <FloatingInput
             label={labelEmail}
@@ -195,18 +224,15 @@ export default function ContactForm(props: ContactFormProps) {
           />
         </div>
 
-        {/* Row3: Message – full width */}
         <FloatingTextarea
           label={labelMessage}
-          rows={5}
+          rows={8}
           error={errors.message?.message}
           {...register('message')}
         />
 
-        {/* Row4: Turnstile */}
-        {/* Turnstile – gönder butonunun hemen üstünde */}
         {siteKey && (
-          <div className="flex justify-start mb-4">
+          <div>
             <Turnstile
               siteKey={siteKey}
               onSuccess={onSuccessTurnstile}
@@ -214,18 +240,17 @@ export default function ContactForm(props: ContactFormProps) {
               onError={() => setTurnstileToken(null)}
               options={{
                 theme: 'light',
-                size: 'normal',
+                size: 'flexible',
               }}
               injectScript={false}
             />
           </div>
         )}
 
-        {/* Gönder butonu */}
         <button
           type="submit"
           disabled={status === 'sending' || (!!siteKey && !turnstileToken)}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary,#2168b8)] px-8 text-[14px] font-extrabold uppercase tracking-wide text-white transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[220px]"
+          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[linear-gradient(to_right,var(--primary,#2168b8)_0%,#5b8bc4_51%,var(--primary,#2168b8)_100%)] bg-[length:200%_auto] px-8 text-[15px] font-extrabold uppercase text-white transition-[background-position] duration-500 hover:bg-[position:right_center] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {status === 'sending' ? (
             <>
@@ -233,10 +258,7 @@ export default function ContactForm(props: ContactFormProps) {
               {sending}
             </>
           ) : (
-            <>
-              {submitLabel}
-              <Send className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-            </>
+            submitLabel
           )}
         </button>
 

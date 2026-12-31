@@ -226,9 +226,6 @@ export async function POST(request: Request) {
     if (!phone || phone.length < 7) {
       return NextResponse.json({ error: 'Geçerli telefon girin.' }, { status: 400 })
     }
-    if (!message || message.length < 5) {
-      return NextResponse.json({ error: 'Mesaj çok kısa.' }, { status: 400 })
-    }
 
     const hasTurnstileSecret = Boolean(process.env.TURNSTILE_SECRET_KEY?.trim())
     if (hasTurnstileSecret && !turnstileToken) {
@@ -256,7 +253,7 @@ export async function POST(request: Request) {
       lastName,
       email,
       phone,
-      message,
+      message: message ?? '',
     }
     if (location) payload.location = location
     if (mode === 'overnight' && checkIn && checkOut && nightsComputed != null) {
@@ -289,7 +286,7 @@ export async function POST(request: Request) {
       lastName,
       email,
       phone,
-      message,
+      message: message ?? '',
       priceFrom: priceFrom != null && Number.isFinite(priceFrom) ? priceFrom : undefined,
       currency,
     })

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ArrowRight } from 'lucide-react'
 import type { TourForBooking, BookingWizardState } from '@/lib/sanity/bookingTypes'
-import ReservationTicket, { formatTicketDateLabel, boatNameForTour } from '../ReservationTicket'
+import ReservationTicket, { formatTicketDateLabel, boatNameForTour, meetingMapHrefForTour } from '../ReservationTicket'
 import FloatingInput from '@/components/ui/FloatingInput'
 import AdditionalTravelersFields from './AdditionalTravelersFields'
 import PassengerGenderFields from './PassengerGenderFields'
@@ -14,6 +14,7 @@ import FloatingTextarea from '@/components/ui/FloatingTextarea'
 import PhoneField from '@/components/ui/PhoneField'
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import { useBookingPassengerValidation } from '../hooks/useBookingPassengerValidation'
+import { isPrivateTour } from '@/lib/sanity/privateTour'
 import { isFirstClassKey } from '@/lib/sanity/bookingPricing'
 import LegalDocModal from '@/components/legal/LegalDocModal'
 import MealOptionSelect from './MealOptionSelect'
@@ -85,11 +86,14 @@ export default function Step3CustomerInfo({
         placeholder: MEAL_PLACEHOLDER[ui.locale] ?? MEAL_PLACEHOLDER.tr,
       }
     : undefined
+  /** Özel tur bir tekne kiralamasıdır: diğer misafirlerin bilgisi ve cinsiyet sorulmaz. */
+  const leadOnly = isPrivateTour(tour)
   const { visibleErrors, touch, attemptSubmit } = useBookingPassengerValidation(
     state,
     ui,
     onValidationChange,
-    mealActive
+    mealActive,
+    leadOnly
   )
 
   // Menü tek seçenekliyse herkes için otomatik seç.
@@ -222,6 +226,7 @@ export default function Step3CustomerInfo({
           durationText={tour.quickFacts?.durationText}
           hostName={state.pricingSummary?.privateBoatName ?? boatNameForTour(tour)}
           meetingLocation={tourAddress}
+          meetingMapHref={meetingMapHrefForTour(tour)}
           classLabel={summaryClassLabel}
           locaIds={summaryLocaIds}
           guestLines={guestLines}
@@ -243,7 +248,7 @@ export default function Step3CustomerInfo({
 
         <div className={styles.travelerCardsStack}>
           <article className={styles.travelerCard}>
-            <TravelerCardTitle label={adultOneLabel} />
+            {!leadOnly && <TravelerCardTitle label={adultOneLabel} />}
             <div className={styles.formGrid2}>
               <FloatingInput
                 id="booking-firstName"
@@ -264,16 +269,18 @@ export default function Step3CustomerInfo({
                 error={visibleErrors.lastName}
               />
             </div>
-            <TravelerGenderRow
-              value={state.customer.gender}
-              onChange={(g: PassengerGender) =>
-                onUpdate({ customer: { ...state.customer, gender: g } })
-              }
-              onBlur={() => touch('customerGender')}
-              error={visibleErrors.customerGender}
-              ui={ui}
-              ariaLabel={`${ui.adult} 1 ${ui.genderAriaSuffix}`}
-            />
+            {!leadOnly && (
+              <TravelerGenderRow
+                value={state.customer.gender}
+                onChange={(g: PassengerGender) =>
+                  onUpdate({ customer: { ...state.customer, gender: g } })
+                }
+                onBlur={() => touch('customerGender')}
+                error={visibleErrors.customerGender}
+                ui={ui}
+                ariaLabel={`${ui.adult} 1 ${ui.genderAriaSuffix}`}
+              />
+            )}
             {mealConfig && (
               <div style={{ marginTop: 12 }}>
                 <MealOptionSelect
@@ -318,16 +325,18 @@ export default function Step3CustomerInfo({
           </article>
         </div>
 
-        <AdditionalTravelersFields
-          state={state}
-          onUpdate={onUpdate}
-          errors={visibleErrors}
-          onTouch={touch}
-          compact={false}
-          variant="default"
-          ui={ui}
-          meal={mealConfig}
-        />
+        {!leadOnly && (
+          <AdditionalTravelersFields
+            state={state}
+            onUpdate={onUpdate}
+            errors={visibleErrors}
+            onTouch={touch}
+            compact={false}
+            variant="default"
+            ui={ui}
+            meal={mealConfig}
+          />
+        )}
 
         {hasPickupPoints && (
           <div className={styles.formField} style={{ marginTop: 8 }}>
@@ -372,14 +381,18 @@ export default function Step3CustomerInfo({
           />
         </div>
 
-        <PassengerGenderFields
-          state={state}
-          onUpdate={onUpdate}
-          errors={visibleErrors}
-          onTouch={touch}
-          ui={ui}
-        />
-        <AllMaleGenderNotice state={state} ui={ui} />
+        {!leadOnly && (
+          <>
+            <PassengerGenderFields
+              state={state}
+              onUpdate={onUpdate}
+              errors={visibleErrors}
+              onTouch={touch}
+              ui={ui}
+            />
+            <AllMaleGenderNotice state={state} ui={ui} />
+          </>
+        )}
       </div>
 
       <div className={styles.termsCard}>

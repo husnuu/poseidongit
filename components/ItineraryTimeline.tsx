@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { Anchor } from 'lucide-react'
 import { translateItineraryTag } from '@/lib/i18n/itineraryTags'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { useEffect, useRef, useState } from 'react'
@@ -23,7 +24,7 @@ interface ItineraryTimelineProps {
 
 export default function ItineraryTimeline({
   items,
-  sectionTitle = 'Neler yapacaksınız?',
+  sectionTitle = 'Tur programı',
   locale = 'tr',
 }: ItineraryTimelineProps) {
   if (!items || items.length === 0) return null
@@ -38,6 +39,12 @@ export default function ItineraryTimeline({
       locale={locale}
     />
   )
+}
+
+/** "Akvaryum Koyu (12:00 – Yemek):" — saat ve etiket başlığın yanında parantezde. */
+function stopTitle(item: ItineraryTimelineItem, locale: SiteLocale): string {
+  const extra = [item.time?.trim(), item.tag?.trim() ? translateItineraryTag(item.tag, locale) : null].filter(Boolean)
+  return `${item.title.trim()}${extra.length ? ` (${extra.join(' – ')})` : ''}:`
 }
 
 function ItineraryTimelineClient({
@@ -88,35 +95,24 @@ function ItineraryTimelineClient({
               style={{ transitionDelay: `${index * 60}ms` }}
             >
               <div className={styles.stepCol} aria-hidden>
-                <span className={styles.stepCircle}>{index + 1}</span>
+                <Anchor className={styles.stepIcon} strokeWidth={2} />
                 {index < validItems.length - 1 && <span className={styles.stepLine} />}
               </div>
-              {/* Kompakt durak kartı: solda yatay küçük resim, sağda saat/etiket
-                  çipleri + başlık + açıklama. Önceki 200×252 dikey fotoğraf
-                  her durağı ~300px yapıyordu. */}
-              <div className={styles.card}>
+              <div className={styles.row}>
+                <div className={styles.body}>
+                  <h3 className={styles.itemTitle}>{stopTitle(item, locale)}</h3>
+                  {item.description && <p className={styles.itemDesc}>{item.description}</p>}
+                </div>
                 <div className={styles.thumb}>
                   <Image
                     src={item.imageUrl!}
                     alt={item.title}
                     fill
-                    sizes="(max-width: 768px) 104px, 168px"
+                    sizes="(max-width: 768px) 104px, 176px"
                     className={styles.image}
                     placeholder={item.imageBlurDataURL ? 'blur' : 'empty'}
                     blurDataURL={item.imageBlurDataURL ?? undefined}
                   />
-                </div>
-                <div className={styles.body}>
-                  {(item.time || item.tag) && (
-                    <div className={styles.metaRow}>
-                      {item.time && <span className={styles.timeChip}>{item.time}</span>}
-                      {item.tag && (
-                        <span className={styles.tagChip}>{translateItineraryTag(item.tag, locale)}</span>
-                      )}
-                    </div>
-                  )}
-                  <h3 className={styles.itemTitle}>{item.title}</h3>
-                  {item.description && <p className={styles.itemDesc}>{item.description}</p>}
                 </div>
               </div>
             </li>

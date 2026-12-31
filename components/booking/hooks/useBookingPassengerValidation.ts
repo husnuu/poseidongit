@@ -12,7 +12,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function computePassengerErrors(
   state: BookingWizardState,
   ui: BookingWizardUi,
-  requireMeal: boolean
+  requireMeal: boolean,
+  leadOnly: boolean
 ): Record<string, string> {
   const next: Record<string, string> = {}
   const c = state.customer
@@ -24,6 +25,8 @@ function computePassengerErrors(
   const phoneDigits = (c.phone ?? '').replace(/\D/g, '')
   if (!phoneDigits.length) next.phone = v.phoneRequired
   else if (phoneDigits.length < PHONE_MIN_LENGTH) next.phone = v.phoneInvalid
+  if (requireMeal && !state.mealPreferenceKey?.trim()) next.meal = v.mealPreference
+  if (leadOnly) return next
   Object.assign(
     next,
     validateAdditionalTravelers(state.additionalTravelers, state.counts, {
@@ -31,7 +34,6 @@ function computePassengerErrors(
       messages: { firstName: v.travelerFirst, lastName: v.travelerLast, meal: v.mealPreference },
     })
   )
-  if (requireMeal && !state.mealPreferenceKey?.trim()) next.meal = v.mealPreference
   Object.assign(next, validatePassengerGenders(state, { gender: v.gender }))
   return next
 }
@@ -41,12 +43,14 @@ export function useBookingPassengerValidation(
   ui: BookingWizardUi,
   onValidationChange: (valid: boolean) => void,
   /** Tur menüsü (Balık / Tavuk …) açıksa her yolcu için seçim zorunlu. */
-  requireMeal = false
+  requireMeal = false,
+  /** Özel tur: tekne grup olarak kiralanır; yalnızca rezervasyonu yapan kişinin bilgileri istenir. */
+  leadOnly = false
 ) {
   const [touched, setTouched] = useState<Set<string>>(() => new Set())
   const [submitAttempted, setSubmitAttempted] = useState(false)
 
-  const allErrors = useMemo(() => computePassengerErrors(state, ui, requireMeal), [state, ui, requireMeal])
+  const allErrors = useMemo(() => computePassengerErrors(state, ui, requireMeal, leadOnly), [state, ui, requireMeal, leadOnly])
 
   useEffect(() => {
     onValidationChange(Object.keys(allErrors).length === 0)

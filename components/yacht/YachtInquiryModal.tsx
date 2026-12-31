@@ -1,27 +1,34 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Script from 'next/script'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
+import { formatPhoneNumberIntl, isPossiblePhoneNumber, parsePhoneNumber } from 'react-phone-number-input'
+import { ArrowRight, Check, ChevronLeft, Mail, MessageSquare, Pencil, Phone, UserRound, X } from 'lucide-react'
 import YachtCalendar, { type YachtCalendarRange } from '@/components/yacht/YachtCalendar'
 import YachtRentalModeTabs from '@/components/yacht/YachtRentalModeTabs'
-import YachtInquiryForm from '@/components/yacht/YachtInquiryForm'
-import type { YachtRentalDocument } from '@/lib/yachtTypes'
-import bookingStyles from '@/components/booking/booking.module.css'
-import stickyCardStyles from '@/components/StickyBookingCard.module.css'
+import ReservationTicket from '@/components/booking/ReservationTicket'
+import FloatingInput from '@/components/ui/FloatingInput'
+import FloatingTextarea from '@/components/ui/FloatingTextarea'
+import PhoneField from '@/components/ui/PhoneField'
+import { yachtTypeLabel, type YachtRentalDocument } from '@/lib/yachtTypes'
 import type { SiteLocale } from '@/lib/i18n/config'
-import { getYachtUi } from '@/lib/i18n/yachtUi'
-import { Check, ChevronLeft, X } from 'lucide-react'
-import {
-  isValidOvernightRange,
-  overnightNights,
-  priceFromForMode,
-  type YachtRentalMode,
-} from '@/lib/yachtRentalModes'
+import { getYachtUi, type YachtUi } from '@/lib/i18n/yachtUi'
+import { readPartnerRef } from '@/lib/partner/attribution'
+import { isValidOvernightRange, overnightNights, type YachtRentalMode } from '@/lib/yachtRentalModes'
 import { yachtDailyUnitPrice, yachtOvernightStayTotal } from '@/lib/yachtCalendarPricing'
+import booking from '@/components/booking/booking.module.css'
+import styles from './YachtInquiryModal.module.css'
+
+type Step = 1 | 2 | 3
 
 interface YachtInquiryModalProps {
   open: boolean
   onClose: () => void
-  /** Açılışta hangi adım: 1 = takvim + misafir, 2 = form */
+  /** Açılışta hangi adım: 1 = kişi sayısı ve tarih, 2 = iletişim bilgileri */
   initialStep: 1 | 2
   yacht: YachtRentalDocument
   locale?: SiteLocale
@@ -37,18 +44,45 @@ interface YachtInquiryModalProps {
   guestCount: number
   onGuestCountChange: (n: number) => void
   maxGuests: number
-  ctaText?: string
   resolveDayPrice?: (iso: string) => number | undefined
 }
 
 /** Misafir sayacı satırı (tur sihirbazındaki "Yetişkin / 11–99 yaş" düzeni). */
-const GUEST_ROW: Record<string, { label: string; max: (n: number) => string }> = {
+const GUEST_ROW: Record<SiteLocale, { label: string; max: (n: number) => string }> = {
   tr: { label: 'Misafir', max: (n) => `En fazla ${n} kişi` },
   en: { label: 'Guests', max: (n) => `Up to ${n} guests` },
   de: { label: 'Gäste', max: (n) => `Bis zu ${n} Gäste` },
   ru: { label: 'Гости', max: (n) => `До ${n} гостей` },
 }
 
+const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script'
+const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
+
+const contactSchema = (ui: YachtUi) =>
+  z.object({
+    firstName: z.string().trim().min(1, ui.validationFirstNameRequired),
+    lastName: z.string().trim().min(1, ui.validationLastNameRequired),
+    email: z.string().trim().email(ui.validationEmailInvalid),
+    phone: z.string().refine((v) => isPossiblePhoneNumber(v), ui.validationPhoneRequired),
+    message: z.string().trim(),
+  })
+
+type Contact = z.infer<ReturnType<typeof contactSchema>>
+
+/** "19 May 2027"; aralıkta "15 Oca – 18 Oca 2027". */
+function shortDate(iso: string, ui: YachtUi, withYear = true): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(ui.dateLocale, {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear && { year: 'numeric' }),
+  })
+}
+
+/**
+ * Yat rezervasyon penceresi: kişi sayısı ve tarih → bilgiler → kontrol et ve gönder.
+ * Yalnızca rezervasyonu yapan kişinin bilgileri alınır. Ödeme alınmaz: müsaitlik
+ * sistemde tutulmadığı için talep `/api/yacht-inquiry`ye gider, ekip onaylar.
+ */
 export default function YachtInquiryModal({
   open,
   onClose,
@@ -67,15 +101,45 @@ export default function YachtInquiryModal({
   guestCount,
   onGuestCountChange,
   maxGuests,
-  ctaText,
   resolveDayPrice,
 }: YachtInquiryModalProps) {
   const ui = getYachtUi(locale)
-  const [step, setStep] = useState<1 | 2>(initialStep)
+  const guestRow = GUEST_ROW[locale]
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || ''
+
+  const [step, setStep] = useState<Step>(initialStep)
+  const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle')
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const turnstileRef = useRef<TurnstileInstance | null>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+    getValues,
+  } = useForm<Contact>({
+    resolver: zodResolver(contactSchema(ui)),
+    defaultValues: { firstName: '', lastName: '', email: '', phone: '', message: '' },
+  })
+  const phone = watch('phone')
 
   useEffect(() => {
-    if (open) setStep(initialStep)
+    if (!open) return
+    setStep(initialStep)
+    setStatus('idle')
+    setSubmitError(null)
   }, [open, initialStep])
+
+  // Adım değişince içerik baştan başlar; klavye odağı da içeriğe geçer.
+  useEffect(() => {
+    if (!open) return
+    contentRef.current?.scrollTo(0, 0)
+    contentRef.current?.focus({ preventScroll: true })
+  }, [open, step, status])
 
   useEffect(() => {
     if (!open) return
@@ -83,117 +147,193 @@ export default function YachtInquiryModal({
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    document.body.style.overflow = 'hidden'
     return () => {
+      window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [open])
+  }, [open, onClose])
 
   if (!open) return null
 
-  const locLabel = [yacht.locationTitle, yacht.marina].filter(Boolean).join(' · ') || null
+  const { checkIn, checkOut } = overnightRange
+  const stay = checkIn && checkOut && isValidOvernightRange({ checkIn, checkOut }) ? { checkIn, checkOut } : null
+  const nights = stay ? overnightNights(stay.checkIn, stay.checkOut) : null
+  const overnight = rentalMode === 'overnight'
 
-  const rangeOk =
-    overnightRange.checkIn && overnightRange.checkOut
-      ? isValidOvernightRange({
-          checkIn: overnightRange.checkIn,
-          checkOut: overnightRange.checkOut,
-        })
-      : false
-
-  const stayTotal =
-    rangeOk && overnightRange.checkIn && overnightRange.checkOut
-      ? yachtOvernightStayTotal(yacht, overnightRange.checkIn, overnightRange.checkOut)
+  const total = overnight
+    ? stay
+      ? yachtOvernightStayTotal(yacht, stay.checkIn, stay.checkOut)
+      : undefined
+    : selectedDate
+      ? yachtDailyUnitPrice(yacht, selectedDate)
       : undefined
 
-  const step1Ready =
-    rentalMode === 'daily' ? Boolean(selectedDate) : rangeOk && stayTotal != null
+  /** Tarih adımında eksik olan şey; null ise devam edilebilir. */
+  const missing = overnight
+    ? !checkIn
+      ? ui.pickStartCta
+      : !stay
+        ? ui.pickEndCta
+        : total == null
+          ? ui.priceMissingCta
+          : null
+    : selectedDate
+      ? null
+      : ui.pickStartCta
 
-  const summaryPrice =
-    rentalMode === 'daily' && selectedDate
-      ? yachtDailyUnitPrice(yacht, selectedDate)
-      : rentalMode === 'overnight' && rangeOk && overnightRange.checkIn && overnightRange.checkOut
-        ? stayTotal
-        : priceFromForMode(yacht, rentalMode)
+  const dateLabel = overnight
+    ? stay && `${shortDate(stay.checkIn, ui, false)} – ${shortDate(stay.checkOut, ui)}`
+    : selectedDate && shortDate(selectedDate, ui)
+
+  const place = yacht.departurePoint?.trim() || yacht.marina?.trim() || yacht.locationTitle?.trim() || null
+
+  const submit = async (data: Contact) => {
+    if (missing) {
+      setStep(1)
+      return
+    }
+    if (siteKey && !turnstileToken) {
+      setSubmitError(ui.turnstileRequired)
+      return
+    }
+    setStatus('sending')
+    setSubmitError(null)
+    let error: string | null = null
+    try {
+      const res = await fetch('/api/yacht-inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          partnerRef: readPartnerRef(),
+          yachtSlug: yacht.slug,
+          yachtName: yacht.name,
+          location: [yacht.locationTitle, yacht.marina].filter(Boolean).join(' · ') || undefined,
+          rentalType: rentalMode,
+          date: overnight ? stay?.checkIn : selectedDate,
+          checkIn: overnight ? stay?.checkIn : undefined,
+          checkOut: overnight ? stay?.checkOut : undefined,
+          nights: overnight ? nights : undefined,
+          guestCount,
+          ...data,
+          // "0532…" yazılsa da uluslararası biçimde gider (+90532…).
+          phone: parsePhoneNumber(data.phone)?.number ?? data.phone,
+          priceFrom: total,
+          currency: yacht.currency ?? undefined,
+          turnstileToken: turnstileToken ?? undefined,
+        }),
+      })
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { error?: string }
+        error = json.error ?? ui.submitFailed
+      }
+    } catch {
+      error = ui.connectionError
+    }
+    // Doğrulama kodu tek kullanımlık; her denemeden sonra yenilenir.
+    setTurnstileToken(null)
+    turnstileRef.current?.reset()
+    setSubmitError(error)
+    setStatus(error ? 'idle' : 'success')
+  }
+
+  const steps: { s: Step; label: string }[] = [
+    { s: 1, label: ui.step1Label },
+    { s: 2, label: ui.step2Label },
+    { s: 3, label: ui.step3Label },
+  ]
+
+  const heading = (text: string) => (
+    <div className={booking.sectionHeaderPlain}>
+      <h3 className={booking.sectionTitlePlain}>{text}</h3>
+    </div>
+  )
+
+  const ticket = (
+    <div className={booking.sectionFlat}>
+      {heading(ui.summaryTitle)}
+      <ReservationTicket
+        ui={ui}
+        tourTitle={yacht.name}
+        durationText={yachtTypeLabel(yacht.yachtType, locale)}
+        meetingLocation={place}
+        guestLines={[{ label: String(guestCount) }]}
+        dateLabel={dateLabel || null}
+        timeLabel={dateLabel ? (nights ? ui.summaryNights(nights) : ui.summaryOneDay) : null}
+        timeSrLabel={ui.summaryDuration}
+        totalValue={total ?? null}
+        pricePendingText={ui.priceOnRequest}
+        skeleton
+      />
+    </div>
+  )
+
+  const backButton = (to: Step) => (
+    <button type="button" className={booking.stepBtnBack} onClick={() => setStep(to)}>
+      <ChevronLeft width={16} height={16} aria-hidden />
+      {ui.backButton}
+    </button>
+  )
+
+  const contact = getValues()
+  const contactRows = [
+    { icon: UserRound, text: `${contact.firstName} ${contact.lastName}` },
+    { icon: Mail, text: contact.email, note: ui.emailReplyNote },
+    { icon: Phone, text: formatPhoneNumberIntl(contact.phone) || contact.phone },
+    ...(contact.message.trim() ? [{ icon: MessageSquare, text: contact.message.trim() }] : []),
+  ]
 
   return (
     <div
-      className="fixed inset-0 z-[10001] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50"
+      className={`${booking.modalOverlay} ${styles.overlay}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="yacht-inquiry-modal-title"
-      aria-describedby="yacht-inquiry-modal-step-desc"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
     >
-      <div
-        className="bg-white w-full sm:max-w-[600px] sm:rounded-2xl rounded-t-2xl rounded-b-none shadow-2xl flex flex-col overflow-hidden max-sm:h-[92dvh] max-sm:max-h-[92dvh] sm:max-h-[min(92vh,720px)] sm:h-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shrink-0 z-20 overflow-hidden sm:rounded-t-2xl">
-          <header className={bookingStyles.wizardModalHeader}>
-            <h2 id="yacht-inquiry-modal-title" className={bookingStyles.wizardModalTitle}>
-              {ui.inquiryModalTitle}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              className={`${bookingStyles.closeBtn} ${bookingStyles.wizardModalClose}`}
-              aria-label={ui.modalCloseAria}
-            >
-              <X className="w-5 h-5" aria-hidden />
-            </button>
-          </header>
+      <div className={`${booking.wizardModalPane} ${styles.pane}`}>
+        <header className={booking.wizardModalHeader}>
+          <h2 id="yacht-inquiry-modal-title" className={booking.wizardModalTitle}>
+            {yacht.name} - {ui.inquiryModalTitle}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${booking.closeBtn} ${booking.wizardModalClose}`}
+            aria-label={ui.modalCloseAria}
+          >
+            <X className="w-5 h-5" aria-hidden />
+          </button>
+        </header>
 
-          <div className={bookingStyles.wizardModalStepArea} id="yacht-inquiry-modal-step-desc">
+        {status !== 'success' && (
+          <div className={booking.wizardModalStepArea}>
             <div
-              className={bookingStyles.wizardStepper}
+              className={booking.wizardStepper}
               role="progressbar"
               aria-valuenow={step}
               aria-valuemin={1}
-              aria-valuemax={2}
-              aria-label={ui.stepAria(step, 2)}
+              aria-valuemax={steps.length}
+              aria-label={ui.stepAria(step, steps.length)}
             >
-              {(
-                [
-                  { s: 1, label: ui.step1Label },
-                  { s: 2, label: ui.step2Label },
-                ] as const
-              ).map(({ s, label }, index) => (
-                <div key={s} className={bookingStyles.wizardStepperSegment}>
-                  <div className={bookingStyles.wizardStepColumn}>
+              {steps.map(({ s, label }) => (
+                <div key={s} className={booking.wizardStepperSegment}>
+                  <div className={booking.wizardStepColumn}>
                     <div
-                      className={`${bookingStyles.stepCircle} ${
-                        step > s
-                          ? bookingStyles.stepCircleDone
-                          : step === s
-                            ? bookingStyles.stepCircleActive
-                            : ''
+                      className={`${booking.stepCircle} ${
+                        step > s ? booking.stepCircleDone : step === s ? booking.stepCircleActive : ''
                       }`}
                       aria-current={step === s ? 'step' : undefined}
                     >
-                      {step > s ? <Check className="w-3.5 h-3.5" aria-hidden /> : s}
+                      {step > s ? <Check aria-hidden /> : s}
                     </div>
-                    <span
-                      className={
-                        step === s ? bookingStyles.wizardStepLabelActive : bookingStyles.wizardStepLabel
-                      }
-                    >
-                      {label}
-                    </span>
+                    <span className={step >= s ? booking.wizardStepLabelActive : booking.wizardStepLabel}>{label}</span>
                   </div>
-                  {index < 1 && (
+                  {s < steps.length && (
                     <div
-                      className={`${bookingStyles.wizardStepConnector} ${
-                        step > s ? bookingStyles.wizardStepConnectorDone : ''
-                      }`}
+                      className={`${booking.wizardStepConnector} ${step > s ? booking.wizardStepConnectorDone : ''}`}
                       aria-hidden
                     />
                   )}
@@ -201,119 +341,197 @@ export default function YachtInquiryModal({
               ))}
             </div>
           </div>
-        </div>
+        )}
 
-        {step === 1 ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {/* Tur rezervasyon sihirbazının 1. adımıyla aynı dil: kartsız
-                takvim, büyük başlık + kısa mavi çizgi, sağda +/− olan satır. */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
-              {showRentalModeTabs ? (
-                <YachtRentalModeTabs value={rentalMode} onChange={onRentalModeChange} locale={locale} />
-              ) : null}
-              <YachtCalendar
-                blockedDates={blockedDates}
-                selectionMode={selectionMode}
-                selectedDate={selectedDate}
-                onSelectDate={onSelectDate}
-                rangeValue={overnightRange}
-                onRangeChange={onOvernightRangeChange}
-                resolveDayPrice={resolveDayPrice}
-                locale={locale}
-                sectionTitle
-              />
-
-              <div className="mt-8">
-                <div className={bookingStyles.sectionHeaderPlain}>
-                  <h3 className={bookingStyles.sectionTitlePlain}>{ui.guestCountLabel}</h3>
-                </div>
-                <div className={bookingStyles.counterRow}>
+        <div className={`${booking.wizardModalContent} ${styles.content}`} ref={contentRef} tabIndex={-1}>
+          {status === 'success' ? (
+            <div className={styles.success} role="status">
+              <span className={styles.successIcon} aria-hidden>
+                <Check width={26} height={26} strokeWidth={2.5} />
+              </span>
+              <p>{ui.submitSuccess}</p>
+              <button type="button" className={booking.stepBtnPrimary} onClick={onClose}>
+                {ui.modalCloseAria}
+              </button>
+            </div>
+          ) : step === 1 ? (
+            <div className={booking.stepContent}>
+              <div className={booking.sectionFlat}>
+                {showRentalModeTabs && (
+                  <YachtRentalModeTabs value={rentalMode} onChange={onRentalModeChange} locale={locale} />
+                )}
+                {heading(ui.guestCountLabel)}
+                <div className={booking.counterRow}>
                   <div>
-                    <div className={bookingStyles.counterLabel}>{GUEST_ROW[locale]?.label ?? GUEST_ROW.tr.label}</div>
-                    <div className={bookingStyles.counterSub}>
-                      {(GUEST_ROW[locale] ?? GUEST_ROW.tr).max(maxGuests)}
-                    </div>
+                    <div className={booking.counterLabel}>{guestRow.label}</div>
+                    <div className={booking.counterSub}>{guestRow.max(maxGuests)}</div>
                   </div>
-                <div className={bookingStyles.counterControls}>
-                  <button
-                    type="button"
-                    className={bookingStyles.counterBtn}
-                    aria-label={ui.decreaseAria}
-                    disabled={guestCount <= 1}
-                    onClick={() => onGuestCountChange(Math.max(1, guestCount - 1))}
-                  >
-                    −
+                  <div className={booking.counterControls}>
+                    <button
+                      type="button"
+                      className={booking.counterBtn}
+                      aria-label={ui.decreaseAria}
+                      disabled={guestCount <= 1}
+                      onClick={() => onGuestCountChange(guestCount - 1)}
+                    >
+                      −
+                    </button>
+                    <span className={booking.counterValue} aria-live="polite">
+                      {guestCount}
+                    </span>
+                    <button
+                      type="button"
+                      className={`${booking.counterBtn} ${booking.counterBtnPlus}`}
+                      aria-label={ui.increaseAria}
+                      disabled={guestCount >= maxGuests}
+                      onClick={() => onGuestCountChange(guestCount + 1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={booking.sectionFlat}>
+                <YachtCalendar
+                  blockedDates={blockedDates}
+                  selectionMode={selectionMode}
+                  selectedDate={selectedDate}
+                  onSelectDate={onSelectDate}
+                  rangeValue={overnightRange}
+                  onRangeChange={onOvernightRangeChange}
+                  resolveDayPrice={resolveDayPrice}
+                  locale={locale}
+                  title={overnight ? ui.rangeHeading : ui.datesHeading}
+                  sectionTitle
+                />
+              </div>
+
+              {ticket}
+
+              <div className={booking.ctaSection}>
+                <button
+                  type="button"
+                  className={`${booking.stepBtnPrimary} ${styles.cta}`}
+                  disabled={missing != null}
+                  onClick={() => setStep(2)}
+                >
+                  {missing ?? ui.continueButton}
+                  {!missing && <ArrowRight width={16} height={16} aria-hidden />}
+                </button>
+              </div>
+            </div>
+          ) : step === 2 ? (
+            <form className={booking.stepContent} onSubmit={handleSubmit(() => setStep(3))} noValidate>
+              <div className={`${booking.sectionFlat} ${booking.customerForm}`}>
+                {heading(ui.contactHeading)}
+                <div className={styles.fields}>
+                  <FloatingInput
+                    label={ui.labelFirstName}
+                    autoComplete="given-name"
+                    error={errors.firstName?.message}
+                    {...register('firstName')}
+                  />
+                  <FloatingInput
+                    label={ui.labelLastName}
+                    autoComplete="family-name"
+                    error={errors.lastName?.message}
+                    {...register('lastName')}
+                  />
+                  <FloatingInput
+                    label={ui.labelEmail}
+                    type="email"
+                    autoComplete="email"
+                    error={errors.email?.message}
+                    {...register('email')}
+                  />
+                  <PhoneField
+                    label={ui.labelPhone}
+                    name="phone"
+                    value={phone}
+                    onChange={(v) => setValue('phone', v ?? '', { shouldValidate: Boolean(errors.phone) })}
+                    error={errors.phone?.message}
+                    defaultCountry="TR"
+                  />
+                  <FloatingTextarea label={ui.labelMessage} rows={4} {...register('message')} />
+                </div>
+              </div>
+              <div className={booking.ctaSection}>
+                <div className={booking.stepActionsRow}>
+                  <button type="submit" className={booking.stepBtnPrimary}>
+                    {ui.toReviewButton}
+                    <ArrowRight width={16} height={16} aria-hidden />
                   </button>
-                  <span className={bookingStyles.counterValue}>{guestCount}</span>
-                  <button
-                    type="button"
-                    className={`${bookingStyles.counterBtn} ${bookingStyles.counterBtnPlus}`}
-                    aria-label={ui.increaseAria}
-                    disabled={guestCount >= maxGuests}
-                    onClick={() => onGuestCountChange(Math.min(maxGuests, guestCount + 1))}
-                  >
-                    +
+                  {backButton(1)}
+                </div>
+              </div>
+            </form>
+          ) : (
+            <div className={booking.stepContent}>
+              {ticket}
+
+              <div className={booking.sectionFlat}>
+                <div className={styles.detailsHeader}>
+                  {heading(ui.reviewDetailsHeading)}
+                  <button type="button" className={styles.editBtn} onClick={() => setStep(2)}>
+                    <Pencil width={15} height={15} aria-hidden />
+                    {ui.editButton}
                   </button>
                 </div>
+                <ul className={styles.rows}>
+                  {contactRows.map(({ icon: Icon, text, note }) => (
+                    <li key={text} className={styles.row}>
+                      <Icon className={styles.rowIcon} strokeWidth={1.75} aria-hidden />
+                      <span>
+                        {text}
+                        {note && <small>{note}</small>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={booking.sectionFlat}>
+                {heading(ui.paymentHeading)}
+                <p className={styles.note}>{ui.paymentNote}</p>
+                {siteKey && (
+                  <div className={styles.verify}>
+                    <Script id={TURNSTILE_SCRIPT_ID} src={TURNSTILE_SCRIPT_URL} strategy="afterInteractive" />
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={siteKey}
+                      onSuccess={setTurnstileToken}
+                      onExpire={() => setTurnstileToken(null)}
+                      onError={() => setTurnstileToken(null)}
+                      options={{ theme: 'light', size: 'normal' }}
+                      injectScript={false}
+                    />
+                  </div>
+                )}
+                {submitError && (
+                  <p className={styles.error} role="alert">
+                    {submitError}
+                  </p>
+                )}
+              </div>
+
+              <div className={booking.ctaSection}>
+                <div className={booking.stepActionsRow}>
+                  <button
+                    type="button"
+                    className={`${booking.stepBtnPrimary} ${styles.cta}`}
+                    disabled={status === 'sending' || (Boolean(siteKey) && !turnstileToken)}
+                    onClick={handleSubmit(submit, () => setStep(2))}
+                  >
+                    {status === 'sending' ? ui.sending : ui.submitButton}
+                    {status !== 'sending' && <ArrowRight width={16} height={16} aria-hidden />}
+                  </button>
+                  {backButton(2)}
                 </div>
               </div>
             </div>
-
-            <div
-              className="shrink-0 border-t border-zinc-100 bg-white px-4 pt-3 pb-3 sm:px-6 sm:pb-6 sm:shadow-[0_-6px_16px_rgba(15,23,42,0.06)] max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"
-              style={{ fontFamily: 'var(--font-family)' }}
-            >
-              {!step1Ready ? (
-                <p className="text-xs text-zinc-500 m-0 mb-2 text-center sm:text-left">
-                  {rentalMode === 'daily'
-                    ? ui.pickDayHint
-                    : !rangeOk
-                      ? ui.pickRangeHint
-                      : ui.overnightPriceHint}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                className={`${stickyCardStyles.ctaButton} disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:transform-none`}
-                disabled={!step1Ready}
-                onClick={() => setStep(2)}
-              >
-                {ui.continueButton}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-[#2168b8] hover:opacity-90 -ml-1 px-1 py-1 rounded-lg hover:bg-zinc-50"
-              style={{ fontFamily: 'var(--font-family)' }}
-            >
-              <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={2.5} aria-hidden />
-              {ui.backToDateGuests}
-            </button>
-            <YachtInquiryForm
-              yachtSlug={yacht.slug}
-              yachtName={yacht.name}
-              locationLabel={locLabel}
-              rentalMode={rentalMode}
-              priceFrom={summaryPrice}
-              currency={yacht.currency}
-              selectedDate={selectedDate}
-              overnightCheckIn={overnightRange.checkIn}
-              overnightCheckOut={overnightRange.checkOut}
-              overnightNights={
-                rangeOk && overnightRange.checkIn && overnightRange.checkOut
-                  ? overnightNights(overnightRange.checkIn, overnightRange.checkOut)
-                  : null
-              }
-              guestCount={guestCount}
-              submitLabel={ctaText?.trim() || ui.defaultInquiryCta}
-              locale={locale}
-            />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   )

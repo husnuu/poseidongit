@@ -741,6 +741,28 @@ summary:focus-visible,
   }
 }
 
+/* "Daha fazla" bağlantılarının metni: üzerine gelince (veya klavyeyle odaklanınca)
+   harflerin alt yarısından açık mavi bir bant geçer; normalde düz mavi yazı. */
+.more-link-label {
+  padding-bottom: 0.12em;
+  background: linear-gradient(rgba(var(--primary-rgb, 33, 104, 184), 0.27), rgba(var(--primary-rgb, 33, 104, 184), 0.27))
+    no-repeat left bottom / 0 38%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.25s ease;
+}
+
+:focus-visible > .more-link-label {
+  background-size: 100% 38%;
+}
+
+@media (hover: hover) {
+  a:hover > .more-link-label,
+  button:hover > .more-link-label {
+    background-size: 100% 38%;
+  }
+}
+
 /* Sayfa ana başlıkları (İletişim, Koylar, Yardım Merkezi, Hakkımızda...) için
    duyarlı kontur kalınlığı: aynı stroke değeri mobildeki küçük puntoda
    masaüstündekinden orantısız kalın görünüyordu — mobilde inceltip 640px

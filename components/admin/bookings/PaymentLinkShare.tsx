@@ -45,6 +45,19 @@ const secondaryBtn =
  * Hazır ödeme linkini müşteriye ulaştırma kutusu: linki / mesajı kopyala, WhatsApp'ta
  * hazır mesajla aç, (e-posta kayıtlıysa) e-postayla gönder.
  */
+/** Mesajı WhatsApp'ta görüneceği gibi gösterir: *yıldız* arası kalın. Kopyalanan metin değişmez. */
+function renderMessagePreview(message: string) {
+  return message.split(/(\*[^*\n]+\*)/g).map((part, i) =>
+    /^\*[^*\n]+\*$/.test(part) ? (
+      <strong key={i} className="font-semibold text-zinc-900">
+        {part.slice(1, -1)}
+      </strong>
+    ) : (
+      part
+    )
+  )
+}
+
 export default function PaymentLinkShare({
   bookingId,
   share,
@@ -144,7 +157,7 @@ export default function PaymentLinkShare({
 
       <p className="mb-1.5 mt-4 text-sm font-semibold text-zinc-600">Gönderilecek mesaj</p>
       <p className="whitespace-pre-wrap break-words rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm leading-relaxed text-zinc-700">
-        {share.message}
+        {renderMessagePreview(share.message)}
       </p>
     </div>
   )

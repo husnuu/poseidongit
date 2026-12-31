@@ -17,7 +17,7 @@ import type { SiteLocale } from '@/lib/i18n/config'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
 import { type TourGalleryImage } from '@/components/TourGalleryHero'
 import type { ItineraryTimelineItem } from '@/components/ItineraryTimeline'
-import type { WhereSectionData } from '@/components/tour/WhereSection'
+import { buildTourHeroVideo, type TourHeroVideo } from '@/lib/tourVideo'
 
 /** Tur detay sayfası ve rezervasyon sayfasının ortak veri katmanı — ikisi de aynı
  * zengin tur içeriğini (galeri, açıklama, SSS, yorumlar vb.) gösterdiği için tek
@@ -30,6 +30,7 @@ export interface TourVideo {
   vimeoUrl?: string
   fileUrl?: string
   caption?: string
+  showFirst?: boolean
   poster?: {
     asset?: { _ref?: string; _type?: string }
     url?: string
@@ -66,6 +67,17 @@ export interface GalleryImage {
     lqip?: string
     dimensions?: { width: number; height: number }
   }
+}
+
+export type WhereSectionData = {
+  enabled?: boolean | null
+  heading?: string | null
+  meetingPointLabel?: string | null
+  meetingPointAddress?: string | null
+  mapEmbedUrl?: string | null
+  /** Sanity: Paylaş → Bağlantıyı kopyala (CMS alanı; harita iframe’i ayrı). */
+  locationMapLink?: string | null
+  openInMapsLabel?: string | null
 }
 
 export interface QuickFacts {
@@ -522,17 +534,11 @@ export function buildItineraryTimelineItems(tour: Tour): ItineraryTimelineItem[]
     }))
 }
 
-export function getVideoEmbedUrl(video: TourVideo): string | null {
-  if (!video.enabled || !video.type) return null
-  if (video.type === 'youtube' && video.youtubeUrl) {
-    const youtubeId = video.youtubeUrl.match(
-      /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/
-    )?.[1]
-    return youtubeId ? `https://www.youtube.com/embed/${youtubeId}` : null
-  }
-  if (video.type === 'vimeo' && video.vimeoUrl) {
-    const vimeoId = video.vimeoUrl.match(/(?:vimeo\.com\/)(\d+)/)?.[1]
-    return vimeoId ? `https://player.vimeo.com/video/${vimeoId}` : null
-  }
-  return null
+/** Galerideki "Videoyu izle" düğmesi için; video yoksa null. */
+export function getTourHeroVideo(tour: { tourVideo?: TourVideo | null }): TourHeroVideo | null {
+  const poster = tour.tourVideo?.poster
+  const posterUrl = poster?.asset
+    ? urlFor(poster.asset).width(1280).height(720).auto('format').url()
+    : poster?.url ?? null
+  return buildTourHeroVideo(tour.tourVideo, posterUrl)
 }

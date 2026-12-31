@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { Check, ChevronLeft, ChevronRight, Users, CalendarDays, Ticket, Sparkles, ArrowRight } from 'lucide-react'
-import ExtrasModal from '../ExtrasModal'
+import { ArrowRight, CalendarDays, Check, ChevronLeft, Ticket, Users } from 'lucide-react'
+import ExtrasDialog from '../ExtrasDialog'
+import ExtrasList from '../ExtrasList'
 import type {
   TourForBooking,
   BookingWizardState,
@@ -17,6 +18,7 @@ import {
   getRemainingCapacityForDate,
   getCapForTicketClass,
   isFirstClassKey,
+  resolveExtraNoteConfig,
 } from '@/lib/sanity/bookingPricing'
 import { useAvailability, type UsedByDateAndClass } from '@/lib/hooks/useAvailability'
 import type { Availability } from '@/types/availability'
@@ -24,6 +26,7 @@ import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import { isBadgePopular } from '@/lib/i18n/bookingWizardUi'
 import FirstClassSeatSelector from '../FirstClassSeatSelector'
 import styles from '../booking.module.css'
+import classStyles from '../ClassSelect.module.css'
 
 interface Step2ClassSelectProps {
   tour: TourForBooking
@@ -32,7 +35,6 @@ interface Step2ClassSelectProps {
   onPricingComputed: (pricing: PricingSummary | null) => void
   onBack: () => void
   onNext: () => void
-  onStepNext?: () => void
   canProceed: boolean
   ctaLabel: string
   ctaDisabled: boolean
@@ -50,7 +52,6 @@ export default function Step2ClassSelect({
   onPricingComputed,
   onBack,
   onNext,
-  onStepNext,
   ctaLabel,
   ctaDisabled,
   optimisticUsed,
@@ -59,11 +60,10 @@ export default function Step2ClassSelect({
   singlePrice = false,
 }: Step2ClassSelectProps) {
   const locaSectionRef = useRef<HTMLDivElement>(null)
-  const advance = onStepNext ?? onNext
+  const [extrasOpen, setExtrasOpen] = useState(false)
   const extrasList = tour.extras ?? []
   const hasExtras = extrasList.length > 0
   const selectedExtraKeys = state.selectedExtraKeys ?? []
-  const [extrasModalOpen, setExtrasModalOpen] = useState(false)
 
   const datesToFetch = useMemo(
     () => (state.selectedDate ? [state.selectedDate] : []),
@@ -128,21 +128,17 @@ export default function Step2ClassSelect({
     singlePrice,
   ])
 
-  // First Class: gerekli loca sayısına ulaşılınca ekstra penceresini otomatik aç (yalnızca eksikken → tamamlanma geçişinde).
-  const prevLocaCompleteRef = useRef(false)
+  // First seçilince loca seçimi görünür alana gelir.
+  const needsLoca = !hasRequiredFirstClassLocas
+  const scrolledFor = useRef(needsLoca)
   useEffect(() => {
-    const complete = isSelectedClassFirst && requiredFirstClassLocas > 0 && hasRequiredFirstClassLocas
-    if (complete && !prevLocaCompleteRef.current && hasExtras) setExtrasModalOpen(true)
-    prevLocaCompleteRef.current = complete
-  }, [isSelectedClassFirst, requiredFirstClassLocas, hasRequiredFirstClassLocas, hasExtras])
-
-  useEffect(() => {
-    if (!state.selectedClassKey || !isFirstClassKey(tour, state.selectedClassKey)) return
-    const t = setTimeout(() => {
-      locaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 100)
+    // Adıma geri dönüldüğünde sayfa yerinde kalır.
+    if (scrolledFor.current === needsLoca) return
+    scrolledFor.current = needsLoca
+    if (!needsLoca) return
+    const t = setTimeout(() => locaSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
     return () => clearTimeout(t)
-  }, [tour, state.selectedClassKey])
+  }, [needsLoca])
 
   useEffect(() => {
     if (!state.selectedDate || !state.selectedClassKey) {
@@ -190,6 +186,26 @@ export default function Step2ClassSelect({
 
   if (!state.selectedDate) return null
 
+  const missingNote = extrasList.some(
+    (extra) =>
+      selectedExtraKeys.includes(extra.key) &&
+      resolveExtraNoteConfig(extra).requiresNote &&
+      !state.extraNotes?.[extra.key]?.trim()
+  )
+  /** Eksik bir seçim varsa buton kapalıdır ve ne gerektiğini söyler. */
+  const missingHint = !state.selectedClassKey
+    ? ui.pickClassToContinue
+    : !hasRequiredFirstClassLocas
+      ? ui.pickLocaToContinue
+      : missingNote && singlePrice
+        ? ui.fillExtraToContinue
+        : null
+  /** Ekstralar sonraki adıma geçerken pencerede sorulur; tek fiyatta adımın kendisi zaten ekstralardır. */
+  const asksExtras = hasExtras && !singlePrice
+  const classReady =
+    !!state.selectedClassKey && hasRequiredFirstClassLocas && capForClass(state.selectedClassKey) >= totalPax
+  const total = state.pricingSummary?.total
+
   return (
     <div className={styles.stepContent}>
 
@@ -220,305 +236,88 @@ export default function Step2ClassSelect({
           <h3 className={styles.sectionTitlePlain}>{ui.classSelectTitle}</h3>
         </div>
 
-        <div className={styles.classCardGrid}>
+        <div className={classStyles.list} role="radiogroup" aria-label={ui.classSelectTitle}>
           {(tour.ticketClasses ?? []).map((cls) => {
             const selected = state.selectedClassKey === cls.key
             const cap = capForClass(cls.key)
-            const firstClassNoChildOrBaby =
-              cls.key === 'first' ? state.counts.child === 0 && state.counts.baby === 0 : true
-            const firstClassEvenPax = cls.key !== 'first' || totalPax % 2 === 0
-            const classStatus = state.selectedDate
-              ? getClassStatusForDate(tour, state.selectedDate, cls.key)
-              : null
-            const classBlocked = classStatus === 'full' || classStatus === 'closed'
-            const isFull = classBlocked || cap === 0
-            const insufficientCap = cap > 0 && cap < totalPax && !classBlocked
-            const available =
-              cap >= totalPax && firstClassNoChildOrBaby && firstClassEvenPax && !classBlocked
-            const isFirstClassRestricted =
-              cls.key === 'first' && (!firstClassNoChildOrBaby || totalPax % 2 !== 0)
-            const isFirstClassOddPaxWarning = cls.key === 'first' && totalPax % 2 !== 0
-            const price = state.selectedDate
-              ? getDisplayedAdultUnitPriceForClass(tour, state.selectedDate, cls)
-              : undefined
-            const badgePopular = isBadgePopular(cls.badge)
+            const status = getClassStatusForDate(tour, state.selectedDate!, cls.key)
+            const isFull = status === 'full' || cap === 0
+            const isClosed = status === 'closed'
+            const oddPax = cls.key === 'first' && totalPax % 2 !== 0
+            const underAge = cls.key === 'first' && state.counts.child + state.counts.baby > 0
+            /** Kapalı/dolu sınıf etiketle, diğer engeller cümleyle anlatılır. */
+            const statusLabel = isClosed ? ui.statusClosed : isFull ? ui.statusFull : null
+            const reason = statusLabel
+              ? null
+              : oddPax
+                ? ui.bungalowTwoPersonOdd
+                : underAge
+                  ? ui.firstClassAdultsOnly
+                  : cap < totalPax
+                    ? ui.insufficientCapLine()
+                    : null
+            const available = !statusLabel && !reason
+            const price = getDisplayedAdultUnitPriceForClass(tour, state.selectedDate!, cls)
 
             return (
-              <div
+              <label
                 key={cls.key}
-                role="article"
-                className={`${styles.classCardPremium} ${selected ? styles.classCardPremiumSelected : ''} ${
-                  isFull || insufficientCap ? styles.classCardDisabled : ''
-                }`}
-                style={{
-                  position: 'relative',
-                  ...(isFull || insufficientCap
-                    ? { opacity: 0.75, filter: 'grayscale(0.35)', cursor: 'not-allowed' }
-                    : {}),
-                }}
-                onClick={() => {
-                  if (available) {
-                    const isFirst = isFirstClassKey(tour, cls.key)
-                    onUpdate({
-                      selectedClassKey: cls.key,
-                      ...(isFirst ? {} : { firstClassLocas: [] }),
-                    })
-                    if (isFirst) {
-                      // First Class: koltuk seçimi tamamlanana kadar ekstra modalı açılmaz.
-                    } else if (!hasExtras) advance()
-                    else setExtrasModalOpen(true)
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (available && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault()
-                    const isFirst = isFirstClassKey(tour, cls.key)
-                    onUpdate({
-                      selectedClassKey: cls.key,
-                      ...(isFirst ? {} : { firstClassLocas: [] }),
-                    })
-                    if (isFirst) {
-                      // First Class: koltuk seçimi tamamlanana kadar ekstra modalı açılmaz.
-                    } else if (!hasExtras) advance()
-                    else setExtrasModalOpen(true)
-                  }
-                }}
-                tabIndex={available ? 0 : undefined}
-                aria-label={`${cls.label}${price != null ? `, ${price} TL` : ''}, ${
-                  available
-                    ? ui.classAriaAvailable
-                    : insufficientCap
-                      ? ui.classAriaInsufficient
-                      : isFull
-                        ? ui.classAriaFull
-                        : ui.classAriaClosed
-                }`}
+                className={`${classStyles.card} ${selected ? classStyles.cardSelected : ''} ${available ? '' : classStyles.cardOff}`}
               >
-                {/* Tek/çift kişi uyarı bandı */}
-                {isFirstClassOddPaxWarning && (
-                  <div
-                    role="alert"
-                    style={{
-                      padding: '9px 14px',
-                      background: '#fef3c7',
-                      borderBottom: '1px solid #fcd34d',
-                      color: '#92400e',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      textAlign: 'center',
-                    }}
-                  >
-                    {ui.bungalowTwoPersonOdd}
-                  </div>
-                )}
-
-                {/* Görsel */}
-                <div
-                  className={styles.classCardPremiumInner}
-                  style={{
-                    filter: isFirstClassRestricted ? 'blur(4px)' : undefined,
-                    pointerEvents: isFirstClassRestricted ? 'none' : undefined,
-                    transition: 'filter 0.2s ease',
-                  }}
-                >
-                  <div className={styles.classCardPremiumImageWrap}>
-                    {cls.classImage?.url ? (
-                      <Image
-                        src={`${cls.classImage.url}?w=600&h=340&fit=crop`}
-                        alt=""
-                        width={600}
-                        height={340}
-                        className={styles.classCardPremiumImage}
-                      />
-                    ) : (
-                      <div
-                        className={styles.classCardPremiumImage}
-                        style={{
-                          background: 'linear-gradient(135deg, var(--primary, #2168b8) 0%, #4f8dc7 100%)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ticket width={32} height={32} style={{ color: 'rgba(255,255,255,0.3)' }} />
-                      </div>
-                    )}
-
-                    {/* Dolu / yetersiz overlay */}
-                    {(isFull || insufficientCap) && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          background: 'rgba(15,23,42,0.72)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexDirection: 'column',
-                          gap: 4,
-                        }}
-                        aria-hidden
-                      >
-                        <span
-                          style={{
-                            color: '#fff',
-                            fontSize: 18,
-                            fontWeight: 800,
-                            letterSpacing: '0.06em',
-                          }}
-                        >
-                          {classBlocked
-                            ? classStatus === 'full'
-                              ? ui.statusFull
-                              : ui.statusClosed
-                            : cap === 0
-                              ? ui.statusFull
-                              : ui.statusInsufficientCap}
-                        </span>
-                        {insufficientCap && (
-                          <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>
-                            {ui.insufficientCapLine()}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Seçili checkmark */}
-                    {selected && (
-                      <div className={styles.classCardSelectedMark} aria-hidden>
-                        <Check width={14} height={14} strokeWidth={3} />
-                      </div>
-                    )}
-
-                    {/* Badge'ler */}
-                    <div className={styles.classCardPremiumBadges}>
-                      {cls.badge && (
-                        <span
-                          className={`${styles.classBadge} ${badgePopular ? styles.classBadgePopular : ''}`}
-                        >
-                          {cls.badge}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Kart içeriği */}
-                  <div className={styles.classCardPremiumBody}>
-                    <h4 className={styles.classCardPremiumTitle}>{cls.label}</h4>
-
-                    {cls.description && (
-                      <p className={styles.classCardPremiumDesc}>{cls.description}</p>
-                    )}
-
-                    {cls.bullets && cls.bullets.length > 0 && (
-                      <ul className={styles.classCardPremiumBullets}>
-                        {cls.bullets.slice(0, 3).map((b, i) => (
-                          <li key={i}>
-                            <Check
-                              width={13}
-                              height={13}
-                              style={{ color: 'var(--primary, #2168b8)', flexShrink: 0 }}
-                              aria-hidden
-                            />
-                            {b}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {insufficientCap && (
-                      <p
-                        className={styles.classCardPremiumCapacity}
-                        style={{ color: '#dc2626', fontWeight: 600 }}
-                        role="alert"
-                      >
-                        {ui.insufficientCapLine()}
-                      </p>
-                    )}
-
-                    {/* Footer: fiyat + buton */}
-                    <div className={styles.classCardPremiumFooter}>
-                      <div>
-                        {price != null ? (
-                          <>
-                            <p className={styles.classCardPremiumPrice}>
-                              {price.toLocaleString(ui.numberLocale)} ₺
-                              <span className={styles.classCardPremiumPriceSub}>{ui.perPersonSlashSuffix}</span>
-                            </p>
-                          </>
-                        ) : (
-                          <p className={styles.classCardPremiumCapacity}>&nbsp;</p>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        className={`${styles.classCardSelectBtn} ${selected ? styles.classCardSelectBtnSelected : ''}`}
-                        disabled={!available}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          if (available) {
-                            const isFirst = isFirstClassKey(tour, cls.key)
-                            onUpdate({
-                              selectedClassKey: cls.key,
-                              ...(isFirst ? {} : { firstClassLocas: [] }),
-                            })
-                            if (isFirst) {
-                              // First Class: koltuk seçimi tamamlanana kadar ekstra modalı açılmaz.
-                            } else if (!hasExtras) advance()
-                            else setExtrasModalOpen(true)
-                          }
-                        }}
-                        aria-label={
-                          isFirstClassKey(tour, cls.key)
-                            ? ui.selectClassAriaPickLoca(cls.label)
-                            : ui.selectClassAriaContinue(cls.label)
-                        }
-                      >
-                        {selected ? (
-                          <>
-                            <Check width={14} height={14} strokeWidth={3} aria-hidden />
-                            {ui.selectedButtonLabel}
-                          </>
-                        ) : (
-                          ui.selectClassButton
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* First class kısıtlama overlay */}
-                {isFirstClassRestricted && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: 20,
-                      background: 'rgba(255,255,255,0.9)',
-                      borderRadius: 'inherit',
-                      zIndex: 1,
-                    }}
-                    aria-hidden
-                  >
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: '#374151',
-                        textAlign: 'center',
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      {totalPax % 2 !== 0 ? ui.bungalowTwoPersonOdd : ui.firstClassAdultsOnly}
+                <input
+                  type="radio"
+                  name="ticket-class"
+                  className={classStyles.radio}
+                  value={cls.key}
+                  checked={selected}
+                  disabled={!available}
+                  aria-label={`${cls.label}${price != null ? `, ${price.toLocaleString(ui.numberLocale)} ₺` : ''}`}
+                  onChange={() =>
+                    onUpdate({
+                      selectedClassKey: cls.key,
+                      ...(isFirstClassKey(tour, cls.key) ? {} : { firstClassLocas: [] }),
+                    })
+                  }
+                />
+                <span className={classStyles.photo}>
+                  {cls.classImage?.url ? (
+                    <Image src={`${cls.classImage.url}?w=640&h=640&fit=crop`} alt="" width={640} height={640} />
+                  ) : (
+                    <Ticket width={30} height={30} aria-hidden />
+                  )}
+                </span>
+                <div className={`${classStyles.head} ${statusLabel ? classStyles.headWide : ''}`}>
+                  {cls.badge && (
+                    <span className={`${classStyles.badge} ${isBadgePopular(cls.badge) ? classStyles.badgePopular : ''}`}>
+                      {cls.badge}
+                    </span>
+                  )}
+                  <h4 className={classStyles.title}>{cls.label}</h4>
+                  {price != null && (
+                    <p className={classStyles.price}>
+                      {price.toLocaleString(ui.numberLocale)} ₺ <span>{ui.extraPerPersonSuffix}</span>
                     </p>
-                  </div>
-                )}
-              </div>
+                  )}
+                  {statusLabel ? (
+                    <span className={classStyles.status}>{statusLabel}</span>
+                  ) : available ? (
+                    <span className={classStyles.mark} aria-hidden>
+                      {selected && <Check width={15} height={15} strokeWidth={3} />}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={classStyles.body}>
+                  {reason && <p className={classStyles.reason}>{reason}</p>}
+                  {cls.description && <p className={classStyles.desc}>{cls.description}</p>}
+                  {cls.bullets && cls.bullets.length > 0 && (
+                    <ul className={classStyles.bullets}>
+                      {cls.bullets.slice(0, 3).map((b, i) => (
+                        <li key={i}>{b}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </label>
             )
           })}
         </div>
@@ -548,8 +347,8 @@ export default function Step2ClassSelect({
           }
           return (
             <div ref={locaSectionRef} className={styles.sectionFlat}>
-              <div className={styles.sectionHeader}>
-                <h4 className={styles.sectionTitle}>{ui.locaSelectTitle}</h4>
+              <div className={styles.sectionHeaderPlain}>
+                <h3 className={styles.sectionTitlePlain}>{ui.locaSelectTitle}</h3>
               </div>
               <FirstClassSeatSelector
                 selectedLocaIds={selected}
@@ -574,64 +373,32 @@ export default function Step2ClassSelect({
           )
         })()}
 
-      {/* Ekstralar — sınıf seçildikten sonra kompakt satır, popup açar */}
-      {state.selectedClassKey && hasExtras && (
+      {hasExtras && singlePrice && (
         <div className={styles.sectionFlat}>
-          <button
-            type="button"
-            className={styles.extrasTrigger}
-            onClick={() => hasRequiredFirstClassLocas && setExtrasModalOpen(true)}
-            disabled={!hasRequiredFirstClassLocas}
-            aria-disabled={!hasRequiredFirstClassLocas}
-            style={!hasRequiredFirstClassLocas ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
-          >
-            <span className={styles.extrasTriggerIcon} aria-hidden>
-              <Sparkles width={18} height={18} />
-            </span>
-            <span className={styles.extrasTriggerBody}>
-              <span className={styles.extrasTriggerTitle}>{ui.extrasTitle}</span>
-              <span className={styles.extrasTriggerSubtitle}>
-                {!hasRequiredFirstClassLocas
-                  ? ui.selectLocaFirstHint
-                  : selectedExtraKeys.length > 0
-                    ? ui.extrasSummarySelected(selectedExtraKeys.length)
-                    : ui.extrasSummaryNone}
-              </span>
-            </span>
-            <ChevronRight width={18} height={18} className={styles.extrasTriggerChevron} aria-hidden />
-          </button>
+          <div className={styles.sectionHeaderPlain}>
+            <h3 className={styles.sectionTitlePlain}>{ui.extrasTitle}</h3>
+            <span className={classStyles.optional}>{ui.extrasOptional}</span>
+          </div>
+          <ExtrasList extras={extrasList} state={state} onUpdate={onUpdate} ui={ui} />
         </div>
       )}
-
-      <ExtrasModal
-        open={extrasModalOpen}
-        onClose={() => setExtrasModalOpen(false)}
-        onSkip={() => {
-          setExtrasModalOpen(false)
-          advance()
-        }}
-        onContinue={() => {
-          setExtrasModalOpen(false)
-          advance()
-        }}
-        extras={extrasList}
-        state={state}
-        onUpdate={onUpdate}
-        ui={ui}
-      />
 
       {/* CTA */}
       <div className={styles.ctaSection}>
         <div className={styles.stepActionsRow}>
+          {total != null && (
+            <p className={classStyles.total} aria-live="polite">
+              {ui.stepTotalLabel} <strong>{total.toLocaleString(ui.numberLocale)} ₺</strong>
+            </p>
+          )}
           <button
             type="button"
             className={styles.stepBtnPrimary}
-            onClick={onNext}
-            disabled={ctaDisabled}
-            aria-label={ctaLabel}
+            onClick={asksExtras ? () => setExtrasOpen(true) : onNext}
+            disabled={asksExtras ? !classReady : ctaDisabled}
           >
-            {ctaLabel}
-            <ArrowRight width={16} height={16} aria-hidden />
+            {missingHint ?? ctaLabel}
+            {!missingHint && <ArrowRight width={16} height={16} aria-hidden />}
           </button>
           <button
             type="button"
@@ -645,6 +412,19 @@ export default function Step2ClassSelect({
         </div>
       </div>
 
+      {asksExtras && extrasOpen && (
+        <ExtrasDialog
+          extras={extrasList}
+          state={state}
+          onUpdate={onUpdate}
+          onClose={() => setExtrasOpen(false)}
+          onContinue={onNext}
+          missingNote={missingNote}
+          disabled={ctaDisabled}
+          total={total}
+          ui={ui}
+        />
+      )}
     </div>
   )
 }

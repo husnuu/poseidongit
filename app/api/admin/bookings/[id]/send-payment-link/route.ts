@@ -36,7 +36,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     date: String(row.date ?? ''),
     time: typeof row.time === 'string' ? row.time : null,
     amountDue: share.amountDue,
-    currency: String(row.currency ?? 'TRY'),
+    totalPrice: share.totalPrice,
+    currency: String(row.currency ?? 'TRY') || 'TRY',
+    className: row.class_name ?? null,
+    firstClassLocas: Array.isArray(row.first_class_locas) ? row.first_class_locas : null,
+    counts: {
+      adult: Math.max(0, Number(row.adult_count ?? 0) || 0),
+      child: Math.max(0, Number(row.child_count ?? 0) || 0),
+      infant: Math.max(0, Number(row.infant_count ?? 0) || 0),
+    },
+    tourId: typeof row.tour_id === 'string' ? row.tour_id : null,
     customer: {
       firstName: row.customer_first_name ?? '',
       lastName: row.customer_last_name ?? '',

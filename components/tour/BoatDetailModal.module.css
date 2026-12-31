@@ -1,0 +1,287 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade 0.18s ease;
+}
+
+.viewer {
+  z-index: 10060;
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  max-height: min(88dvh, 880px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+  font-family: var(--font-family), sans-serif;
+  animation: rise 0.22s ease;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 28px;
+}
+
+.name,
+.heading {
+  margin: 0;
+  font-family: var(--font-family-title, var(--font-family)), sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--secondary, #131719);
+}
+
+.name {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #4b4f55;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #e7eaee;
+}
+
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 32px;
+}
+
+.mosaic {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 5px;
+  height: 324px;
+}
+
+.mosaic .tile:first-child {
+  grid-row: span 2;
+}
+
+.single {
+  grid-template-columns: 1fr;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: #e8eef5;
+  cursor: pointer;
+}
+
+.photo {
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.tile:hover .photo {
+  transform: scale(1.04);
+}
+
+.all {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(15, 35, 60, 0.2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--primary, #2168b8);
+  cursor: pointer;
+}
+
+.all:hover {
+  background: #f3f7fc;
+}
+
+.all svg {
+  width: 19px;
+  height: 19px;
+}
+
+.section {
+  padding: 28px 28px 0;
+}
+
+.heading {
+  margin-bottom: 20px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.amenities,
+.specs {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: #64707f;
+}
+
+.specs {
+  grid-template-columns: 1fr 1fr;
+}
+
+.amenities li,
+.specs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.specs li {
+  gap: 9px;
+}
+
+.amenities svg,
+.specs svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: #52565c;
+}
+
+.specs strong {
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.close:focus-visible,
+.all:focus-visible,
+.tile:focus-visible {
+  outline: 3px solid var(--primary, #2168b8);
+  outline-offset: -3px;
+}
+
+@media (max-width: 640px) {
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .window {
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .header {
+    padding: 14px 16px;
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .close {
+    width: 42px;
+    height: 42px;
+  }
+
+  .mosaic {
+    display: block;
+    height: 230px;
+  }
+
+  .mosaic .tile {
+    display: none;
+  }
+
+  .mosaic .tile:first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .all {
+    right: 12px;
+    bottom: 12px;
+    height: 42px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .section {
+    padding: 24px 16px 0;
+  }
+
+  .heading {
+    margin-bottom: 14px;
+    font-size: 18px;
+  }
+
+  .amenities,
+  .specs {
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .specs {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .window {
+    animation: none;
+  }
+}

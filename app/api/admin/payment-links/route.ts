@@ -264,8 +264,12 @@ export async function POST(request: Request) {
       firstName: customer.firstName,
       tourTitle: quote.tourTitle,
       date,
+      time: quote.startTime ?? null,
+      className: quote.resolvedClass.name,
+      counts,
       totalPrice,
       amountDue,
+      currency: CURRENCY,
       phone: customer.phone,
       email: customer.email,
     })

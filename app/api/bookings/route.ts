@@ -160,6 +160,10 @@ export async function POST(request: Request) {
       payload.extraQuantities ?? {},
       parsePrivateBoatKey(body)
     )
+    // Diğer yolcuların bilgisi yalnızca özel turda istenmez; sınıfı "private" gönderip atlatılamaz.
+    if (!privateTour && payload.classId === PRIVATE_TOUR_CLASS_ID) {
+      return NextResponse.json({ error: 'Eksik veya geçersiz alan: sınıf.' }, { status: 400 })
+    }
     if (privateTour && privateBoatError) {
       return NextResponse.json({ error: PRIVATE_BOAT_ERRORS[payload.uiLocale ?? 'tr'][privateBoatError] }, { status: 400 })
     }

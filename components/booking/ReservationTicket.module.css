@@ -1,269 +1,294 @@
-/* Rezervasyon özeti — biniş kartı (boarding pass) görünümü.
-   Not: CSS mask / filter KULLANILMIYOR — Safari (iOS) mask + drop-shadow
-   birleşiminde maskeli katmanları hiç çizmeyebiliyordu (biletin içeriği
-   görünmüyordu). Çentikler, kartın kenarından taşan ve kartın overflow'u ile
-   yarıya kesilen beyaz dairelerle çiziliyor; her tarayıcıda aynı görünür. */
-.ticket {
+/* Rezervasyon özeti: beyaz yırtmalı bilet, arkasında dönük ikinci bir bilet.
+   Not: CSS mask / filter KULLANILMIYOR — Safari (iOS) maskeli katmanları hiç
+   çizmeyebiliyordu. Çentikler, kenarlığın üstünü kapatan yarım dairelerdir. */
+.papers {
+  --line: #dcdcdf;
+  --notch: 20px;
   position: relative;
-  margin-top: 4px;
-  border: 1px solid #c9d4e1;
-  border-radius: 20px;
-  background: #fff;
-  overflow: hidden;
-  box-shadow: 0 16px 30px -14px rgba(17, 53, 107, 0.28), 0 2px 6px -2px rgba(17, 53, 107, 0.08);
-  font-family: var(--font-family), sans-serif;
   isolation: isolate;
+  margin: 26px 0 34px;
+  font-family: var(--font-family), sans-serif;
 }
 
-.top {
+.papers p {
+  margin: 0;
+}
+
+.papers::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transform: translateY(4px) rotate(-4.6deg);
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  min-height: 232px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: #fff;
 }
 
-/* ── Başlık bandı ── */
-.head {
-  position: relative;
-  padding: 16px 20px 18px;
-  color: #fff;
-  background:
-    radial-gradient(420px 160px at 100% 0%, rgba(127, 196, 234, 0.35), rgba(127, 196, 234, 0) 70%),
-    linear-gradient(120deg, #11356b 0%, var(--primary, #2168b8) 70%, #3f97d1 100%);
-}
-
-.headWave {
-  position: absolute;
-  inset: auto 0 0 0;
-  width: 100%;
-  height: 40px;
-  pointer-events: none;
-}
-
-.headTop {
-  position: relative;
+.main,
+.stub {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 24px;
+  min-width: 0;
+  padding: 16px;
 }
 
-.logo {
-  display: block;
-  height: 30px;
-  width: auto;
-  max-width: 170px;
-  object-fit: contain;
-  /* Renkli logoyu lacivert bantta beyaz göster (footer'daki gibi). */
-  filter: brightness(0) invert(1);
-}
-
-.logoPlaceholder {
-  display: block;
-  height: 30px;
+.main {
+  padding-right: 26px;
 }
 
 .title {
-  position: relative;
-  margin: 0;
   font-family: var(--font-family-title, var(--font-family)), sans-serif;
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 22px;
   text-transform: uppercase;
-  letter-spacing: -0.005em;
-  -webkit-text-stroke: 0.3px currentColor;
+  color: var(--primary, #2168b8);
+  /* Yazı tipinin en kalını 800; örnekteki kadar dolgun dursun. */
+  -webkit-text-stroke: 0.45px currentColor;
 }
 
-.durationChip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 10px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 12.5px;
+.info {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  color: #6b7280;
+}
+
+.info .accent,
+.info .strong {
+  margin-left: 2px;
+}
+
+.duration,
+.strong {
   font-weight: 700;
-}
-
-/* ── Bilgi alanları ── */
-.fields {
-  margin: 0;
-  padding: 18px 20px 16px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 18px;
-}
-
-.field {
-  min-width: 0;
-}
-
-.fieldWide {
-  grid-column: 1 / -1;
-}
-
-.fieldLabel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted, #81848b);
-}
-
-.fieldValue {
-  margin: 3px 0 0;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.3;
   color: var(--secondary, #131719);
-  overflow-wrap: anywhere;
 }
 
-.fieldPending {
-  font-weight: 600;
-  color: #b4bcc7;
+.accent {
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  text-decoration: none;
 }
 
-/* ── Alt parça: en üstte kesik çizgi + iki yanda çentik ── */
+a.accent:hover {
+  text-decoration: underline;
+}
+
+.linkIcon {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+/* ── Koparılan parça ── */
 .stub {
   position: relative;
-  padding: 0 20px 18px;
-  background: linear-gradient(180deg, #fff 0%, #f7f9fc 100%);
+  text-align: right;
 }
 
+.time {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: 0.01em;
+  color: var(--primary, #2168b8);
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  margin-top: 4px !important;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--primary, #2168b8);
+}
+
+.totalLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #6b7280;
+}
+
+.totalValue {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 26px;
+  color: var(--secondary, #131719);
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 0.45px currentColor;
+}
+
+.pending {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #7b8794;
+}
+
+/* Henüz seçilmemiş tarih ve ücret (yat kiralama). */
+.skeleton {
+  display: block;
+  margin: 6px 0 0 auto;
+  border-radius: 6px;
+  background: #edeff2;
+}
+
+/* Arkadaki biletin çizgisi kendi çentiğinin ağzından geçmesin. */
 .stub::before,
 .stub::after {
   content: '';
   position: absolute;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: calc(var(--notch) * 2);
+  height: 4px;
   background: #fff;
-  border: 1px solid #c9d4e1;
-  transform: translateY(-50%);
-  z-index: 1;
 }
 
-.stub::before { left: -15px; }
-.stub::after { right: -15px; }
-
-.perforation {
-  height: 0;
-  margin: 0 18px 16px;
-  border-top: 2px dashed #d3dce6;
+.stub::before {
+  top: -5px;
+  left: calc(var(--notch) * -1 - 9px);
 }
 
-.totalRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+.stub::after {
+  bottom: -5px;
+  left: calc(var(--notch) * -1 + 9px);
 }
 
-.totalBlock {
+/* Kesik çizgi, ortasında dikey yazı. */
+.tear {
+  position: absolute;
+  top: calc(var(--notch) + 4px);
+  bottom: calc(var(--notch) + 4px);
+  left: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.totalLabel {
-  font-size: 10.5px;
+  align-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  line-height: 1;
   text-transform: uppercase;
-  color: var(--muted, #81848b);
+  white-space: nowrap;
+  color: #d9dbdf;
 }
 
-.totalValue {
-  margin-top: 2px;
-  font-family: var(--font-family-title, var(--font-family)), sans-serif;
-  font-size: 28px;
-  font-weight: 900;
-  line-height: 1.05;
-  color: var(--primary, #2168b8);
-  font-variant-numeric: tabular-nums;
-  -webkit-text-stroke: 0.4px currentColor;
+.tear > span {
+  writing-mode: vertical-rl;
 }
 
-.totalPending {
-  margin-top: 4px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #b4bcc7;
+.tear::before,
+.tear::after {
+  content: '';
+  flex: 1;
+  border-left: 1px dashed #d9dbdf;
 }
 
-/* Dekoratif barkod — gerçek bir kod taşımıyor, bilet hissi için. */
-.barcode {
-  flex-shrink: 0;
-  width: 112px;
-  height: 40px;
-  border-radius: 4px;
-  opacity: 0.85;
-  background: repeating-linear-gradient(
-    90deg,
-    #131719 0 2px,
-    transparent 2px 4px,
-    #131719 4px 5px,
-    transparent 5px 8px,
-    #131719 8px 11px,
-    transparent 11px 12px,
-    #131719 12px 13px,
-    transparent 13px 16px
-  );
+/* Çentikler: biletin kenarını kapatan yarım daire; içindeki ikinci yay
+   arkadaki dönük biletin çentiği. */
+.notchTop,
+.notchBottom {
+  position: absolute;
+  left: calc(var(--notch) * -1);
+  width: calc(var(--notch) * 2);
+  height: var(--notch);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  background: #fff;
 }
 
+.notchTop {
+  top: -1px;
+  border-top: 0;
+  border-radius: 0 0 var(--notch) var(--notch);
+}
+
+.notchBottom {
+  bottom: -1px;
+  border-bottom: 0;
+  border-radius: var(--notch) var(--notch) 0 0;
+}
+
+.notchTop::after,
+.notchBottom::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.notchTop::after {
+  bottom: 0;
+  transform: translateX(-9px);
+}
+
+.notchBottom::after {
+  top: 0;
+  transform: translateX(9px);
+}
+
+/* ── Biletin altındaki ödeme satırları ── */
 .breakdown {
-  margin-top: 14px;
-  border-top: 1px solid #e8edf3;
+  padding-top: 8px;
+  border-top: 1px solid #e8ebf0;
 }
 
 .breakdownRow {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #eef2f6;
-}
-
-.breakdownRow:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+  padding: 5px 0;
 }
 
 .breakdownLabel {
   font-size: 13px;
+  font-weight: 500;
   color: #64748b;
 }
 
 .breakdownValue {
-  font-size: 15px;
-  font-weight: 800;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--secondary, #131719);
   font-variant-numeric: tabular-nums;
 }
 
 .breakdownRowEmphasis .breakdownLabel {
-  color: var(--primary, #2168b8);
+  color: var(--secondary, #131719);
   font-weight: 700;
 }
 
 .breakdownRowEmphasis .breakdownValue {
   color: var(--primary, #2168b8);
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .emailNote {
-  margin: 12px 4px 0;
-  font-size: 12.5px;
+  margin: 14px 4px 0;
+  font-size: 13px;
   line-height: 1.5;
-  color: #71717a;
+  color: #64748b;
   text-align: center;
 }
 
@@ -272,11 +297,53 @@
   color: var(--secondary, #131719);
 }
 
-@media (max-width: 420px) {
-  .head { padding: 14px 16px 16px; }
-  .fields { padding: 16px; gap: 12px 14px; }
-  .stub { padding: 0 16px 16px; }
-  .title { font-size: 16px; }
-  .totalValue { font-size: 24px; }
-  .barcode { width: 84px; height: 34px; }
+@media (max-width: 480px) {
+  .papers {
+    --notch: 15px;
+    margin: 20px 0 28px;
+  }
+
+  .ticket {
+    min-height: 210px;
+  }
+
+  .main,
+  .stub {
+    padding: 14px 12px;
+  }
+
+  .main {
+    padding-right: 18px;
+  }
+
+  .title {
+    font-size: 15px;
+    line-height: 19px;
+  }
+
+  .info {
+    font-size: 11.5px;
+  }
+
+  .stub {
+    padding-left: 18px;
+  }
+
+  .time {
+    font-size: 20px;
+  }
+
+  .date {
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .pending {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .totalValue {
+    font-size: 18px;
+  }
 }

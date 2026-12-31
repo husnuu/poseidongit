@@ -75,52 +75,42 @@ export default function HostBlock({ host, whyYouWillLove, tourUi: tourUiProp }: 
 
   return (
     <section
-      className={styles.band}
+      className={`${styles.section} ${avatarAsset ? styles.withAvatar : ''}`}
       aria-labelledby={mainTitle ? 'host-card-title' : undefined}
     >
-      <span className={styles.quoteMark} aria-hidden>
-        &rdquo;
-      </span>
-
       {avatarAsset && (
-        <div className={styles.avatarWrap}>
-          <Image
-            src={urlFor(avatarAsset).width(320).height(320).auto('format').url()}
-            alt={host?.name ?? tourUi.captainAvatarAltFallback}
-            width={140}
-            height={140}
-            className={styles.avatarImg}
-            placeholder={host?.photo?.metadata?.lqip ? 'blur' : 'empty'}
-            blurDataURL={host?.photo?.metadata?.lqip}
-          />
-        </div>
+        <Image
+          src={urlFor(avatarAsset).width(280).height(280).auto('format').url()}
+          alt={host?.name ?? ''}
+          width={128}
+          height={128}
+          className={styles.avatar}
+          placeholder={host?.photo?.metadata?.lqip ? 'blur' : 'empty'}
+          blurDataURL={host?.photo?.metadata?.lqip}
+        />
       )}
 
       {showHostLine && (
         <p className={styles.hostLine}>
-          <strong className={styles.hostName}>
+          <strong>
             {host?.name}
             {hostLineTitle ? ',' : ''}
           </strong>
-          {hostLineTitle && <span className={styles.hostRole}>{hostLineTitle}</span>}
+          {hostLineTitle ? ` ${hostLineTitle}` : ''}
         </p>
       )}
 
       {mainTitle && (
-        <h2 id="host-card-title" className={`tourSectionHeading ${styles.mainTitle}`}>
+        <h2 id="host-card-title" className="tourSectionHeading">
           {mainTitle}
         </h2>
       )}
 
-      {bodyParagraphs.length > 0 && (
-        <div className={styles.body}>
-          {bodyParagraphs.map((para, i) => (
-            <p key={i} className={styles.paragraph}>
-              {para}
-            </p>
-          ))}
-        </div>
-      )}
+      {bodyParagraphs.map((para, i) => (
+        <p key={i} className={styles.paragraph}>
+          {para}
+        </p>
+      ))}
     </section>
   )
 }

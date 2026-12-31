@@ -1,0 +1,143 @@
+.map {
+  position: relative;
+  height: 320px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #dfe7ee;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Sabit görünüm: sayfa kaydırılırken harita kaymaz, işaret hep doğru yerde kalır. */
+.still {
+  pointer-events: none;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cover:focus-visible {
+  outline: 3px solid var(--primary, #2168b8);
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+/* İşaretin ucu haritanın tam ortasında. */
+.marker {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.label {
+  margin-bottom: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(15, 35, 60, 0.22);
+  font-family: var(--font-family), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+  white-space: nowrap;
+}
+
+.pin {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 76px;
+  color: #fff;
+  filter: drop-shadow(0 5px 6px rgba(15, 35, 60, 0.32));
+}
+
+.pin svg {
+  display: block;
+}
+
+.pulse {
+  position: absolute;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(var(--primary-rgb, 33, 104, 184), 0.4);
+  animation: pulse 2.2s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+/* Google'ın sabit görünümdeki "Haritalar'da aç" kutusunun üstünü kaplar (o kutu burada tıklanamaz). */
+.open {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 176px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 35, 60, 0.2);
+  font-family: var(--font-family), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  text-decoration: none;
+}
+
+.open svg {
+  width: 16px;
+  height: 16px;
+}
+
+.open:hover {
+  background: #f3f7fc;
+}
+
+@media (max-width: 640px) {
+  .map {
+    height: 340px;
+    /* Dar ekranda ikon sütununun altına da uzanır. */
+    margin-left: -36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    transform: scale(1.6);
+    opacity: 0.6;
+  }
+}

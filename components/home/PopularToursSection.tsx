@@ -8,7 +8,7 @@ import type { TourListItem } from '@/components/tours/TourCard'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 
-const VIEW_ALL_LABEL: Record<SiteLocale, string> = {
+export const VIEW_ALL_LABEL: Record<SiteLocale, string> = {
   tr: 'Tüm Turları Görüntüle',
   en: 'View All Tours',
   de: 'Alle Touren anzeigen',
@@ -25,17 +25,6 @@ export type PopularToursSectionData = {
 type PopularToursSectionProps = {
   data: PopularToursSectionData | null
   locale?: SiteLocale
-  /** Başlık boyutunu geçersiz kılmak için (varsayılan: ana sayfadaki büyük başlık). */
-  headingClassName?: string
-  /** Başlık hizası (varsayılan: 'center', ana sayfadaki gibi). İletişim sayfasında
-      diğer bölüm başlıklarıyla tutarlı olması için 'left' kullanılıyor. */
-  headingAlign?: 'center' | 'left'
-  /** Başlık rengi (varsayılan: site mavisi). */
-  headingColor?: string
-  /** Bölümün arka plan sınıfı (varsayılan: ana sayfadaki nane yeşili). */
-  sectionBgClassName?: string
-  /** Alttaki "Tüm Turları Görüntüle" butonunu gizlemek için (İletişim sayfasında kullanılıyor). */
-  hideViewAllButton?: boolean
 }
 
 const DEFAULT_HEADING_CLASS =
@@ -44,11 +33,6 @@ const DEFAULT_HEADING_CLASS =
 export default function PopularToursSection({
   data,
   locale = 'tr',
-  headingClassName,
-  headingAlign = 'center',
-  headingColor,
-  sectionBgClassName,
-  hideViewAllButton = false,
 }: PopularToursSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -99,7 +83,7 @@ export default function PopularToursSection({
     <section
       ref={sectionRef}
       // Referans: bölümün kendi açık nane zemini (rgb 234,251,247) + altta "Tüm turları görüntüle"
-      className={`w-full ${sectionBgClassName ?? 'bg-white'} transition-all duration-300 ease-out pt-14 pb-12 md:pt-20 md:pb-16`}
+      className={`w-full bg-white transition-all duration-300 ease-out pt-14 pb-12 md:pt-20 md:pb-16`}
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? 'translateY(0)' : 'translateY(10px)',
@@ -107,15 +91,15 @@ export default function PopularToursSection({
       aria-labelledby="popular-tours-heading"
     >
       <div className="mx-auto max-w-[1200px] px-4">
-        <header className={`mb-6 md:mb-12 ${headingAlign === 'left' ? 'text-left' : 'text-center'}`}>
+        <header className="mb-6 text-center md:mb-12">
           <h2
             id="popular-tours-heading"
-            className={headingClassName ?? DEFAULT_HEADING_CLASS}
+            className={DEFAULT_HEADING_CLASS}
             style={{
               fontFamily: 'var(--font-family-title, var(--font-family))',
               fontWeight: 900,
               WebkitTextStroke: '0.6px currentColor',
-              color: headingColor ?? 'var(--primary, #2168b8)',
+              color: 'var(--primary, #2168b8)',
             }}
           >
             {titleUpper}
@@ -187,17 +171,15 @@ export default function PopularToursSection({
         </div>
 
         {/* Referans siteki gibi bölümün altında çerçeveli "Tüm turları görüntüle" */}
-        {!hideViewAllButton && (
-          <div className="mt-8 flex justify-center md:mt-12">
-            <Link
-              href={withLocalePath(locale, '/turlar')}
-              className="inline-flex h-11 w-auto min-w-[180px] items-center justify-center rounded-lg border-2 bg-transparent px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
-              style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
-            >
-              {VIEW_ALL_LABEL[locale]}
-            </Link>
-          </div>
-        )}
+        <div className="mt-8 flex justify-center md:mt-12">
+          <Link
+            href={withLocalePath(locale, '/turlar')}
+            className="inline-flex h-11 w-auto min-w-[180px] items-center justify-center rounded-lg border-2 bg-transparent px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
+            style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
+          >
+            {VIEW_ALL_LABEL[locale]}
+          </Link>
+        </div>
       </div>
     </section>
   )

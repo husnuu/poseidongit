@@ -12,6 +12,12 @@ export const client = createClient({
 /** Sanity verisi kullanan önbellekli sayfaların ortak etiketi (bkz. app/api/revalidate). */
 export const SANITY_CACHE_TAG = 'sanity'
 
+/** Aylık API kotası dolunca `useCdn: false` sorgular reddedilir; CDN'in kotası ayrıdır. */
+function isQuotaError(err: unknown): boolean {
+  const e = err as { statusCode?: number; message?: string } | null
+  return e?.statusCode === 402 || e?.statusCode === 429 || /plan_limit_reached/.test(e?.message ?? '')
+}
+
 /* Her sorguya `next.tags: ['sanity']` eklenir. Etiket önbellek davranışını
    DEĞİŞTİRMEZ (istek yine önbelleksiz gider); yalnızca o veriyle üretilen
    sayfalar etiketlenir. Webhook `revalidateTag('sanity')` ile sadece bu
@@ -20,7 +26,14 @@ export const SANITY_CACHE_TAG = 'sanity'
 const fetchWithoutTag = client.fetch.bind(client) as (...args: unknown[]) => Promise<unknown>
 client.fetch = ((query: string, params?: unknown, options?: { next?: { tags?: string[] } & Record<string, unknown> } & Record<string, unknown>) => {
   const tags = Array.from(new Set([...(options?.next?.tags ?? []), SANITY_CACHE_TAG]))
-  return fetchWithoutTag(query, params ?? {}, { ...options, next: { ...options?.next, tags } })
+  const opts = { ...options, next: { ...options?.next, tags } }
+  const request = fetchWithoutTag(query, params ?? {}, opts)
+  if (options?.useCdn !== false) return request
+  return request.catch((err: unknown) => {
+    if (!isQuotaError(err)) throw err
+    console.warn('[sanity] API kotası dolu, sorgu CDN üzerinden okunuyor')
+    return fetchWithoutTag(query, params ?? {}, { ...opts, useCdn: true })
+  })
 }) as typeof client.fetch
 
 const builder = imageUrlBuilder(client)

@@ -1,8 +1,5 @@
-/* "Neler yapacaksınız?" — kompakt zaman çizgisi. Her durak sitenin kart
-   dilinde bir satır (gölge yok, ince kenarlık): solda yatay küçük resim,
-   sağda saat + etiket çipleri, başlık ve açıklama. Solda numaralı adım
-   rozetleri tek bir kesik çizgiyle birbirine bağlı. Dış margin page.tsx'te;
-   başlık .tourSectionHeading'de. */
+/* Tur programı: solda çapa ve ince gri çizgi, ortada durak ve açıklaması,
+   sağda durağın fotoğrafı. Dış boşluk page.tsx'te; başlık .tourSectionHeading'de. */
 .section {
   max-width: 977px;
 }
@@ -17,7 +14,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
 }
 
 /* ── Scroll animasyonu ── */
@@ -35,209 +31,111 @@
 
 .item {
   display: grid;
-  grid-template-columns: 30px 1fr;
-  column-gap: 16px;
-  align-items: stretch;
-  position: relative;
+  grid-template-columns: 22px 1fr;
+  column-gap: 18px;
 }
 
-/* ── Adım rozeti + bir sonraki adıma uzanan çizgi ── */
+/* ── Çapa + bir sonraki durağa uzanan çizgi ── */
 .stepCol {
   display: flex;
   flex-direction: column;
   align-items: center;
-  position: relative;
-  padding-top: 8px;
+  gap: 6px;
+  padding-top: 3px;
 }
 
-.stepCircle {
+.stepIcon {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--primary, #2168b8);
-  color: #fff;
-  font-family: var(--font-family), sans-serif;
-  font-weight: 800;
-  font-size: 13px;
-  box-shadow: 0 0 0 4px #fff;
-  z-index: 2;
+  color: #52565c;
 }
 
+/* Alttaki 6px boşluk listenin satır aralığını (.item padding) kapatıp çapaya değmez. */
 .stepLine {
-  position: absolute;
-  top: 38px;
-  bottom: -30px;
-  left: 50%;
+  flex: 1;
   width: 2px;
-  transform: translateX(-50%);
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(var(--primary-rgb, 33, 104, 184), 0.3) 0,
-    rgba(var(--primary-rgb, 33, 104, 184), 0.3) 4px,
-    transparent 4px,
-    transparent 9px
-  );
-  z-index: 1;
+  margin-bottom: 3px;
+  background: #dcdfe3;
 }
 
-/* ── Durak kartı ── */
-/* Kartsız satır: kenarlık/zemin yok; küçük resim + çipler + başlık. */
-.card {
+.row {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 4px 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 26px;
+}
+
+.item:last-child .row {
+  padding-bottom: 0;
+}
+
+.body {
+  min-width: 0;
+  flex: 1;
+}
+
+.itemTitle {
+  margin: 0 0 4px;
+  font-family: var(--font-family), sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #4b4f55;
+}
+
+.itemDesc {
+  margin: 0;
+  font-family: var(--font-family), sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #58595b;
 }
 
 .thumb {
   position: relative;
   flex-shrink: 0;
-  width: 168px;
+  width: 176px;
   height: 116px;
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
   background: #f1f5f9;
 }
 
 .image {
   object-fit: cover;
-  transition: transform 0.45s ease;
-}
-
-.item:hover .image {
-  transform: scale(1.05);
-}
-
-.body {
-  min-width: 0;
-  flex: 1;
-  padding-right: 6px;
-}
-
-.metaRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.timeChip,
-.tagChip {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 7px;
-  font-family: var(--font-family), sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.timeChip {
-  background: var(--primary, #2168b8);
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-
-.tagChip {
-  background: rgba(var(--primary-rgb, 33, 104, 184), 0.1);
-  color: var(--primary, #2168b8);
-}
-
-.itemTitle {
-  font-family: var(--font-family-title, var(--font-family)), sans-serif;
-  font-weight: 800;
-  font-size: 16px;
-  line-height: 1.35;
-  color: var(--secondary, #131719);
-  margin: 0 0 4px;
-}
-
-.itemDesc {
-  font-family: var(--font-family), sans-serif;
-  font-weight: 400;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-color, #58595b);
-  margin: 0;
 }
 
 /* ── Mobil ── */
 @media (max-width: 768px) {
   .section {
-    margin-top: 36px;
-    padding: 0;
-    max-width: none !important;
-  }
-
-  .list {
-    gap: 20px;
+    max-width: none;
   }
 
   .item {
-    grid-template-columns: 24px 1fr;
-    column-gap: 10px;
+    column-gap: 12px;
   }
 
-  .stepCol {
-    padding-top: 6px;
-  }
-
-  .stepCircle {
-    width: 24px;
-    height: 24px;
-    font-size: 11px;
-    box-shadow: 0 0 0 3px #fff;
-  }
-
-  .stepLine {
-    top: 30px;
-    bottom: -30px;
-  }
-
-  .card {
-    align-items: flex-start;
-    gap: 12px;
-    padding: 2px 0;
+  .row {
+    gap: 14px;
+    padding-bottom: 22px;
   }
 
   .thumb {
     width: 96px;
-    height: 84px;
-    border-radius: 10px;
+    height: 88px;
+    margin-top: 4px;
   }
 
-  .body {
-    padding-right: 2px;
-  }
-
-  .metaRow {
-    margin-bottom: 4px;
-  }
-
-  .timeChip,
-  .tagChip {
-    height: 22px;
-    padding: 0 7px;
-    font-size: 11px;
-  }
-
-  .itemTitle {
-    font-size: 14.5px;
-    margin-bottom: 3px;
+  .itemTitle,
+  .itemDesc {
+    font-size: 15px;
   }
 
   .itemDesc {
-    font-size: 13px;
-    line-height: 1.55;
-    word-break: break-word;
+    line-height: 1.6;
   }
 }
 
@@ -248,6 +146,4 @@
     transform: none;
     opacity: 1;
   }
-  .image { transition: none; }
-  .item:hover .image { transform: none; }
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { openBookingModal } from '@/components/booking/bookingEvents'
 import DemandNotice from '@/components/booking/DemandNotice'
 import type { SiteLocale } from '@/lib/i18n/config'
@@ -53,6 +53,8 @@ interface StickyBookingCardProps {
   locale?: SiteLocale
   /** Yalnızca popüler turda "talepler yoğun" kutusu gösterilir. */
   highDemand?: boolean
+  /** Düğmenin altındaki "En yakın tur" satırı. */
+  nextTour?: ReactNode
 }
 
 function getDepositLabel(
@@ -97,6 +99,7 @@ export default function StickyBookingCard({
   onRezervasyonClick,
   locale = 'tr',
   highDemand = false,
+  nextTour,
 }: StickyBookingCardProps) {
   const ui = useMemo(() => getTourPageUi(locale), [locale])
   const reservePath = rezervasyonHref?.trim() || `/rezervasyon/${tourSlug}`
@@ -119,31 +122,20 @@ export default function StickyBookingCard({
 
   return (
     <div className={styles.sidebar}>
-      <div className={styles.content}>
+      <div className={`${styles.content} ${styles.tourCard}`}>
         <h2 className={styles.title}>{ui.stickyBookTitle}</h2>
 
-        <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>{groupPrice != null ? (groupPriceFrom ? ui.priceFromBoats : ui.priceGroup) : ui.pricePerPerson}</span>
+        <div className={styles.tourPrice}>
           {adultPrice ? (
-            <span className={styles.priceValue}>
-              {adultPrice.toLocaleString(ui.numberLocale)} ₺
-            </span>
+            <p className={styles.tourPriceLine}>
+              {groupPrice != null ? `${groupPriceFrom ? ui.priceFromBoats : ui.priceGroup}:` : `${ui.stickyPriceLabel} ${ui.pricePerPerson}`}{' '}
+              <span className={styles.tourPriceValue}>{adultPrice.toLocaleString(ui.numberLocale)} ₺</span>
+            </p>
           ) : (
             <span className={styles.priceValueSmall}>{ui.stickyBookContinueForPrice}</span>
           )}
-          {depositLabel && (
-            <span className={styles.depositLine}>{depositLabel}</span>
-          )}
+          {depositLabel && <span className={styles.depositLine}>{depositLabel}</span>}
         </div>
-
-        <ul className={styles.list}>
-          {trustBadges.map((badge, index) => (
-            <li key={index} className={styles.listItem}>
-              <CheckIcon />
-              <span>{badge}</span>
-            </li>
-          ))}
-        </ul>
 
         {onRezervasyonClick ? (
           <button
@@ -161,6 +153,17 @@ export default function StickyBookingCard({
             {ctaText}
           </Link>
         )}
+
+        {nextTour}
+
+        <ul className={`${styles.list} ${styles.listBelow}`}>
+          {trustBadges.map((badge, index) => (
+            <li key={index} className={styles.listItem}>
+              <CheckIcon />
+              <span>{badge}</span>
+            </li>
+          ))}
+        </ul>
 
         {/* Paylaşımlı bileşen — mobilde TourHeader'daki compact şerit aynısını
             gösterir. Yalnızca Sanity'de "popüler" işaretli turda. */}

@@ -1,15 +1,21 @@
 'use client'
 
-import { useState, useMemo, useRef } from 'react'
+import { useCallback, useState, useMemo, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import YachtHeroBadgeOverlay from '@/components/yacht/YachtHeroBadgeOverlay'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
 import { useWishlist } from '@/lib/wishlist/WishlistContext'
+import SharePopup from '@/components/ui/SharePopup'
 import styles from './PhotoGrid.module.css'
 import { displayImageProps } from '@/lib/sanityImage'
-import { Image as ImageIcon, Facebook, Heart, Link2, Mail, MessageCircle, Send, Share, Twitter, X as XIcon } from 'lucide-react'
+import { Image as ImageIcon, Heart, Play, Share } from 'lucide-react'
+
+import type { TourHeroVideo } from '@/lib/tourVideo'
+
+const TourVideoModal = dynamic(() => import('./TourVideoModal'), { ssr: false })
 
 export interface PhotoGridImage {
   src: string
@@ -17,59 +23,11 @@ export interface PhotoGridImage {
   alt: string
 }
 
-const SHARE_LABELS: Record<SiteLocale, { title: string; copyLink: string; copied: string; close: string; whatsapp: string; email: string; telegram: string; facebook: string; x: string; share: string; wishlist: string }> = {
-  tr: {
-    title: 'BUNU PAYLAŞ',
-    copyLink: 'Bağlantıyı Kopyala',
-    copied: 'Kopyalandı!',
-    close: 'Kapat',
-    whatsapp: 'WhatsApp',
-    email: 'E-posta',
-    telegram: 'Telegram',
-    facebook: 'Facebook',
-    x: 'X',
-    share: 'Paylaş',
-    wishlist: 'Favorilere ekle',
-  },
-  en: {
-    title: 'SHARE THIS',
-    copyLink: 'Copy Link',
-    copied: 'Copied!',
-    close: 'Close',
-    whatsapp: 'WhatsApp',
-    email: 'Email',
-    telegram: 'Telegram',
-    facebook: 'Facebook',
-    x: 'X',
-    share: 'Share',
-    wishlist: 'Add to wishlist',
-  },
-  de: {
-    title: 'TEILEN',
-    copyLink: 'Link kopieren',
-    copied: 'Kopiert!',
-    close: 'Schließen',
-    whatsapp: 'WhatsApp',
-    email: 'E-Mail',
-    telegram: 'Telegram',
-    facebook: 'Facebook',
-    x: 'X',
-    share: 'Teilen',
-    wishlist: 'Zur Merkliste hinzufügen',
-  },
-  ru: {
-    title: 'ПОДЕЛИТЬСЯ',
-    copyLink: 'Скопировать ссылку',
-    copied: 'Скопировано!',
-    close: 'Закрыть',
-    whatsapp: 'WhatsApp',
-    email: 'Эл. почта',
-    telegram: 'Telegram',
-    facebook: 'Facebook',
-    x: 'X',
-    share: 'Поделиться',
-    wishlist: 'Добавить в избранное',
-  },
+const ACTION_LABELS: Record<SiteLocale, { share: string; wishlist: string }> = {
+  tr: { share: 'Paylaş', wishlist: 'Favorilere ekle' },
+  en: { share: 'Share', wishlist: 'Add to wishlist' },
+  de: { share: 'Teilen', wishlist: 'Zur Merkliste hinzufügen' },
+  ru: { share: 'Поделиться', wishlist: 'Добавить в избранное' },
 }
 
 interface PhotoGridProps {
@@ -88,6 +46,8 @@ interface PhotoGridProps {
   /** Tur dışı öğeler (ör. yat) için tam sayfa yolu — verilirse tourSlug'dan
       `/tur/...` üretmek yerine doğrudan bu yol kullanılır. */
   itemPath?: string | null
+  /** Varsa galeride "Videoyu izle" düğmesi çıkar. */
+  video?: TourHeroVideo | null
 }
 
 export default function PhotoGrid({
@@ -100,14 +60,16 @@ export default function PhotoGrid({
   tourDescription,
   itemType = 'tour',
   itemPath,
+  video,
 }: PhotoGridProps) {
   const safeLocale = locale ?? 'tr'
   const tourUi = useMemo(() => getTourPageUi(safeLocale), [safeLocale])
-  const shareUi = SHARE_LABELS[safeLocale] ?? SHARE_LABELS.tr
+  const actionUi = ACTION_LABELS[safeLocale] ?? ACTION_LABELS.tr
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [shareOpen, setShareOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [videoOpen, setVideoOpen] = useState(false)
+  const closeVideo = useCallback(() => setVideoOpen(false), [])
   const { isSaved, toggle } = useWishlist()
   const mobileScrollRef = useRef<HTMLDivElement>(null)
   const [activeMobileIndex, setActiveMobileIndex] = useState(0)
@@ -171,29 +133,6 @@ export default function PhotoGrid({
     })
   }
 
-  const getShareUrl = () => {
-    if (typeof window === 'undefined') return tourHref ?? ''
-    return tourHref ? `${window.location.origin}${tourHref}` : window.location.href
-  }
-
-  const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(getShareUrl())
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* pano erişimi yoksa sessizce yok say */
-    }
-  }
-
-  const openShareTarget = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
-
-  const shareUrl = shareOpen ? getShareUrl() : ''
-  const shareTextEncoded = encodeURIComponent(tourTitle)
-  const shareUrlEncoded = encodeURIComponent(shareUrl)
-
   if (!hasMainImage) return null
 
   const actionButtons = (
@@ -205,7 +144,7 @@ export default function PhotoGrid({
           e.stopPropagation()
           setShareOpen(true)
         }}
-        aria-label={shareUi.share}
+        aria-label={actionUi.share}
       >
         <Share className={styles.actionIcon} strokeWidth={2} aria-hidden />
       </button>
@@ -215,13 +154,25 @@ export default function PhotoGrid({
           className={`${styles.actionBtn} ${saved ? styles.actionBtnSaved : ''}`}
           onClick={handleWishlistToggle}
           aria-pressed={saved}
-          aria-label={shareUi.wishlist}
+          aria-label={actionUi.wishlist}
         >
           <Heart className={styles.actionIcon} strokeWidth={2} fill={saved ? 'currentColor' : 'none'} aria-hidden />
         </button>
       )}
     </>
   )
+
+  const openVideo = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setVideoOpen(true)
+  }
+
+  // "Videoyu en başta göster" açıkken ilk karenin ortasındaki büyük oynat düğmesi.
+  const firstTilePlay = video?.showFirst ? (
+    <button type="button" className={styles.bigPlay} onClick={openVideo} aria-label={tourUi.photoGridWatchVideo}>
+      <Play className={styles.bigPlayIcon} strokeWidth={2} fill="currentColor" aria-hidden />
+    </button>
+  ) : null
 
   return (
     <>
@@ -253,10 +204,10 @@ export default function PhotoGrid({
                 <YachtHeroBadgeOverlay badges={heroBadges} locale={safeLocale} />
               </div>
             ) : null}
+            {firstTilePlay}
           </div>
 
           {rightImages.map((image, index) => {
-            const isBottomRight = index === 3
             const hasImage = !!image?.src
             if (!hasImage) return null
             return (
@@ -281,27 +232,24 @@ export default function PhotoGrid({
                   sizes="25vw"
                   {...displayImageProps(image.src)}
                 />
-                {isBottomRight && (
-                  <div className={styles.desktopControls}>
-                    {actionButtons}
-                    <button
-                      type="button"
-                      className={styles.viewAllButton}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        openLightbox(0)
-                      }}
-                    >
-                      <ImageIcon className={styles.viewAllIcon} strokeWidth={2} aria-hidden />
-                      {images.length > 5
-                        ? tourUi.photoGridSeeAllWithExtra(images.length - 5)
-                        : tourUi.photoGridSeeAll}
-                    </button>
-                  </div>
-                )}
               </div>
             )
           })}
+
+          {/* Karolardan bağımsız: düğmeler tek satırda, gerekirse komşu karonun üstüne taşar. */}
+          <div className={styles.desktopControls}>
+            {actionButtons}
+            {video && (
+              <button type="button" className={styles.viewAllButton} onClick={openVideo}>
+                <Play className={styles.viewAllIcon} strokeWidth={2} aria-hidden />
+                {tourUi.photoGridWatchVideo}
+              </button>
+            )}
+            <button type="button" className={styles.viewAllButton} onClick={() => openLightbox(0)}>
+              <ImageIcon className={styles.viewAllIcon} strokeWidth={2} aria-hidden />
+              {images.length > 5 ? tourUi.photoGridSeeAllWithExtra(images.length - 5) : tourUi.photoGridSeeAll}
+            </button>
+          </div>
         </div>
 
         {/* MOBİL: tüm fotoğraflar arasında kaydırmalı (swipe) tek şerit + altta nokta
@@ -339,10 +287,21 @@ export default function PhotoGrid({
                     <YachtHeroBadgeOverlay badges={heroBadges} locale={safeLocale} />
                   </div>
                 ) : null}
+                {index === 0 ? firstTilePlay : null}
               </div>
             ))}
           </div>
           <div className={styles.mobileActionButtons}>{actionButtons}</div>
+          {video && (
+            <button
+              type="button"
+              className={styles.mobileVideoBtn}
+              onClick={openVideo}
+              aria-label={tourUi.photoGridWatchVideo}
+            >
+              <Play className={styles.mobileCountIcon} strokeWidth={2} aria-hidden />
+            </button>
+          )}
           {images.length > 1 && (
             <button
               type="button"
@@ -371,91 +330,25 @@ export default function PhotoGrid({
         </div>
       </div>
 
-      {/* Paylaşım penceresi */}
+      {video && videoOpen && (
+        <TourVideoModal
+          video={video}
+          title={tourTitle}
+          closeLabel={tourUi.photoGridClose}
+          notSupportedLabel={tourUi.videoNotSupported}
+          onClose={closeVideo}
+        />
+      )}
+
       {shareOpen && (
-        <div
-          className={styles.shareOverlay}
-          onClick={() => setShareOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={shareUi.title}
-        >
-          <div className={styles.sharePanel} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.sharePanelHeader}>
-              <span className={styles.sharePanelTitle}>{shareUi.title}</span>
-              <button
-                type="button"
-                className={styles.sharePanelClose}
-                onClick={() => setShareOpen(false)}
-                aria-label={shareUi.close}
-              >
-                <XIcon className="h-5 w-5" strokeWidth={2} aria-hidden />
-              </button>
-            </div>
-
-            <div className={styles.sharePreview}>
-              <span className={styles.sharePreviewThumb}>
-                {mainImage?.src && (
-                  <Image src={mainImage.src} alt={tourTitle} width={64} height={64} className={styles.sharePreviewThumbImg} />
-                )}
-              </span>
-              <span className={styles.sharePreviewInfo}>
-                <span className={styles.sharePreviewTitle}>{tourTitle}</span>
-                {tourDescription && <span className={styles.sharePreviewDesc}>{tourDescription}</span>}
-              </span>
-            </div>
-
-            <div className={styles.shareOptions}>
-              <button type="button" className={styles.shareOption} onClick={handleCopyLink}>
-                <Link2 className={styles.shareOptionIcon} style={{ color: 'var(--primary, #2168b8)' }} strokeWidth={2} aria-hidden />
-                {copied ? shareUi.copied : shareUi.copyLink}
-              </button>
-              <button
-                type="button"
-                className={styles.shareOption}
-                onClick={() => openShareTarget(`https://wa.me/?text=${shareTextEncoded}%20${shareUrlEncoded}`)}
-              >
-                <MessageCircle className={styles.shareOptionIcon} style={{ color: '#25d366' }} strokeWidth={2} aria-hidden />
-                {shareUi.whatsapp}
-              </button>
-              <a
-                className={styles.shareOption}
-                href={`mailto:?subject=${shareTextEncoded}&body=${shareUrlEncoded}`}
-              >
-                <Mail className={styles.shareOptionIcon} style={{ color: 'var(--primary, #2168b8)' }} strokeWidth={2} aria-hidden />
-                {shareUi.email}
-              </a>
-              <button
-                type="button"
-                className={styles.shareOption}
-                onClick={() => openShareTarget(`https://t.me/share/url?url=${shareUrlEncoded}&text=${shareTextEncoded}`)}
-              >
-                <span className={styles.shareOptionIconBadge} style={{ background: '#229ed9' }}>
-                  <Send className={styles.shareOptionIcon} strokeWidth={2} fill="currentColor" aria-hidden />
-                </span>
-                {shareUi.telegram}
-              </button>
-              <button
-                type="button"
-                className={styles.shareOption}
-                onClick={() => openShareTarget(`https://www.facebook.com/sharer/sharer.php?u=${shareUrlEncoded}`)}
-              >
-                <span className={styles.shareOptionIconBadge} style={{ background: '#1877f2' }}>
-                  <Facebook className={styles.shareOptionIcon} strokeWidth={2} fill="currentColor" aria-hidden />
-                </span>
-                {shareUi.facebook}
-              </button>
-              <button
-                type="button"
-                className={styles.shareOption}
-                onClick={() => openShareTarget(`https://twitter.com/intent/tweet?url=${shareUrlEncoded}&text=${shareTextEncoded}`)}
-              >
-                <Twitter className={styles.shareOptionIcon} style={{ color: 'var(--secondary, #131719)' }} strokeWidth={2} aria-hidden />
-                {shareUi.x}
-              </button>
-            </div>
-          </div>
-        </div>
+        <SharePopup
+          title={tourTitle}
+          description={tourDescription}
+          imageUrl={mainImage?.src}
+          path={tourHref}
+          locale={safeLocale}
+          onClose={() => setShareOpen(false)}
+        />
       )}
 
       {/* Lightbox */}

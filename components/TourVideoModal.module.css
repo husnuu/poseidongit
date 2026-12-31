@@ -1,0 +1,82 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 24px 32px;
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.figure {
+  margin: 0;
+  /* Genişlik, yüksekliği de aşmayacak şekilde: 16:9 oran her ekranda sığar. */
+  width: min(100%, 1120px, calc((100dvh - 150px) * 16 / 9));
+}
+
+.vertical {
+  width: min(100%, 420px, calc((100dvh - 150px) * 9 / 16));
+}
+
+.player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+.vertical .player {
+  aspect-ratio: 9 / 16;
+}
+
+.player iframe,
+.player video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.caption {
+  margin-top: 12px;
+  text-align: center;
+  font-family: var(--font-family), sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+@media (max-width: 768px) {
+  .overlay {
+    padding: 72px 0 32px;
+  }
+
+  .player {
+    border-radius: 0;
+  }
+}

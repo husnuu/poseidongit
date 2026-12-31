@@ -13,6 +13,7 @@ import { absoluteUrl } from '@/lib/seo'
 import { alternateLanguageAbsoluteUrls } from '@/lib/seo/alternateLanguages'
 import PhotoGrid from '@/components/PhotoGrid'
 import { TourHeader } from '@/components/TourHeader'
+import { getTourHeaderFacts } from '@/lib/tourHeaderFacts'
 import HighlightsDetailsRow from '@/components/HighlightsDetailsRow'
 import ItineraryTimeline from '@/components/ItineraryTimeline'
 import TourReelsRail from '@/components/tour/TourReelsRail'
@@ -20,7 +21,9 @@ import TourDescription from '@/components/TourDescription'
 import IncludedNotIncluded from '@/components/IncludedNotIncluded'
 import HostBlock from '@/components/HostBlock'
 import FAQAccordion from '@/components/FAQAccordion'
-import WhereSection from '@/components/tour/WhereSection'
+import TourPreInfo from '@/components/tour/TourPreInfo'
+import { getTourKnowBefore } from '@/lib/i18n/tourKnowBefore'
+import { getTourMeetingPoint } from '@/lib/tourMeetingPoint'
 import ReviewsSection from '@/components/ReviewsSection'
 import TourBookingSidebar from '@/components/booking/TourBookingSidebar'
 import type { TourForBooking } from '@/lib/sanity/bookingTypes'
@@ -28,7 +31,7 @@ import {
   getTour,
   buildGalleryHeroImages,
   buildItineraryTimelineItems,
-  getVideoEmbedUrl,
+  getTourHeroVideo,
 } from '@/lib/sanity/getTourFull'
 
 /** Rezervasyon sayfaları build'de üretilir (linklerdeki slug: o dilin Sanity slug'ı, yoksa Türkçe). */
@@ -103,7 +106,6 @@ export default async function RezervasyonPage({
     whatsappUrl = null
   }
 
-  const videoEmbedUrl = tour.tourVideo ? getVideoEmbedUrl(tour.tourVideo) : null
   const galleryHeroImages = buildGalleryHeroImages(tour, tourUi)
   const itineraryTimelineItems = buildItineraryTimelineItems(tour)
 
@@ -134,6 +136,7 @@ export default async function RezervasyonPage({
             tourId={tour._id}
             tourSlug={tour.slug}
             tourDescription={tour.shortDescription}
+            video={getTourHeroVideo(tour)}
           />
         </div>
       )}
@@ -148,7 +151,8 @@ export default async function RezervasyonPage({
         </Link>
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 pt-4">
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 space-y-12 sm:space-y-16">
+            <div>
             <span
               className="mb-3 inline-flex items-center rounded-full bg-[#eaf1fb] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--primary,#2168b8)]"
             >
@@ -164,7 +168,9 @@ export default async function RezervasyonPage({
               durationText={tour.quickFacts?.durationText}
               meetingLocation={tour.quickFacts?.meetingLocation}
               locale={locale}
+              facts={getTourHeaderFacts(tour)}
             />
+            </div>
 
             <HighlightsDetailsRow
               highlights={tour.highlights}
@@ -172,6 +178,8 @@ export default async function RezervasyonPage({
               quickFacts={tour.quickFacts}
               tourUi={tourUi}
             />
+
+            <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
 
             <ItineraryTimeline
               items={itineraryTimelineItems}
@@ -183,74 +191,22 @@ export default async function RezervasyonPage({
 
             <TourDescription description={tour.description} locale={locale} />
 
-            {tour.tourVideo?.enabled && (
-              <div className="mb-8">
-                {videoEmbedUrl && tour.tourVideo.type !== 'upload' ? (
-                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-zinc-900">
-                    {tour.tourVideo.type === 'youtube' && (
-                      <iframe
-                        src={videoEmbedUrl}
-                        title={tour.title}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="absolute inset-0 w-full h-full"
-                      />
-                    )}
-                    {tour.tourVideo.type === 'vimeo' && (
-                      <iframe
-                        src={videoEmbedUrl}
-                        title={tour.title}
-                        allow="autoplay; fullscreen; picture-in-picture"
-                        allowFullScreen
-                        className="absolute inset-0 w-full h-full"
-                      />
-                    )}
-                  </div>
-                ) : tour.tourVideo.type === 'upload' && tour.tourVideo.fileUrl ? (
-                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-zinc-900">
-                    <video
-                      controls
-                      poster={
-                        tour.tourVideo.poster?.asset
-                          ? urlFor(tour.tourVideo.poster.asset).width(1280).height(720).auto('format').url()
-                          : tour.tourVideo.poster?.url
-                            ? tour.tourVideo.poster.url
-                            : undefined
-                      }
-                      className="w-full h-full object-contain"
-                    >
-                      <source src={tour.tourVideo.fileUrl} type="video/mp4" />
-                      {tourUi.videoNotSupported}
-                    </video>
-                  </div>
-                ) : null}
-                {tour.tourVideo.caption && (
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 text-center">
-                    {tour.tourVideo.caption}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
+            <TourPreInfo
+              locale={locale}
+              meetingPoint={getTourMeetingPoint(tour)}
+              items={getTourKnowBefore(tour._id, locale)}
+            />
 
             <HostBlock host={tour.host} whyYouWillLove={tour.whyYouWillLove} tourUi={tourUi} />
 
-            <div className="mb-14">
-              <FAQAccordion faqs={tour.faqs} locale={locale} whatsappUrl={whatsappUrl} />
-            </div>
-
-            <div className="mt-14 mb-14">
-              <WhereSection
-                data={tour.whereSection}
-                headingFallback={tourUi.whereHeadingFallback}
-                locale={locale}
-              />
-            </div>
-
-            <div className="mt-14">
+            <div>
               <ReviewsSection reviewsUrl={tour.reviewsUrl} reviewsSection={tour.reviewsSection} tourUi={tourUi} />
             </div>
+
+            <div>
+              <FAQAccordion faqs={tour.faqs} locale={locale} whatsappUrl={whatsappUrl} variant="tour" />
+            </div>
+
           </div>
 
           <TourBookingSidebar

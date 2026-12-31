@@ -9,21 +9,20 @@ import {
   portableTextToPlainText,
 } from '@/lib/seo'
 import { withLocalePath } from '@/lib/i18n/paths'
-import { buildYachtPhotoGridImages, buildYachtSidebarGallery } from '@/lib/yachtImages'
+import { withYachtDefaults } from '@/lib/yachtDefaults'
+import { buildYachtPhotoGridImages } from '@/lib/yachtImages'
 import type { YachtRentalDocument } from '@/lib/yachtTypes'
+import IncludedNotIncluded from '@/components/IncludedNotIncluded'
 import YachtHeader from '@/components/yacht/YachtHeader'
-import YachtHighlights from '@/components/yacht/YachtHighlights'
-import YachtShortSummary from '@/components/yacht/YachtShortSummary'
 import YachtDescription from '@/components/yacht/YachtDescription'
-import YachtIncludedWithGallery from '@/components/yacht/YachtIncludedWithGallery'
+import YachtFeatures from '@/components/yacht/YachtFeatures'
+import YachtPolicySections, { YACHT_MARINA_ANCHOR } from '@/components/yacht/YachtPolicySections'
+import YachtRelatedSections from '@/components/yacht/YachtRelatedSections'
 import YachtRouteSection from '@/components/yacht/YachtRouteSection'
-import YachtAmenitiesSection from '@/components/yacht/YachtAmenitiesSection'
-import YachtPolicySections from '@/components/yacht/YachtPolicySections'
 import YachtFAQAccordion from '@/components/yacht/YachtFAQAccordion'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
-import YachtOptionalSections from '@/components/yacht/YachtOptionalSections'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
 /** Ağır client alt ağaçları ayrı chunk — ChunkLoadError / timeout riskini azaltır */
@@ -57,11 +56,11 @@ interface YachtDetailViewProps {
   whatsappUrl?: string | null
 }
 
-export default function YachtDetailView({ locale, yacht, path, whatsappUrl }: YachtDetailViewProps) {
+export default function YachtDetailView({ locale, yacht: source, path, whatsappUrl }: YachtDetailViewProps) {
+  const yacht = withYachtDefaults(source, locale)
   const ui = getYachtUi(locale)
   const tourUi = getTourPageUi(locale)
   const images = buildYachtPhotoGridImages(yacht)
-  const sidebarGallery = buildYachtSidebarGallery(yacht)
 
   const crumbs = [
     { name: tourUi.breadcrumbHome, url: '/' },
@@ -115,41 +114,31 @@ export default function YachtDetailView({ locale, yacht, path, whatsappUrl }: Ya
           />
         </div>
       )}
-      <div className="container mx-auto px-4 py-16 max-w-[1360px]">
+      {/* Tur detay sayfasıyla aynı düzen ve aralıklar (bkz. tur/[slug]/page.tsx). */}
+      <div className="container mx-auto px-4 pt-6 pb-16 lg:pt-12 max-w-[1360px]">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 space-y-12 sm:space-y-16">
             <YachtHeader
-              name={yacht.name}
-              yachtType={yacht.yachtType}
-              locationTitle={yacht.locationTitle}
-              marina={yacht.marina}
+              yacht={yacht}
               locale={locale}
+              marinaHref={yacht.marinaInformation?.length ? `#${YACHT_MARINA_ANCHOR}` : null}
             />
-            <YachtShortSummary text={yacht.shortDescription} />
             <ScrollReveal>
-              <YachtHighlights
+              <YachtDescription yacht={yacht} locale={locale} />
+            </ScrollReveal>
+            <ScrollReveal>
+              <YachtFeatures
+                amenities={yacht.amenities}
                 specifications={yacht.specifications}
-                departurePoint={yacht.departurePoint}
                 technicalSpecs={yacht.technicalSpecs}
                 locale={locale}
               />
             </ScrollReveal>
             <ScrollReveal>
+              <IncludedNotIncluded included={yacht.included} notIncluded={yacht.notIncluded} tourUi={tourUi} />
+            </ScrollReveal>
+            <ScrollReveal>
               <YachtRouteSection routes={yacht.routeSuggestions ?? []} locale={locale} />
-            </ScrollReveal>
-            <ScrollReveal>
-              <YachtDescription description={yacht.fullDescription} locale={locale} />
-            </ScrollReveal>
-            <ScrollReveal>
-              <YachtIncludedWithGallery
-                included={yacht.included}
-                notIncluded={yacht.notIncluded}
-                gallery={sidebarGallery}
-                locale={locale}
-              />
-            </ScrollReveal>
-            <ScrollReveal>
-              <YachtAmenitiesSection amenities={yacht.amenities ?? []} locale={locale} />
             </ScrollReveal>
             <ScrollReveal>
               <YachtPolicySections yacht={yacht} locale={locale} />
@@ -157,12 +146,11 @@ export default function YachtDetailView({ locale, yacht, path, whatsappUrl }: Ya
             <ScrollReveal>
               <YachtFAQAccordion items={yacht.faqs ?? []} locale={locale} whatsappUrl={whatsappUrl} />
             </ScrollReveal>
-            <ScrollReveal>
-              <YachtOptionalSections locale={locale} yacht={yacht} />
-            </ScrollReveal>
           </div>
           <YachtInquiryExperience yacht={yacht} locale={locale} />
         </div>
+
+        <YachtRelatedSections yacht={yacht} locale={locale} />
       </div>
     </div>
   )

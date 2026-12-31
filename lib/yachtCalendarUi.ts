@@ -56,10 +56,24 @@ const RU: YachtCalendarUi = {
   rangeTitle: 'Дата заезда и выезда',
 }
 
+const DE: YachtCalendarUi = {
+  prevMonth: 'Vorheriger Monat',
+  nextMonth: 'Nächster Monat',
+  selectMonthAria: 'Monat wählen',
+  selectYearAria: 'Jahr wählen',
+  unavailableDay: (day) => `${day} nicht verfügbar`,
+  pastDay: (day) => `${day} vergangen`,
+  dayLabel: (day, iso) => `${day} ${iso}`,
+  rangeCheckoutHint: 'Wählen Sie den Abreisetag (den Tag nach Ihrer letzten Nacht).',
+  blockedHint: 'Graue Tage sind derzeit nicht verfügbar. Für andere Tage können Sie gern anfragen.',
+  singleTitle: 'Wunschdatum',
+  rangeTitle: 'An- und Abreise',
+}
+
 const MAP: Record<SiteLocale, YachtCalendarUi> = {
   tr: TR,
   en: EN,
-  de: EN,
+  de: DE,
   ru: RU,
 }
 
