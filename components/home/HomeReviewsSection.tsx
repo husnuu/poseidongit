@@ -132,8 +132,8 @@ function Avatar({ review }: { review: HomeReviewItem }) {
       <Image
         src={review.avatarUrl}
         alt=""
-        width={60}
-        height={60}
+        width={40}
+        height={40}
         className={styles.avatar}
         placeholder={review.avatarLqip ? 'blur' : 'empty'}
         blurDataURL={review.avatarLqip ?? undefined}

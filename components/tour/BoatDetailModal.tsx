@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { BedDouble, Calendar, Check, ChevronLeft, ChevronRight, Cog, Gauge, Image as ImageIcon, LifeBuoy, Ruler, Toilet, Users, X, type LucideIcon } from 'lucide-react'
+import { BedDouble, Check, ChevronLeft, ChevronRight, Cog, Gauge, Image as ImageIcon, LifeBuoy, Ruler, Toilet, Users, X, type LucideIcon } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
 import { displayImageProps } from '@/lib/sanityImage'
@@ -13,12 +13,12 @@ import styles from './BoatDetailModal.module.css'
 
 const TEXT: Record<
   SiteLocale,
-  { amenities: string; specs: string; year: string; capacity: string; length: string; meters: (n: number) => string; cabins: string; wc: string; crew: string; engines: string; power: string; hp: (n: string) => string; prev: string; next: string }
+  { amenities: string; specs: string; capacity: string; length: string; meters: (n: number) => string; cabins: string; wc: string; crew: string; engines: string; power: string; hp: (n: string) => string; prev: string; next: string }
 > = {
-  tr: { amenities: 'Teknedeki olanaklar', specs: 'Teknik özellikler', year: 'Yapım yılı', capacity: 'Kapasite', length: 'Uzunluk', meters: (n) => `${n} metre`, cabins: 'Kabin', wc: 'Tuvalet', crew: 'Mürettebat', engines: 'Motor sayısı', power: 'Motor gücü', hp: (n) => `${n} HP`, prev: 'Önceki fotoğraf', next: 'Sonraki fotoğraf' },
-  en: { amenities: 'On board', specs: 'Specifications', year: 'Built', capacity: 'Capacity', length: 'Length', meters: (n) => `${n} metres`, cabins: 'Cabins', wc: 'Toilets', crew: 'Crew', engines: 'Engines', power: 'Engine power', hp: (n) => `${n} HP`, prev: 'Previous photo', next: 'Next photo' },
-  de: { amenities: 'Ausstattung an Bord', specs: 'Technische Daten', year: 'Baujahr', capacity: 'Kapazität', length: 'Länge', meters: (n) => `${n} Meter`, cabins: 'Kabinen', wc: 'Toiletten', crew: 'Besatzung', engines: 'Motoren', power: 'Motorleistung', hp: (n) => `${n} PS`, prev: 'Vorheriges Foto', next: 'Nächstes Foto' },
-  ru: { amenities: 'Удобства на борту', specs: 'Характеристики', year: 'Год постройки', capacity: 'Вместимость', length: 'Длина', meters: (n) => `${n} м`, cabins: 'Каюты', wc: 'Туалеты', crew: 'Экипаж', engines: 'Двигатели', power: 'Мощность', hp: (n) => `${n} л. с.`, prev: 'Предыдущее фото', next: 'Следующее фото' },
+  tr: { amenities: 'Teknedeki olanaklar', specs: 'Teknik özellikler', capacity: 'Kapasite', length: 'Uzunluk', meters: (n) => `${n} metre`, cabins: 'Kabin', wc: 'Tuvalet', crew: 'Mürettebat', engines: 'Motor sayısı', power: 'Motor gücü', hp: (n) => `${n} HP`, prev: 'Önceki fotoğraf', next: 'Sonraki fotoğraf' },
+  en: { amenities: 'On board', specs: 'Specifications', capacity: 'Capacity', length: 'Length', meters: (n) => `${n} metres`, cabins: 'Cabins', wc: 'Toilets', crew: 'Crew', engines: 'Engines', power: 'Engine power', hp: (n) => `${n} HP`, prev: 'Previous photo', next: 'Next photo' },
+  de: { amenities: 'Ausstattung an Bord', specs: 'Technische Daten', capacity: 'Kapazität', length: 'Länge', meters: (n) => `${n} Meter`, cabins: 'Kabinen', wc: 'Toiletten', crew: 'Besatzung', engines: 'Motoren', power: 'Motorleistung', hp: (n) => `${n} PS`, prev: 'Vorheriges Foto', next: 'Nächstes Foto' },
+  ru: { amenities: 'Удобства на борту', specs: 'Характеристики', capacity: 'Вместимость', length: 'Длина', meters: (n) => `${n} м`, cabins: 'Каюты', wc: 'Туалеты', crew: 'Экипаж', engines: 'Двигатели', power: 'Мощность', hp: (n) => `${n} л. с.`, prev: 'Предыдущее фото', next: 'Следующее фото' },
 }
 
 /** "Tekneniz" kartına basınca açılan pencere: fotoğraf mozaiği, olanaklar ve teknik özellikler. */
@@ -66,7 +66,6 @@ export default function BoatDetailModal({ boat, locale, onClose }: { boat: TourB
 
   const specs = (
     [
-      [Calendar, text.year, boat.buildYear],
       [Users, text.capacity, boat.capacity],
       [Ruler, text.length, boat.lengthMeters != null ? text.meters(boat.lengthMeters) : null],
       [BedDouble, text.cabins, boat.cabins],

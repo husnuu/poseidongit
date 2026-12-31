@@ -4,7 +4,7 @@ export const helpArticlePortableComponents: PortableTextComponents = {
   block: {
     h1: ({ children }) => (
       <h2
-        className="mb-4 mt-10 text-2xl font-black uppercase tracking-wide text-[#1e3a5f] first:mt-0"
+        className="mb-4 mt-10 text-[length:var(--fs-section-title)] font-extrabold text-[var(--secondary,#131719)] first:mt-0"
         style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
       >
         {children}
@@ -12,7 +12,7 @@ export const helpArticlePortableComponents: PortableTextComponents = {
     ),
     h2: ({ children }) => (
       <h3
-        className="mb-3 mt-8 text-xl font-bold text-[#1e3a5f]"
+        className="mb-3 mt-8 text-[19px] font-bold text-[var(--secondary,#131719)]"
         style={{ fontFamily: 'var(--font-family), sans-serif' }}
       >
         {children}
@@ -28,14 +28,14 @@ export const helpArticlePortableComponents: PortableTextComponents = {
     ),
     normal: ({ children }) => (
       <p
-        className="mb-4 text-base leading-relaxed"
-        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--secondary, #131719)' }}
+        className="mb-4 text-[16px] leading-[1.75]"
+        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--text-color, #58595b)' }}
       >
         {children}
       </p>
     ),
     blockquote: ({ children }) => (
-      <blockquote className="mb-5 rounded-r-lg border-l-[3px] border-[#1e3a8a]/35 bg-slate-50/90 py-3 pl-4 pr-3 text-[15px] leading-relaxed text-zinc-700">
+      <blockquote className="mb-5 rounded-r-lg border-l-[3px] border-[#2168b8] bg-[#f5f6f8] py-3 pl-4 pr-3 text-[15px] leading-relaxed text-zinc-700">
         {children}
       </blockquote>
     ),
@@ -43,16 +43,16 @@ export const helpArticlePortableComponents: PortableTextComponents = {
   list: {
     bullet: ({ children }) => (
       <ul
-        className="mb-5 ml-1 list-disc space-y-2.5 pl-5 marker:text-[#1e3a8a]/70"
-        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--secondary, #131719)' }}
+        className="mb-5 ml-1 list-disc space-y-2.5 pl-5 marker:text-[#2168b8]"
+        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--text-color, #58595b)' }}
       >
         {children}
       </ul>
     ),
     number: ({ children }) => (
       <ol
-        className="mb-5 ml-1 list-decimal space-y-2.5 pl-5 marker:font-semibold marker:text-[#1e3a8a]"
-        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--secondary, #131719)' }}
+        className="mb-5 ml-1 list-decimal space-y-2.5 pl-5 marker:font-semibold marker:text-[#2168b8]"
+        style={{ fontFamily: 'var(--font-family), sans-serif', color: 'var(--text-color, #58595b)' }}
       >
         {children}
       </ol>
@@ -66,7 +66,7 @@ export const helpArticlePortableComponents: PortableTextComponents = {
     link: ({ children, value }) => (
       <a
         href={value?.href}
-        className="font-medium text-[#1e3a8a] underline decoration-[#1e3a8a]/35 underline-offset-2 transition-colors hover:decoration-[#1e3a8a]"
+        className="font-bold text-[#2168b8] hover:underline"
         style={{ fontFamily: 'var(--font-family), sans-serif' }}
         target="_blank"
         rel="noopener noreferrer"

@@ -39,7 +39,8 @@ function excerpt(text: string, max: number): string {
 function articleShortDescription(answer: string): string {
   const parts = answer.split(/(?<=[.!?])\s+/)
   const first = parts[0]?.trim()
-  if (first && first.length <= 220) return first
+  // "Evet." gibi tek kelimelik ilk cümle özet sayılmaz.
+  if (first && first.length >= 40 && first.length <= 220) return first
   return excerpt(answer, 180)
 }
 
@@ -74,7 +75,8 @@ export async function getStaticHelpCategoriesWithArticles(locale: SiteLocale): P
           _id: `static-art-${cat.slug}-${a.slug}`,
           title: await translateText(a.title, locale),
           slug: a.slug,
-          shortDescription: await translateText(articleShortDescription(a.answer), locale),
+          // Makale sayfasındaki gövdeyle aynı metin → aynı çeviri önbelleği.
+          answer: await translateText(a.answer, locale),
           order: (idx + 1) * 10,
           translations: null,
         }))

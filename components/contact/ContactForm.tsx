@@ -7,9 +7,11 @@ import { z } from 'zod'
 import Script from 'next/script'
 import { Turnstile } from '@marsidev/react-turnstile'
 import { Check, Loader2 } from 'lucide-react'
+import DateField from '@/components/ui/DateField'
 import FloatingInput from '@/components/ui/FloatingInput'
 import FloatingTextarea from '@/components/ui/FloatingTextarea'
 import PhoneField from '@/components/ui/PhoneField'
+import type { SiteLocale } from '@/lib/i18n/config'
 import type { ContactPageUiStrings } from '@/lib/i18n/strings/contactPage'
 
 const DEFAULT_SCRIPT_ID = 'cf-turnstile-script'
@@ -38,12 +40,14 @@ function buildContactSchema(s: Pick<
 type ContactFormValues = z.infer<ReturnType<typeof buildContactSchema>>
 
 export type ContactFormProps = ContactPageUiStrings & {
+  locale: SiteLocale
   submitLabel: string
   successMessage: string
 }
 
 export default function ContactForm(props: ContactFormProps) {
   const {
+    locale,
     submitLabel,
     successMessage,
     labelFullName,
@@ -99,6 +103,7 @@ export default function ContactForm(props: ContactFormProps) {
 
   const groupSizeValue = watch('groupSize')
   const phoneValue = watch('phone')
+  const tourDateValue = watch('tourDate')
 
   const onSuccessTurnstile = useCallback((token: string) => {
     setTurnstileToken(token)
@@ -199,13 +204,12 @@ export default function ContactForm(props: ContactFormProps) {
             error={errors.groupSize?.message}
             {...register('groupSize')}
           />
-          <FloatingInput
+          <DateField
             label={labelTourDate}
-            type="date"
-            min={todayISO()}
-            labelRaised
+            value={tourDateValue}
+            onChange={(v) => setValue('tourDate', v, { shouldValidate: true })}
+            locale={locale}
             error={errors.tourDate?.message}
-            {...register('tourDate')}
           />
         </div>
 

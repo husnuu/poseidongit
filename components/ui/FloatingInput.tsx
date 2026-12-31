@@ -33,8 +33,6 @@ export interface FloatingInputProps
   rightAdornment?: React.ReactNode
   /** rightAdornment'ın kapladığı genişlik (px) — metnin altına girmemesi için input'un sağ padding'i buna göre ayarlanır. Varsayılan 64. */
   rightAdornmentWidth?: number
-  /** Etiket hep üstte dursun (tarih kutusu gibi boşken de kendi metnini gösteren alanlar). */
-  labelRaised?: boolean
 }
 
 const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(function FloatingInput({
@@ -49,7 +47,6 @@ const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(function 
   variant = 'default',
   rightAdornment,
   rightAdornmentWidth = 64,
-  labelRaised = false,
   onFocus,
   onBlur,
   onChange,
@@ -68,7 +65,7 @@ const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(function 
       ? hasValue
       : (defaultValue != null && String(defaultValue).trim() !== '') || uncontrolledVal.trim() !== ''
 
-  const active = labelRaised || focused || effectiveHasValue
+  const active = focused || effectiveHasValue
   const isOutlined = variant === 'outlined'
   const height = compact ? INPUT_HEIGHT_COMPACT : `var(--field-height, ${INPUT_HEIGHT}px)`
   const paddingX = compact ? 11 : 14

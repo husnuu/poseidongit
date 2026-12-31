@@ -1170,6 +1170,26 @@
   text-decoration: line-through;
 }
 
+/* Tarih kutusundan açılan takvim (iletişim formu): dar yere sığan, eşit sütunlu hücreler. */
+.bareCalendar .calendarGrid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.bareCalendar .dayCell {
+  aspect-ratio: auto;
+  height: 42px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+}
+
+.bareCalendar .dayNum {
+  font-weight: 600;
+  -webkit-text-stroke: 0;
+}
+
 /* Satışa kapalı/geçmiş günlerde referans sitedeki gibi üstü çizili fiyat */
 .dayPriceStrike {
   color: #cbd5e1;

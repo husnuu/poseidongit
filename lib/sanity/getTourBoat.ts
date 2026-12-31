@@ -20,7 +20,6 @@ export type TourBoat = {
   name: string
   lengthMeters: number | null
   wc: number | null
-  buildYear: number | null
   capacity: number | null
   cabins: number | null
   crew: number | null
@@ -33,7 +32,7 @@ export type TourBoat = {
 type BoatRow = {
   boat: {
     name?: string
-    specs?: { length?: string | number; wc?: number; buildYear?: number; capacity?: number; cabins?: number; crew?: number }
+    specs?: { length?: string | number; wc?: number; capacity?: number; cabins?: number; crew?: number }
   } | null
 }
 
@@ -55,7 +54,6 @@ export async function getTourBoat(tourId: string | null | undefined, locale: Sit
     name: boat?.name?.trim() || POSEIDON_BOAT_NAME,
     lengthMeters: Number.isFinite(meters) ? meters : null,
     wc: specs.wc ?? null,
-    buildYear: specs.buildYear ?? null,
     capacity: specs.capacity ?? null,
     cabins: specs.cabins ?? null,
     crew: specs.crew ?? null,

@@ -24,6 +24,8 @@ export type HelpArticleListItem = {
   title?: string | null
   slug?: string | null
   shortDescription?: string | null
+  /** Tam cevap: yardım merkezi ana sayfasında soru açılınca görünür. */
+  answer?: string | null
   order?: number | null
   translations?: Record<string, unknown> | null
 }

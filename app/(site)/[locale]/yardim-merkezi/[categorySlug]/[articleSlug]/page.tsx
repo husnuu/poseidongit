@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
 import Breadcrumb from '@/components/common/Breadcrumb'
+import { HelpIcon } from '@/components/help-center/helpIcons'
 import { helpArticlePortableComponents } from '@/components/help-center/helpPortableText'
 import HelpSupportCTA from '@/components/help-center/HelpSupportCTA'
 import JsonLd from '@/components/seo/JsonLd'
@@ -154,12 +155,13 @@ export default async function HelpArticlePage({
         />
 
         <article>
-          <header className="border-b border-[#e8edf3] pb-8">
+          <header className="border-b border-[#dfe3e8] pb-8">
             <Link
               href={categoryPath}
-              className="inline-flex items-center rounded-full border border-[#d3dce6] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--secondary,#131719)] transition-colors hover:border-[#8a9db3]"
+              className="group inline-flex items-center gap-2.5 text-[15px] font-bold text-[var(--primary,#2168b8)]"
             >
-              {article.category?.title ?? ui.breadcrumbCategoryFallback}
+              <HelpIcon topic={categorySlug} className="h-[22px] w-[22px] text-[#52565c]" />
+              <span className="group-hover:underline">{article.category?.title ?? ui.breadcrumbCategoryFallback}</span>
             </Link>
             <h1
               className="mb-0 mt-4 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
@@ -167,8 +169,9 @@ export default async function HelpArticlePage({
             >
               {article.title}
             </h1>
-            {article.shortDescription ? (
-              <p className="mb-0 mt-4 text-[16px] leading-relaxed text-[var(--text-color,#58595b)] sm:text-[18px]">
+            {/* Özet gövdenin ilk cümlesidir; gövde varken iki kez yazılmasın. */}
+            {body.length === 0 && article.shortDescription ? (
+              <p className="mb-0 mt-3 text-[16px] leading-relaxed text-[var(--text-color,#58595b)]">
                 {article.shortDescription}
               </p>
             ) : null}
@@ -188,16 +191,16 @@ export default async function HelpArticlePage({
             <h2 id="related-help" className="tourSectionHeading">
               {ui.relatedArticlesHeading.toLocaleUpperCase(locale === 'tr' ? 'tr-TR' : locale)}
             </h2>
-            <ul className="m-0 list-none border-t border-[#e8edf3] p-0">
+            <ul className="m-0 list-none border-t border-[#dfe3e8] p-0">
               {related.map((r) =>
                 r.slug && r.categorySlug ? (
-                  <li key={r._id} className="border-b border-[#e8edf3]">
+                  <li key={r._id} className="border-b border-[#dfe3e8]">
                     <Link
                       href={withLocalePath(locale, `/yardim-merkezi/${r.categorySlug}/${r.slug}`)}
-                      className="group flex items-center justify-between gap-4 py-4 text-[15.5px] font-bold text-[var(--secondary,#131719)] transition-colors hover:text-[var(--primary,#2168b8)]"
+                      className="group flex items-center justify-between gap-4 py-5 text-[16px] font-medium text-[#58595b] transition-colors hover:text-[var(--primary,#2168b8)]"
                     >
                       <span>{r.title}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" strokeWidth={2.4} aria-hidden />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-[var(--primary,#2168b8)]" strokeWidth={2.2} aria-hidden />
                     </Link>
                   </li>
                 ) : null,

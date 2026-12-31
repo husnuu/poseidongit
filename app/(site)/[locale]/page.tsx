@@ -1145,7 +1145,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const ferryRoutes = await getFerryRouteList(locale)
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="homePage min-h-screen bg-white">
       <JsonLd data={organizationSchema} />
       <JsonLd data={websiteSchema} />
       <JsonLd data={travelAgencySchema} />

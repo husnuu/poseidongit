@@ -2,7 +2,10 @@ import type { LucideIcon } from 'lucide-react'
 import {
   Anchor,
   Baby,
+  Backpack,
   Calendar,
+  CalendarCheck2,
+  CalendarX2,
   Clock,
   Compass,
   CreditCard,
@@ -17,6 +20,7 @@ import {
   UserCheck,
   Users,
   Utensils,
+  Wallet,
   Waves,
   type LucideProps,
 } from 'lucide-react'
@@ -46,6 +50,16 @@ const ICON_MAP: Record<string, LucideIcon> = {
   waves: Waves,
 }
 
+/** Yardım konularının ikonları: tur ve yat sayfalarındaki bilgi satırlarıyla aynı set. */
+const TOPIC_ICONS: Record<string, LucideIcon> = {
+  'rezervasyon-bilet': CalendarCheck2,
+  'tur-detaylari-program': Anchor,
+  fiyatlandirma: Wallet,
+  'iptal-degisiklik': CalendarX2,
+  'pratik-bilgiler': Backpack,
+  'ulasim-lokasyon': MapPin,
+}
+
 function normalizeIconKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '-')
 }
@@ -56,11 +70,13 @@ export function getHelpIcon(name?: string | null): LucideIcon {
 }
 
 type HelpIconProps = Omit<LucideProps, 'name'> & {
+  /** Konu slug'ı; konunun kendi ikonu varsa `name` yerine o kullanılır. */
+  topic?: string | null
   /** Sanity’deki ikon adı (Lucide `name` ile çakışmaması için ayrı prop). */
   name?: string | null
 }
 
-export function HelpIcon({ name, className, ...rest }: HelpIconProps) {
-  const Icon = getHelpIcon(name)
-  return <Icon className={className} aria-hidden {...rest} />
+export function HelpIcon({ topic, name, className, ...rest }: HelpIconProps) {
+  const Icon = (topic && TOPIC_ICONS[topic]) || getHelpIcon(name)
+  return <Icon className={className} strokeWidth={1.75} aria-hidden {...rest} />
 }

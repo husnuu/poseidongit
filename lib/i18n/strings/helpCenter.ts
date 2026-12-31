@@ -38,6 +38,8 @@ export type HelpCenterUiStrings = {
   questionCount: (n: number) => string
   openArticle: string
   clearSearch: string
+  showAllQuestions: (n: number) => string
+  showFewerQuestions: string
 }
 
 const TR: HelpCenterUiStrings = {
@@ -53,7 +55,7 @@ const TR: HelpCenterUiStrings = {
   metaCategoryTitleSuffix: 'Yardım',
   metaCategoryDescriptionFallback: (categoryTitle: string) =>
     `${categoryTitle} kategorisindeki makaleler.`,
-  allHelpTopicsLink: '← Tüm yardım konuları',
+  allHelpTopicsLink: 'Tüm yardım konuları',
   noArticlesInCategory: 'Bu kategoride henüz makale yok.',
   noArticlesInCategoryCard: 'Bu kategoride makale yok.',
   articleFallbackTitle: 'Makale',
@@ -82,6 +84,8 @@ const TR: HelpCenterUiStrings = {
   questionCount: (n) => `${n} soru`,
   openArticle: "Ayrı sayfada aç",
   clearSearch: "Aramayı temizle",
+  showAllQuestions: (n) => `${n} sorunun tümünü göster`,
+  showFewerQuestions: 'Daha az göster',
 }
 
 const EN: HelpCenterUiStrings = {
@@ -97,7 +101,7 @@ const EN: HelpCenterUiStrings = {
   metaCategoryTitleSuffix: 'Help',
   metaCategoryDescriptionFallback: (categoryTitle: string) =>
     `Articles in the ${categoryTitle} category.`,
-  allHelpTopicsLink: '← All help topics',
+  allHelpTopicsLink: 'All help topics',
   noArticlesInCategory: 'There are no articles in this category yet.',
   noArticlesInCategoryCard: 'No articles in this category.',
   articleFallbackTitle: 'Article',
@@ -126,6 +130,8 @@ const EN: HelpCenterUiStrings = {
   questionCount: (n) => `${n} question${n === 1 ? '' : 's'}`,
   openArticle: "Open as a page",
   clearSearch: "Clear search",
+  showAllQuestions: (n) => `Show all ${n} questions`,
+  showFewerQuestions: 'Show fewer',
 }
 
 const DE: HelpCenterUiStrings = {
@@ -141,7 +147,7 @@ const DE: HelpCenterUiStrings = {
   metaCategoryTitleSuffix: 'Hilfe',
   metaCategoryDescriptionFallback: (categoryTitle: string) =>
     `Artikel in der Kategorie „${categoryTitle}“.`,
-  allHelpTopicsLink: '← Alle Hilfethemen',
+  allHelpTopicsLink: 'Alle Hilfethemen',
   noArticlesInCategory: 'In dieser Kategorie gibt es noch keine Artikel.',
   noArticlesInCategoryCard: 'Keine Artikel in dieser Kategorie.',
   articleFallbackTitle: 'Artikel',
@@ -170,6 +176,8 @@ const DE: HelpCenterUiStrings = {
   questionCount: (n) => `${n} ${n === 1 ? 'Frage' : 'Fragen'}`,
   openArticle: "Als Seite öffnen",
   clearSearch: "Suche löschen",
+  showAllQuestions: (n) => `Alle ${n} Fragen anzeigen`,
+  showFewerQuestions: 'Weniger anzeigen',
 }
 
 const RU: HelpCenterUiStrings = {
@@ -185,7 +193,7 @@ const RU: HelpCenterUiStrings = {
   metaCategoryTitleSuffix: 'Помощь',
   metaCategoryDescriptionFallback: (categoryTitle: string) =>
     `Статьи в категории «${categoryTitle}».`,
-  allHelpTopicsLink: '← Все темы помощи',
+  allHelpTopicsLink: 'Все темы помощи',
   noArticlesInCategory: 'В этой категории пока нет статей.',
   noArticlesInCategoryCard: 'Нет статей в этой категории.',
   articleFallbackTitle: 'Статья',
@@ -214,6 +222,8 @@ const RU: HelpCenterUiStrings = {
   questionCount: (n) => `Вопросов: ${n}`,
   openArticle: "Открыть страницу",
   clearSearch: "Очистить поиск",
+  showAllQuestions: (n) => `Показать все вопросы (${n})`,
+  showFewerQuestions: 'Показать меньше',
 }
 
 export function getHelpCenterUiStrings(locale: SiteLocale): HelpCenterUiStrings {

@@ -47,8 +47,7 @@ export default async function YardimMerkeziPage({ params }: { params: Promise<{ 
   const locale = loc as SiteLocale
   const contactHref = withLocalePath(locale, '/iletisim')
 
-  const [page, categories, whatsRow] = await Promise.all([
-    fetchHelpCenterPage(locale),
+  const [categories, whatsRow] = await Promise.all([
     fetchHelpCategoriesWithArticles(locale),
     client.fetch<{ whatsapp?: string | null } | null>(siteSettingsWhatsappQuery),
   ])
@@ -68,7 +67,6 @@ export default async function YardimMerkeziPage({ params }: { params: Promise<{ 
       <JsonLd data={itemListSchema} />
       <StandardPageLd type="CollectionPage" locale={locale} path="/yardim-merkezi" name={getHelpCenterUiStrings(locale).breadcrumbHelp} />
       <HelpCenterHome
-        page={page}
         categories={categories}
         whatsappHref={whatsappHref}
         locale={locale}

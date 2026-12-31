@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { Calendar, ChevronRight, Ruler, Users } from 'lucide-react'
+import { ChevronRight, Ruler, Users } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import type { TourBoat } from '@/lib/sanity/getTourBoat'
 import styles from './TourBoatCards.module.css'
@@ -12,12 +12,12 @@ const BoatDetailModal = dynamic(() => import('./BoatDetailModal'), { ssr: false 
 
 const TEXT: Record<
   SiteLocale,
-  { heading: string; length: string; meters: (n: number) => string; year: string; crew: string; details: string }
+  { heading: string; length: string; meters: (n: number) => string; crew: string; details: string }
 > = {
-  tr: { heading: 'Tekneniz', length: 'Boy', meters: (n) => `${n} metre`, year: 'Yapım yılı', crew: 'Mürettebat', details: 'Detayları gör' },
-  en: { heading: 'Your boat', length: 'Length', meters: (n) => `${n} metres`, year: 'Built', crew: 'Crew', details: 'See details' },
-  de: { heading: 'Ihr Boot', length: 'Länge', meters: (n) => `${n} Meter`, year: 'Baujahr', crew: 'Besatzung', details: 'Details ansehen' },
-  ru: { heading: 'Ваш корабль', length: 'Длина', meters: (n) => `${n} м`, year: 'Год постройки', crew: 'Экипаж', details: 'Подробнее' },
+  tr: { heading: 'Tekneniz', length: 'Boy', meters: (n) => `${n} metre`, crew: 'Mürettebat', details: 'Detayları gör' },
+  en: { heading: 'Your boat', length: 'Length', meters: (n) => `${n} metres`, crew: 'Crew', details: 'See details' },
+  de: { heading: 'Ihr Boot', length: 'Länge', meters: (n) => `${n} Meter`, crew: 'Besatzung', details: 'Details ansehen' },
+  ru: { heading: 'Ваш корабль', length: 'Длина', meters: (n) => `${n} м`, crew: 'Экипаж', details: 'Подробнее' },
 }
 
 /** Tur sayfası: tekne satırı; tıklanınca ayrıntı penceresi açılır. */
@@ -27,7 +27,6 @@ export default function TourBoatCards({ boat, locale }: { boat: TourBoat; locale
   const close = useCallback(() => setOpen(false), [])
   const specs = [
     { Icon: Ruler, label: text.length, value: boat.lengthMeters != null ? text.meters(boat.lengthMeters) : null },
-    { Icon: Calendar, label: text.year, value: boat.buildYear },
     { Icon: Users, label: text.crew, value: boat.crew },
   ].filter((spec) => spec.value != null)
   return (

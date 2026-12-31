@@ -194,6 +194,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const trForm = trData?.form ?? {}
   const formProps = {
     ...ui,
+    locale,
     submitLabel:
       form.submitLabel &&
       form.submitLabel.trim() !== PLACEHOLDER_SUBMIT_LABEL &&

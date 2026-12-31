@@ -27,6 +27,8 @@ interface YachtCalendarProps {
   compactTitle?: boolean
   /** Tur rezervasyon sihirbazındaki gibi: kart yok, başlık büyük + mavi çizgi. */
   sectionTitle?: boolean
+  /** Kart ve başlık olmadan, sık aralıklı takvim (tarih kutusunun açılır penceresi). */
+  bare?: boolean
   locale?: SiteLocale
   /** Başlık metni (yoksa dile göre varsayılan) */
   title?: string
@@ -49,13 +51,17 @@ export default function YachtCalendar({
   resolveDayPrice,
   compactTitle,
   sectionTitle,
+  bare,
   locale = 'tr',
   title: titleOverride,
 }: YachtCalendarProps) {
   const todayStr = useMemo(() => todayStrLocal(), [])
   const t = new Date()
-  const [viewYear, setViewYear] = useState(t.getFullYear())
-  const [viewMonth, setViewMonth] = useState(t.getMonth() + 1)
+  // Seçili gün varsa takvim o ayda açılır.
+  const [viewYear, setViewYear] = useState(() => (selectedDate ? Number(selectedDate.slice(0, 4)) : t.getFullYear()))
+  const [viewMonth, setViewMonth] = useState(() =>
+    selectedDate ? Number(selectedDate.slice(5, 7)) : t.getMonth() + 1,
+  )
 
   const blocked = useMemo(() => {
     const s = new Set<string>()
@@ -146,12 +152,22 @@ export default function YachtCalendar({
   const title = titleOverride?.trim() || defaultTitle
 
   return (
-    <div className={sectionTitle ? styles.rentalCalendar : compactTitle ? undefined : styles.card}>
+    <div
+      className={
+        bare
+          ? `${styles.rentalCalendar} ${styles.bareCalendar}`
+          : sectionTitle
+            ? styles.rentalCalendar
+            : compactTitle
+              ? undefined
+              : styles.card
+      }
+    >
       {sectionTitle ? (
         <div className={styles.sectionHeaderPlain}>
           <h3 className={styles.sectionTitlePlain}>{title}</h3>
         </div>
-      ) : !compactTitle ? (
+      ) : !compactTitle && !bare ? (
         <h3 className={`${styles.cardTitle} ${styles.wizardMainStepTitle}`}>{title}</h3>
       ) : null}
       {/* Tur rezervasyon takvimiyle (Step1PeopleDate) birebir aynı desen:
@@ -268,7 +284,7 @@ export default function YachtCalendar({
                 }
                 aria-pressed={selected}
                 style={
-                  isToday && !selected && selectable && !sectionTitle
+                  isToday && !selected && selectable && !sectionTitle && !bare
                     ? { borderColor: '#fc6c4f', color: '#fc6c4f' }
                     : undefined
                 }

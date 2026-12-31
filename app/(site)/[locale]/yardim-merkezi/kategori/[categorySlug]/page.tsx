@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import { HelpIcon } from '@/components/help-center/helpIcons'
+import { ChevronLeft } from 'lucide-react'
 import HelpArticleItem from '@/components/help-center/HelpArticleItem'
 import HelpSupportCTA from '@/components/help-center/HelpSupportCTA'
 import { client } from '@/lib/sanity'
@@ -99,37 +100,25 @@ export default async function HelpCategoryListingPage({
         />
 
         <header className="pb-8">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#d3dce6] text-[var(--secondary,#131719)]">
-            <HelpIcon name={cat.iconName} className="h-6 w-6" strokeWidth={1.9} />
-          </span>
+          <HelpIcon topic={categorySlug} name={cat.iconName} className="h-8 w-8 text-[#52565c]" />
           <h1
-            className="mb-0 mt-5 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
+            className="mb-0 mt-4 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
             style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
           >
             {cat.title}
           </h1>
           {cat.shortDescription ? (
-            <p className="mb-0 mt-4 text-[16px] leading-relaxed text-[var(--text-color,#58595b)] sm:text-[18px]">
+            <p className="mb-0 mt-3 text-[16px] leading-relaxed text-[var(--text-color,#58595b)]">
               {cat.shortDescription}
             </p>
           ) : null}
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted,#81848b)]">
-              {ui.questionCount(articles.length)}
-            </span>
-            <Link
-              href={helpHome}
-              className="text-[13px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] hover:underline"
-            >
-              {ui.allHelpTopicsLink}
-            </Link>
-          </div>
+          <p className="mb-0 mt-3 text-[14px] font-medium text-[#6b7280]">{ui.questionCount(articles.length)}</p>
         </header>
 
         {articles.length === 0 ? (
           <p className="py-12 text-center text-[var(--muted,#81848b)]">{ui.noArticlesInCategory}</p>
         ) : (
-          <ul className="m-0 list-none border-t border-[#e8edf3] p-0">
+          <ul className="m-0 list-none border-t border-[#dfe3e8] p-0">
             {articles.map((a) =>
               a.slug ? (
                 <HelpArticleItem
@@ -143,9 +132,17 @@ export default async function HelpCategoryListingPage({
           </ul>
         )}
 
+        <Link
+          href={helpHome}
+          className="group mt-8 inline-flex items-center gap-1.5 text-[16px] font-bold text-[var(--primary,#2168b8)]"
+        >
+          <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
+          <span className="group-hover:underline">{ui.allHelpTopicsLink}</span>
+        </Link>
+
         <HelpSupportCTA
           whatsappHref={whatsappHref}
-          className="mt-16 sm:mt-20"
+          className="mt-12 sm:mt-16"
           heading={ui.supportHeading}
           description={ui.supportBody}
           whatsappCta={ui.supportWhatsappCta}
