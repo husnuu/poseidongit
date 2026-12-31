@@ -33,7 +33,7 @@ export default function TourBoatCards({ boat, locale }: { boat: TourBoat; locale
       <div className={styles.cards}>
         <button type="button" className={styles.card} onClick={() => setOpen(true)} aria-haspopup="dialog">
           <span className={styles.thumb}>
-            {boat.imageUrl && <Image src={boat.imageUrl} alt="" fill sizes="110px" className={styles.photo} />}
+            {boat.photos[0] && <Image src={boat.photos[0]} alt="" fill sizes="200px" className={styles.photo} />}
           </span>
           <span className={styles.body}>
             <span className={styles.eyebrow} aria-hidden>

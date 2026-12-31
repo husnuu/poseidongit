@@ -1,6 +1,11 @@
-import { client, urlFor } from '@/lib/sanity'
+import { client } from '@/lib/sanity'
 import type { SiteLocale } from '@/lib/i18n/config'
-import { translateTextArray } from '@/lib/i18n/runtimeTranslate'
+import {
+  POSEIDON_BOAT_AMENITIES,
+  POSEIDON_BOAT_ENGINES,
+  POSEIDON_BOAT_NAME,
+  POSEIDON_BOAT_PHOTOS,
+} from '@/lib/poseidonBoat'
 
 /**
  * Poseidon 2 ile yapılan turlar: yalnızca bu turlarda "Tekneniz"
@@ -13,55 +18,50 @@ const POSEIDON_TOUR_IDS = new Set([
 
 export type TourBoat = {
   name: string
-  imageUrl: string | null
   lengthMeters: number | null
   wc: number | null
   buildYear: number | null
   capacity: number | null
   cabins: number | null
   crew: number | null
-  /** Kapak ve galeri, tekrarsız. */
+  engines: number | null
+  horsepower: number | null
   photos: string[]
   amenities: string[]
 }
 
-type ImageRow = { asset?: { _ref: string } } | null
-
 type BoatRow = {
   boat: {
     name?: string
-    coverImage?: ImageRow
-    gallery?: ImageRow[]
-    amenities?: string[]
     specs?: { length?: string | number; wc?: number; buildYear?: number; capacity?: number; cabins?: number; crew?: number }
   } | null
 }
 
 const query = `{
-  "boat": *[_type == "boat" && !(_id in path("drafts.**")) && name match "Poseidon*"][0]{ name, coverImage, gallery, amenities, specs }
+  "boat": *[_type == "boat" && !(_id in path("drafts.**")) && name match "Poseidon*"][0]{ name, specs }
 }`
 
 export async function getTourBoat(tourId: string | null | undefined, locale: SiteLocale): Promise<TourBoat | null> {
   if (!tourId || !POSEIDON_TOUR_IDS.has(tourId.replace(/^drafts\./, ''))) return null
+  let boat: BoatRow['boat'] = null
   try {
-    const { boat } = await client.fetch<BoatRow>(query)
-    if (!boat?.name) return null
-    const specs = boat.specs ?? {}
-    const refs = [boat.coverImage, ...(boat.gallery ?? [])].flatMap((img) => (img?.asset?._ref ? [img.asset._ref] : []))
-    const meters = parseFloat(String(specs.length ?? '').replace(',', '.'))
-    return {
-      name: boat.name.trim(),
-      imageUrl: boat.coverImage?.asset ? urlFor(boat.coverImage.asset).width(440).height(330).auto('format').url() : null,
-      lengthMeters: Number.isFinite(meters) ? meters : null,
-      wc: specs.wc ?? null,
-      buildYear: specs.buildYear ?? null,
-      capacity: specs.capacity ?? null,
-      cabins: specs.cabins ?? null,
-      crew: specs.crew ?? null,
-      photos: [...new Set(refs)].map((ref) => urlFor(ref).width(1800).quality(85).auto('format').url()),
-      amenities: await translateTextArray(boat.amenities, locale),
-    }
+    boat = (await client.fetch<BoatRow>(query)).boat
   } catch {
-    return null
+    // Sanity'ye ulaşılamazsa uzunluk ve tuvalet gibi alanlar gizlenir, tekne yine görünür.
+  }
+  const specs = boat?.specs ?? {}
+  const meters = parseFloat(String(specs.length ?? '').replace(',', '.'))
+  return {
+    name: boat?.name?.trim() || POSEIDON_BOAT_NAME,
+    lengthMeters: Number.isFinite(meters) ? meters : null,
+    wc: specs.wc ?? null,
+    buildYear: specs.buildYear ?? null,
+    capacity: specs.capacity ?? null,
+    cabins: specs.cabins ?? null,
+    crew: specs.crew ?? null,
+    engines: POSEIDON_BOAT_ENGINES.count,
+    horsepower: POSEIDON_BOAT_ENGINES.horsepower,
+    photos: POSEIDON_BOAT_PHOTOS,
+    amenities: POSEIDON_BOAT_AMENITIES[locale],
   }
 }

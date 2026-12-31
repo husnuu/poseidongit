@@ -355,10 +355,6 @@ export default async function TourPage({
         </ScrollReveal>
 
         <ScrollReveal>
-          <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
-        </ScrollReveal>
-
-        <ScrollReveal>
           <ItineraryTimeline items={itineraryTimelineItems} sectionTitle={tourUi.itineraryTitle} locale={locale} />
         </ScrollReveal>
 
@@ -390,6 +386,10 @@ export default async function TourPage({
           />
         </ScrollReveal>
 
+        <ScrollReveal>
+          <TourDescription description={tour.description} locale={locale} />
+        </ScrollReveal>
+
         {boat ? (
           <ScrollReveal>
             <TourBoatCards boat={boat} locale={locale} />
@@ -397,7 +397,7 @@ export default async function TourPage({
         ) : null}
 
         <ScrollReveal>
-          <TourDescription description={tour.description} locale={locale} />
+          <IncludedNotIncluded included={tour.included} notIncluded={tour.notIncluded} tourUi={tourUi} />
         </ScrollReveal>
 
         <ScrollReveal>
