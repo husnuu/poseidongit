@@ -161,8 +161,8 @@ export default function InstagramSection({ data, feed, fallbackFollowerCount, lo
       <div className="mx-auto max-w-[1200px] px-4">
         <h2
           id="instagram-section-heading"
-          className="m-0 text-center text-[28px] font-black uppercase leading-[1.15] text-[var(--primary,#2168b8)] sm:text-[32px] md:text-[36px] lg:text-[40px]"
-          style={{ fontFamily: 'var(--font-family-title, var(--font-family))', WebkitTextStroke: '0.6px currentColor' }}
+          className="m-0 text-center text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2] text-[var(--primary,#2168b8)]"
+          style={{ fontFamily: 'var(--font-family-title, var(--font-family))', WebkitTextStroke: '0.4px currentColor' }}
         >
           {HEADING[locale]}
         </h2>

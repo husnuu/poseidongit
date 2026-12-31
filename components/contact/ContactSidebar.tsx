@@ -42,21 +42,34 @@ export type ContactSidebarLabels = Pick<
   | 'youtubeFallbackLabel'
 >
 
+/** Instagram uygulama ikonu: renk geçişli kare, içinde beyaz makine. */
 function InstagramIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="url(#ig-renk)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={24} height={24} aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" width={24} height={24} aria-hidden>
       <defs>
-        <linearGradient id="ig-renk" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#f58529" />
-          <stop offset="0.5" stopColor="#dd2a7b" />
-          <stop offset="1" stopColor="#8134af" />
+        <linearGradient id="ig-renk" x1="3" y1="23" x2="21" y2="1" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#fdc468" />
+          <stop offset="0.3" stopColor="#f58529" />
+          <stop offset="0.6" stopColor="#dd2a7b" />
+          <stop offset="0.85" stopColor="#8134af" />
+          <stop offset="1" stopColor="#515bd4" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="20" height="20" rx="5" />
-      <circle cx="12" cy="12" r="4.2" />
-      <path d="M17.5 6.5h.01" />
+      <rect x="1" y="1" width="22" height="22" rx="5.5" fill="url(#ig-renk)" />
+      <g stroke="#fff" strokeWidth={1.7}>
+        <rect x="4.6" y="4.6" width="14.8" height="14.8" rx="4.2" />
+        <circle cx="12" cy="12" r="3.6" />
+      </g>
+      <circle cx="16.4" cy="7.6" r="1.05" fill="#fff" />
     </svg>
   )
+}
+
+/** "05334173656" → "+90 533 417 36 56". Türkiye numarası değilse olduğu gibi kalır. */
+function displayPhone(value: string): string {
+  const digits = value.replace(/\D/g, '').replace(/^(?:0090|90|0)(?=\d{10}$)/, '')
+  const m = /^(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(digits)
+  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : value
 }
 
 type Row = {
@@ -109,13 +122,13 @@ export default function ContactSidebar({ data, labels }: { data: ContactSidebarD
       key: 'phone',
       icon: <Phone aria-hidden />,
       title: labels.rowPhone,
-      value: data.phone,
+      value: displayPhone(data.phone),
       href: `tel:${data.phone.replace(/\s/g, '')}`,
       aria: `${labels.ariaCall}: ${data.phone}`,
     })
   }
   if (whatsappHref) {
-    const number = data.whatsapp || data.phone || ''
+    const number = displayPhone(data.whatsapp || data.phone || '')
     rows.push({
       key: 'whatsapp',
       icon: <WhatsappGlyph />,
@@ -136,7 +149,7 @@ export default function ContactSidebar({ data, labels }: { data: ContactSidebarD
       href: data.instagramUrl,
       aria: `${labels.ariaInstagram}: ${text}`,
       external: true,
-      valueClassName: 'bg-[linear-gradient(90deg,#d6541c,#dd2a7b_45%,#8134af)] bg-clip-text text-transparent',
+      valueClassName: 'bg-[linear-gradient(90deg,#f2a33c,#e8662a_28%,#d62976_55%,#8134af_82%,#5b51d8)] bg-clip-text text-transparent',
     })
   }
   if (data.youtubeUrl) {
@@ -154,24 +167,28 @@ export default function ContactSidebar({ data, labels }: { data: ContactSidebarD
   if (!rows.length) return null
 
   return (
-    <aside className="min-w-0 self-start rounded-[10px] bg-[#f6f6f8] px-6 py-7 sm:p-8" aria-label={labels.sidebarAria}>
-      <ul className="m-0 flex list-none flex-col gap-7 p-0">
+    <aside
+      className="min-w-0 self-start rounded-[8px] bg-[#f6f6f8] px-6 py-8 sm:px-8 sm:pb-11"
+      style={{ fontFamily: 'var(--font-family)' }}
+      aria-label={labels.sidebarAria}
+    >
+      <ul className="m-0 flex list-none flex-col gap-[30px] p-0">
         {rows.map((row) => (
-          <li key={row.key} className="flex gap-4 text-[var(--secondary,#131719)] [&_svg]:h-6 [&_svg]:w-6">
-            <span className="flex-shrink-0">{row.icon}</span>
+          <li key={row.key} className="flex gap-6 text-[var(--secondary,#131719)] [&_svg]:h-6 [&_svg]:w-6">
+            <span className="mt-0.5 flex-shrink-0">{row.icon}</span>
             <div className="min-w-0">
-              <p className="m-0 text-[15px] font-extrabold uppercase leading-6">{row.title}</p>
+              <p className="m-0 text-[16px] font-extrabold uppercase leading-5">{row.title}</p>
               {row.href ? (
                 <a
                   href={row.href}
                   aria-label={row.aria}
                   {...(row.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={`mt-1 inline-block text-[15px] font-bold leading-6 no-underline [overflow-wrap:anywhere] hover:underline ${row.valueClassName ?? 'text-[var(--primary,#2168b8)]'}`}
+                  className={`inline-block text-[16px] font-bold leading-[21px] no-underline [overflow-wrap:anywhere] hover:underline ${row.valueClassName ?? 'text-[var(--primary,#2168b8)]'}`}
                 >
                   {row.value}
                 </a>
               ) : (
-                <p className="m-0 mt-1 text-[15px] leading-6 text-[#58595b]">{row.value}</p>
+                <p className="m-0 text-[16px] font-medium leading-[21px]">{row.value}</p>
               )}
             </div>
           </li>

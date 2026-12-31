@@ -123,14 +123,14 @@ const FloatingTextarea = forwardRef<HTMLTextAreaElement, FloatingTextareaProps>(
                   ...(active
                     ? {
                         top: 10,
-                        left: 16,
-                        fontSize: 11,
+                        left: 14,
+                        fontSize: 'var(--field-label-size-raised, 11px)',
                         fontWeight: 500,
                       }
                     : {
-                        top: 18,
-                        left: 16,
-                        fontSize: 13,
+                        top: 16,
+                        left: 14,
+                        fontSize: 'var(--field-label-size, 13px)',
                       }),
                 }
           }

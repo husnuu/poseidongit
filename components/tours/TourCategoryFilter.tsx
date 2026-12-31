@@ -85,7 +85,7 @@ export default function TourCategoryFilter({ tours, locale }: { tours: TourListI
         {TOUR_RESULTS_COUNT[locale](visible.length)}
       </p>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
         {visible.map((tour, i) => (
           <ScrollReveal key={tour._id} delayMs={(i % 3) * 80}>
             <TourCard tour={tour} locale={locale} />

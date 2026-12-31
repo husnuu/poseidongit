@@ -16,7 +16,7 @@
 .wrapper :global(.PhoneInput) {
   display: flex;
   align-items: center;
-  min-height: 52px;
+  min-height: var(--field-height, 52px);
   padding-left: 10px;
   padding-right: 14px;
   width: 100%;
@@ -46,7 +46,7 @@
   font-size: 16px;
   color: #475569;
   padding-left: 8px;
-  height: 52px !important;
+  height: var(--field-height, 52px) !important;
   box-sizing: border-box;
 }
 
@@ -97,6 +97,26 @@
   left: 108px !important;
   font-size: 11px;
   font-weight: 500;
+}
+
+.wrapperFloating .labelActive {
+  font-size: var(--field-label-size-raised, 11px);
+}
+
+/* Ülke seçimi ile numara arasında ince çizgi. */
+.wrapperDivided :global(.PhoneInput) {
+  padding-left: 14px;
+}
+
+.wrapperDivided :global(.PhoneInputCountry) {
+  margin-right: 10px;
+  padding-right: 14px;
+  border-right: 1px solid #dfe1e5;
+  height: 28px;
+}
+
+.wrapperDivided.wrapperFloating .labelActive {
+  left: 83px !important;
 }
 
 .labelInactive {

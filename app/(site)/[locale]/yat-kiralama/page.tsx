@@ -5,7 +5,6 @@ import { yachtRentalsAllQuery } from '@/lib/yachtQueries'
 import { mapSanityYachtRowsToHomeCards } from '@/lib/mapYachtListItem'
 import type { SanityYachtCardRow } from '@/lib/yachtTypes'
 import YachtRentalListSection from '@/components/yacht/YachtRentalListSection'
-import listStyles from '../turlar/page.module.css'
 import { getSiteName, buildItemListSchema } from '@/lib/seo'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
 import JsonLd from '@/components/seo/JsonLd'
@@ -159,17 +158,10 @@ export default async function YatKiralamaPage({
       <section className="w-full py-14 md:py-20" aria-labelledby="yachts-heading">
         <div className="mx-auto max-w-[1200px] px-4">
           <header className="mb-12 text-center">
-            <h1 id="yachts-heading" className={listStyles.heading}>
-              {titleTop && <span className={listStyles.headingLine1}>{titleTop}</span>}
-              {titleTop && titleBottom ? ' ' : null}
-              {titleBottom && <span className={listStyles.headingLine2}>{titleBottom}</span>}
+            <h1 id="yachts-heading" className="pageSectionHeading text-center">
+              {[titleTop, titleBottom].filter(Boolean).join(' ')}
             </h1>
-            <p
-              className="mx-auto mt-6 max-w-2xl whitespace-pre-wrap text-base leading-relaxed text-zinc-600 sm:text-[17px] sm:leading-[1.65]"
-              style={{ fontFamily: 'var(--font-family)' }}
-            >
-              {intro}
-            </p>
+            <p className="pageSectionLead whitespace-pre-wrap">{intro}</p>
           </header>
 
           <h2 className="sr-only">{LISTING_HEADINGS.yachts[locale]}</h2>

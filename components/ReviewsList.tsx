@@ -207,6 +207,7 @@ export default function ReviewsList({
   // eklenen bir portal konteyneri + Escape ile kapatma + arka plan kaydırmayı kilitleme.
   useEffect(() => {
     const el = document.createElement('div')
+    el.className = 'siteFontScope'
     document.body.appendChild(el)
     setPortalEl(el)
     return () => {

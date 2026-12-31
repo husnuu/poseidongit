@@ -260,7 +260,7 @@ export default function MenuPageClient({
         />
         <div className="mx-auto max-w-3xl px-4 pb-9 pt-10 sm:px-6 sm:pb-12 sm:pt-14">
           <p className="text-center text-[11px] font-semibold tracking-[0.32em] text-white/70">{ui.eyebrow}</p>
-          <H1 id={titleId} className="mt-3 text-center text-[34px] font-bold leading-tight text-white sm:text-[46px]">
+          <H1 id={titleId} className="mt-3 text-center text-[length:var(--fs-page-title)] font-bold leading-tight text-white">
             {ui.pageTitle}
           </H1>
           <p className="mx-auto mt-2 max-w-md text-center text-[15px] leading-relaxed text-white/80">{ui.pageIntro}</p>
@@ -395,7 +395,7 @@ export default function MenuPageClient({
                 <div className="absolute inset-x-0 bottom-0 px-5 pb-11 text-white sm:px-7 sm:pb-12">
                   <div className="flex items-center gap-3">
                     <g.Icon className="h-8 w-8 shrink-0" strokeWidth={1.5} aria-hidden />
-                    <H2 id={`menu-cat-${g.key}`} className="text-[28px] font-bold leading-none sm:text-[32px]">
+                    <H2 id={`menu-cat-${g.key}`} className="text-[length:var(--fs-section-title)] font-bold leading-none">
                       {g.title}
                     </H2>
                   </div>

@@ -100,6 +100,8 @@ export interface ReservationTicketProps {
   classLabel?: string | null
   /** First Class için seçilen loca numaraları (örn. ["L1", "L2"]) — sadece First Class'ta ve seçim yapıldıysa gösterilir. */
   locaIds?: string[] | null
+  /** Tur alanlarına uymayan ek satırlar (feribot: tekne, yolcu, araç). */
+  infoRows?: ReservationTicketRow[]
   guestLines: ReservationTicketGuestLine[]
   /** Hafta günü + uzun tarih, örn. "Pazar, 27 Eylül 2026" — tarih seçilmediyse null. */
   dateLabel?: string | null
@@ -113,6 +115,8 @@ export interface ReservationTicketProps {
   pricePendingText?: string
   /** Toplam ücret (₺) — sınıf seçilmeden hesaplanamıyorsa null (yer tutucu gösterilir, uydurma değer yok). */
   totalValue?: number | null
+  /** ₺ dışındaki para birimi için hazır yazı (feribot: "40 €"). */
+  totalText?: string | null
   /** Ekstra / kapora / kalan tutar satırları — biletin altında listelenir (3. adımda). */
   breakdownRows?: ReservationTicketRow[]
   /** Girilmişse biletin altında "Onay e-postası şu adrese gönderilecek: …" notu gösterilir. */
@@ -131,6 +135,7 @@ export default function ReservationTicket({
   meetingMapHref,
   classLabel,
   locaIds,
+  infoRows,
   guestLines,
   dateLabel,
   timeLabel,
@@ -138,6 +143,7 @@ export default function ReservationTicket({
   skeleton = false,
   pricePendingText,
   totalValue,
+  totalText,
   breakdownRows,
   confirmationEmail,
 }: ReservationTicketProps) {
@@ -184,6 +190,11 @@ export default function ReservationTicket({
                   </span>
                 </p>
               )}
+              {infoRows?.map((row) => (
+                <p key={row.label}>
+                  {row.label} <span className={row.emphasis ? styles.strong : styles.accent}>{row.value}</span>
+                </p>
+              ))}
               {guestText && (
                 <p>
                   {t(GUEST_LABEL)} <span className={styles.strong}>{guestText}</span>
@@ -222,7 +233,9 @@ export default function ReservationTicket({
             </div>
             <div>
               <p className={styles.totalLabel}>{t(TOTAL_PRICE_LABEL)}</p>
-              {totalValue != null ? (
+              {totalText ? (
+                <p className={styles.totalValue}>{totalText}</p>
+              ) : totalValue != null ? (
                 <p className={styles.totalValue}>{totalValue.toLocaleString(ui.numberLocale)} ₺</p>
               ) : skeleton && !dateLabel ? (
                 <span className={styles.skeleton} style={{ width: '80%', height: 24 }} aria-hidden />

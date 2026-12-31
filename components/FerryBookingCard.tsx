@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { adultFromFare, type FerryAgeTier } from '@/components/ferry/ferryTypes'
-import styles from './FerryBookingCard.module.css'
+import styles from './StickyBookingCard.module.css'
 
 export type FerryExtraFee = { label?: string | null; amount?: string | null }
 
@@ -34,51 +34,43 @@ export default function FerryBookingCard({
   const fromPrice = adultFromFare(ageTiers)
 
   return (
-    <div className={styles.content}>
+    <div className={`${styles.content} ${styles.tourCard}`}>
       <h2 className={styles.title}>{title}</h2>
 
-      <div className={styles.priceBlock}>
+      <div className={styles.tourPrice}>
         {fromPrice != null && (
-          <>
-            <span className={styles.priceFrom}>{perPersonLabel}</span>
-            <span className={styles.priceValue}>
+          <p className={styles.tourPriceLine}>
+            {perPersonLabel}{' '}
+            <span className={styles.tourPriceValue}>
               {fromPrice.toLocaleString(numberLocale)} {currency}
             </span>
-          </>
+          </p>
         )}
-        {(cashNote || hasFees) && (
-          <div className={styles.feesNote}>
-            {cashNote && <span>{cashNote}</span>}
-            {hasFees && (
-              <span className={styles.feesRow}>
-                {extraFees!
-                  .filter((f) => f?.label && f?.amount)
-                  .map((f, i, arr) => (
-                    <span key={i}>
-                      {f.label} <strong>{f.amount}</strong>
-                      {i < arr.length - 1 ? ' · ' : ''}
-                    </span>
-                  ))}
-              </span>
-            )}
-          </div>
+        {cashNote && <span className={styles.depositLine}>{cashNote}</span>}
+        {hasFees && (
+          <span className={styles.depositLine}>
+            {extraFees!
+              .filter((f) => f?.label && f?.amount)
+              .map((f) => `${f.label} ${f.amount}`)
+              .join(' · ')}
+          </span>
         )}
       </div>
 
+      <button type="button" className={styles.ctaButton} onClick={onReserve}>
+        {ctaLabel}
+      </button>
+
       {hasBullets && (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${styles.listBelow}`}>
           {bulletItems!.map((item, i) => (
             <li key={i} className={styles.listItem}>
-              <Check className={styles.checkIcon} strokeWidth={2.5} aria-hidden />
+              <Check className={styles.checkIcon} strokeWidth={2.25} aria-hidden />
               <span>{item}</span>
             </li>
           ))}
         </ul>
       )}
-
-      <button type="button" className={styles.ctaButton} onClick={onReserve}>
-        {ctaLabel}
-      </button>
     </div>
   )
 }

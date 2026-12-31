@@ -8,7 +8,7 @@
   font-weight: 900;
   line-height: 1.38;
   text-transform: uppercase;
-  font-size: 1.375rem;
+  font-size: var(--fs-page-title);
   margin: 0 0 12px 0;
   letter-spacing: 0.02em;
   -webkit-text-stroke: 0.04em currentColor;
@@ -19,11 +19,10 @@
   display: block;
 }
 
-@media (max-width: 639px)  { .title { font-size: clamp(20px, 5.9vw, 24px); line-height: 1.3; margin-bottom: 16px; } }
-@media (min-width: 640px)  { .title { font-size: 1.5rem; margin-bottom: 14px; } }
-@media (min-width: 768px)  { .title { font-size: 1.625rem; } }
-@media (min-width: 1024px) { .title { font-size: 1.875rem; margin-bottom: 14px; -webkit-text-stroke: 0.05em currentColor; } }
-@media (min-width: 1300px) { .title { font-size: 2.375rem; line-height: 1.25; } }
+@media (max-width: 639px)  { .title { line-height: 1.3; margin-bottom: 16px; } }
+@media (min-width: 640px)  { .title { margin-bottom: 14px; } }
+@media (min-width: 1024px) { .title { -webkit-text-stroke: 0.05em currentColor; } }
+@media (min-width: 1300px) { .title { line-height: 1.25; } }
 
 /* ── Bilgi satırları: çizgi ve kutu yok; geniş ekranda iki sütun ── */
 .metaItem {

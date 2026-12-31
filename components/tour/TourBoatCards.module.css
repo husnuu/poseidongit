@@ -86,6 +86,11 @@
   gap: 6px;
 }
 
+.spec strong {
+  font-weight: 700;
+  color: #3d4752;
+}
+
 .spec svg {
   width: 16px;
   height: 16px;

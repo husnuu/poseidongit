@@ -73,11 +73,11 @@ export default function HomeClassesSection({ data, locale }: Props) {
           )}
           <h2
             id="home-classes-heading"
-            className="text-[28px] font-black uppercase leading-[1.15] mb-5 sm:text-[32px] md:text-[36px] lg:text-[40px]"
+            className="text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2] mb-5"
             style={{
               fontFamily: 'var(--font-family-title, var(--font-family))',
               fontWeight: 900,
-              WebkitTextStroke: '0.6px currentColor',
+              WebkitTextStroke: '0.4px currentColor',
               color: 'var(--primary, #2168b8)',
             }}
           >

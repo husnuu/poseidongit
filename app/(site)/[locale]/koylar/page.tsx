@@ -2,6 +2,7 @@ import { client, urlFor } from '@/lib/sanity'
 import { covesPageQuery, covesListQuery } from '@/lib/queries'
 import CovesHero from '@/components/coves/CovesHero'
 import CovesGrid from '@/components/coves/CovesGrid'
+import { toTitleCase } from '@/lib/i18n/titleCase'
 import Link from 'next/link'
 import { Anchor, ArrowRight, Sailboat } from 'lucide-react'
 import { withLocalePath } from '@/lib/i18n/paths'
@@ -190,7 +191,7 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
         <h2 className="sr-only">{LISTING_HEADINGS.coves[locale]}</h2>
         <CovesGrid
           items={items.filter((cove) => cove.slug).map((cove) => {
-            const resolvedTitle = cove.title ?? ui.defaultCoveTitle
+            const resolvedTitle = toTitleCase(cove.title ?? ui.defaultCoveTitle, numberLocale)
             return {
               id: cove._id,
               title: resolvedTitle,
@@ -232,7 +233,7 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
               </svg>
               <div className="relative flex flex-col items-center gap-5">
                 <h2
-                  className="m-0 max-w-[20ch] text-[26px] font-black uppercase leading-tight text-white sm:max-w-none sm:text-[34px]"
+                  className="m-0 max-w-[20ch] text-[length:var(--fs-section-title)] font-black uppercase leading-tight text-white sm:max-w-none"
                   style={{ fontFamily: 'var(--font-family-title, var(--font-family))', WebkitTextStroke: '0.5px currentColor' }}
                 >
                   {ui.ctaTitle.toLocaleUpperCase(numberLocale)}

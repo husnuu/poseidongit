@@ -11,6 +11,8 @@ type CardCarouselSectionProps = {
   nextLabel: string
   /** Alttaki çerçeveli mavi düğme; verilmezse gösterilmez. */
   viewAll?: { href: string; label: string }
+  /** Ana sayfa bölümleriyle aynı büyük başlık (iletişim sayfası). */
+  largeHeading?: boolean
   /** Her çocuk bir kart. */
   children: ReactNode
 }
@@ -23,6 +25,7 @@ export default function CardCarouselSection({
   prevLabel,
   nextLabel,
   viewAll,
+  largeHeading = false,
   children,
 }: CardCarouselSectionProps) {
   const slides = Children.toArray(children)
@@ -64,7 +67,11 @@ export default function CardCarouselSection({
       className={`pt-8 md:pt-10 ${viewAll ? 'pb-12 md:pb-16' : 'pb-2 md:pb-4'}`}
       aria-labelledby={headingId}
     >
-      <h2 id={headingId} className="tourSectionHeading">
+      <h2
+        id={headingId}
+        className="tourSectionHeading"
+        style={largeHeading ? { fontSize: 'var(--fs-section-title)' } : undefined}
+      >
         {heading}
       </h2>
 
@@ -87,7 +94,7 @@ export default function CardCarouselSection({
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label={prevLabel}
-              className={`${arrowClass} -left-5 ${activeIndex > 0 ? 'md:flex' : ''}`}
+              className={`${arrowClass} -left-4 ${activeIndex > 0 ? 'md:flex' : ''}`}
             >
               <ChevronLeft className="h-6 w-6" aria-hidden />
             </button>
@@ -95,7 +102,7 @@ export default function CardCarouselSection({
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label={nextLabel}
-              className={`${arrowClass} -right-5 ${atEnd ? '' : 'md:flex'}`}
+              className={`${arrowClass} -right-4 ${atEnd ? '' : 'md:flex'}`}
             >
               <ChevronRight className="h-6 w-6" aria-hidden />
             </button>

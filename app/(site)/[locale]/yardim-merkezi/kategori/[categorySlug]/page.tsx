@@ -103,7 +103,7 @@ export default async function HelpCategoryListingPage({
             <HelpIcon name={cat.iconName} className="h-6 w-6" strokeWidth={1.9} />
           </span>
           <h1
-            className="mb-0 mt-5 text-balance text-[28px] font-black leading-[1.15] tracking-[-0.01em] text-[var(--secondary,#131719)] sm:text-[36px] md:text-[40px]"
+            className="mb-0 mt-5 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
             style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
           >
             {cat.title}

@@ -1,7 +1,5 @@
 import { notFound } from 'next/navigation'
-import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
-import { Clock, Ship, Check, Minus } from 'lucide-react'
 import { client } from '@/lib/sanity'
 import { ferryRouteQuery, siteSettingsWhatsappQuery } from '@/lib/queries'
 import { tourGalleryHeroImageUrl } from '@/lib/sanityImage'
@@ -18,7 +16,16 @@ import { mergeFerryRouteLocale } from '@/lib/i18n/mergeFerryRouteLocale'
 import StandardPageLd from '@/components/seo/StandardPageLd'
 import FerryVesselFares from '@/components/ferry/FerryVesselFares'
 import FerryIslandGuide from '@/components/ferry/FerryIslandGuide'
-import FerryPartnership from '@/components/ferry/FerryPartnership'
+import FerryHeader from '@/components/ferry/FerryHeader'
+import FerryPreInfo from '@/components/ferry/FerryPreInfo'
+import FerryRouteCard from '@/components/ferry/FerryRouteCard'
+import IncludedNotIncluded from '@/components/IncludedNotIncluded'
+import TourDescriptionExpandable from '@/components/TourDescriptionExpandable'
+import CardCarouselSection from '@/components/ui/CardCarouselSection'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+import contentStyles from '@/components/ferry/FerryContent.module.css'
+import { getTourPageUi } from '@/lib/i18n/tourPageUi'
+import { getFerryRouteList } from '@/lib/ferry/listFerryRoutes'
 import { cheapestVessel, vesselAgeTiers } from '@/components/ferry/ferryTypes'
 import { getTuryolRoute, TURYOL_FARES_PERIOD, TURYOL_ROUTES, type TuryolRoute } from '@/lib/ferry/turyolRoutes'
 import { getIslandGuide, ISLAND_PHOTOS, type IslandPhotoKey } from '@/lib/ferry/islandGuides'
@@ -258,9 +265,6 @@ export default async function FerryRoutePage({
   const ctaLabel = data.ctaButtonLabel?.trim() || ui.defaultCtaLabel
   const aboutTitle = data.aboutTitle?.trim() || ui.defaultAboutTitle
   const knowBeforeYouGoTitle = data.knowBeforeYouGoTitle?.trim() || ui.defaultKnowBeforeYouGoTitle
-  const hasKnowBeforeYouGo = Array.isArray(data.knowBeforeYouGo) && data.knowBeforeYouGo.length > 0
-  const hasIncluded = Array.isArray(data.included) && data.included.length > 0
-  const hasNotIncluded = Array.isArray(data.notIncluded) && data.notIncluded.length > 0
   // Turyol hatlarında fiyatlar teknelere göre (€) — Sanity'deki yaş grubu fiyatları yerine.
   const turyol = getTuryolRoute(slug)
   const vessels = turyol?.vessels ?? []
@@ -278,6 +282,8 @@ export default async function FerryRoutePage({
     .map((item) => item.body?.trim())
     .filter((t): t is string => !!t)
 
+  const otherRoutes = (await getFerryRouteList(locale)).filter((r) => r.slug && r.slug !== slug)
+
   return (
     <div className="min-h-screen bg-white">
       <StandardPageLd
@@ -293,155 +299,76 @@ export default async function FerryRoutePage({
         </div>
       )}
 
-      <div className="container mx-auto px-4 pt-10 pb-16 max-w-[1360px]">
+      {/* Tur detay sayfasıyla aynı düzen ve aralıklar (bkz. tur/[slug]/page.tsx). */}
+      <div className="detailPage container mx-auto px-[var(--page-gutter)] pt-6 pb-16 lg:pt-12 max-w-[1360px]">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
-          <div className="flex-1 min-w-0">
-            <header className="mb-6 border-b border-black/10 pb-5">
-              <h1
-                className="m-0 mb-4 text-[24px] font-black uppercase leading-[1.2] sm:text-[30px] md:text-[36px]"
-                style={{
-                  fontFamily: 'var(--font-family-title, var(--font-family))',
-                  WebkitTextStroke: '0.5px currentColor',
-                  color: 'var(--title-color, var(--primary, #2168b8))',
-                }}
-              >
-                {data.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                {data.durationLabel && (
-                  <span className="inline-flex items-center gap-2 text-[15px] font-bold uppercase tracking-wide text-[#1a1a2e]">
-                    <Clock className="h-[18px] w-[18px] flex-shrink-0 text-[#52525b]" strokeWidth={2} aria-hidden />
-                    {data.durationLabel}
-                  </span>
-                )}
-                {data.routeLabel && (
-                  <span className="inline-flex items-center gap-2 text-[15px] font-bold uppercase tracking-wide text-[#1a1a2e]">
-                    <Ship className="h-[18px] w-[18px] flex-shrink-0 text-[#52525b]" strokeWidth={2} aria-hidden />
-                    {data.routeLabel}
-                  </span>
-                )}
-              </div>
-              <FerryPartnership locale={locale} />
-            </header>
+          <div className="flex-1 min-w-0 space-y-[var(--detail-section-gap)] sm:space-y-16">
+            <FerryHeader
+              title={data.title}
+              durationLabel={data.durationLabel}
+              routeLabel={data.routeLabel}
+              vesselNames={vessels.map((v) => v.name)}
+              locale={locale}
+            />
 
             {vessels.length > 0 && (
-              <FerryVesselFares vessels={vessels} period={TURYOL_FARES_PERIOD} locale={locale} />
+              <ScrollReveal>
+                <FerryVesselFares vessels={vessels} period={TURYOL_FARES_PERIOD} locale={locale} />
+              </ScrollReveal>
             )}
 
-            {aboutTitle && (
-              <section className="mb-10">
-                <h2
-                  className="m-0 mb-4 text-[19px] font-extrabold uppercase leading-[1.25]"
-                  style={{
-                    fontFamily: 'var(--font-family-title, var(--font-family))',
-                    WebkitTextStroke: '0.4px currentColor',
-                    color: 'var(--secondary, #131719)',
-                  }}
-                >
-                  {aboutTitle}
-                </h2>
-                {Array.isArray(data.aboutBody) && data.aboutBody.length > 0 && (
-                  <div
-                    className="space-y-4 text-[15.5px] leading-relaxed text-[#3f3f46]"
-                    style={{ fontFamily: 'var(--font-family)' }}
-                  >
-                    <PortableText value={data.aboutBody} />
-                  </div>
-                )}
-              </section>
+            {Array.isArray(data.aboutBody) && data.aboutBody.length > 0 && (
+              <ScrollReveal>
+                <TourDescriptionExpandable
+                  description={data.aboutBody}
+                  locale={locale}
+                  heading={aboutTitle}
+                  showMoreLabel={ui.aboutShowMore}
+                />
+              </ScrollReveal>
             )}
 
             {islandGuide && (
-              <FerryIslandGuide guide={islandGuide} creditPhotos={islandCreditPhotos} locale={locale} />
+              <ScrollReveal>
+                <FerryIslandGuide guide={islandGuide} creditPhotos={islandCreditPhotos} locale={locale} />
+              </ScrollReveal>
             )}
 
             {videoEmbedUrl && (
-              <section className="mb-10">
-                <div className="overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: '16 / 9' }}>
+              <section>
+                <div className={contentStyles.video}>
                   <iframe
                     src={videoEmbedUrl}
                     title={data.video?.caption || data.title}
-                    className="h-full w-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     loading="lazy"
                   />
                 </div>
-                {data.video?.caption && (
-                  <p className="mt-2 text-sm text-zinc-500">{data.video.caption}</p>
-                )}
+                {data.video?.caption && <p className={contentStyles.note}>{data.video.caption}</p>}
               </section>
             )}
 
-            {hasKnowBeforeYouGo && (
-              <section className="mb-10">
-                <h2
-                  className="m-0 mb-4 text-[19px] font-extrabold uppercase leading-[1.25]"
-                  style={{
-                    fontFamily: 'var(--font-family-title, var(--font-family))',
-                    WebkitTextStroke: '0.4px currentColor',
-                    color: 'var(--secondary, #131719)',
-                  }}
-                >
-                  {knowBeforeYouGoTitle}
-                </h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {data.knowBeforeYouGo!.map((item, i) => (
-                    <div key={i} className="rounded-xl border border-zinc-200 p-4">
-                      {item.title && (
-                        <div className="mb-1.5 text-[15px] font-bold text-[#131719]">{item.title}</div>
-                      )}
-                      {item.body && (
-                        <p className="m-0 text-[14.5px] leading-relaxed text-[#52525b]">{item.body}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+            {(data.included?.length || data.notIncluded?.length) ? (
+              <ScrollReveal>
+                <IncludedNotIncluded
+                  included={data.included ?? undefined}
+                  notIncluded={data.notIncluded ?? undefined}
+                  tourUi={getTourPageUi(locale)}
+                />
+              </ScrollReveal>
+            ) : null}
 
-            {(hasIncluded || hasNotIncluded) && (
-              <section className="mb-10 grid grid-cols-1 gap-8 sm:grid-cols-2">
-                {hasIncluded && (
-                  <div>
-                    <h3 className="m-0 mb-3 text-[15px] font-extrabold uppercase tracking-wide text-[#131719]">
-                      {ui.includedTitle}
-                    </h3>
-                    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                      {data.included!.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-[14.5px] text-[#1e293b]">
-                          <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#16a34a]" strokeWidth={2.5} aria-hidden />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {hasNotIncluded && (
-                  <div>
-                    <h3 className="m-0 mb-3 text-[15px] font-extrabold uppercase tracking-wide text-[#131719]">
-                      {ui.notIncludedTitle}
-                    </h3>
-                    <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                      {data.notIncluded!.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-[14.5px] text-[#64748b]">
-                          <Minus className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#94a3b8]" strokeWidth={2.5} aria-hidden />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </section>
-            )}
+            {data.knowBeforeYouGo?.length ? (
+              <ScrollReveal>
+                <FerryPreInfo heading={knowBeforeYouGoTitle} items={data.knowBeforeYouGo} />
+              </ScrollReveal>
+            ) : null}
 
             {Array.isArray(data.faqs) && data.faqs.length > 0 && (
-              <FAQAccordion
-                faqs={data.faqs}
-                locale={locale}
-                title={ui.faqTitle}
-                whatsappUrl={ctaHref}
-              />
+              <ScrollReveal>
+                <FAQAccordion faqs={data.faqs} locale={locale} title={ui.faqTitle} whatsappUrl={ctaHref} variant="tour" />
+              </ScrollReveal>
             )}
           </div>
 
@@ -464,6 +391,21 @@ export default async function FerryRoutePage({
             locale={locale}
           />
         </div>
+
+        {otherRoutes.length > 0 && (
+          <ScrollReveal className="mt-8 sm:mt-4">
+            <CardCarouselSection
+              headingId="other-ferries-heading"
+              heading={ui.otherRoutesTitle}
+              prevLabel={ui.otherRoutesPrev}
+              nextLabel={ui.otherRoutesNext}
+            >
+              {otherRoutes.map((route) => (
+                <FerryRouteCard key={route._id} route={route} locale={locale} />
+              ))}
+            </CardCarouselSection>
+          </ScrollReveal>
+        )}
       </div>
     </div>
   )

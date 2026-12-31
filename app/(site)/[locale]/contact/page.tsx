@@ -57,6 +57,7 @@ type ContactPageData = {
     reviewCount?: number | null
     reviewsUrl?: string | null
     isPopular?: boolean | null
+    cardDiscount?: TourListItem['cardDiscount']
     quickFacts?: { durationText?: string | null; meetingLocation?: string | null } | null
     mainImage?: {
       asset?: { _ref?: string }
@@ -173,6 +174,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         reviewCount: merged.reviewCount ?? null,
         reviewsUrl: merged.reviewsUrl ?? null,
         isPopular: merged.isPopular ?? false,
+        cardDiscount: merged.cardDiscount ?? null,
         coverImageUrl:
           tourCoverImageUrl(merged.mainImage?.asset ?? null) ?? merged.mainImage?.url ?? null,
         coverImageAlt: merged.mainImage?.alt ?? null,
@@ -247,7 +249,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       <JsonLd data={buildBusinessContactStructuredData({ sameAs: socialProfiles })} />
 
       <div className="container mx-auto max-w-[1360px] px-4 pb-14 md:pb-20">
-        <header className="pb-10 pt-14 text-center sm:pt-16 md:pb-16 md:pt-20">
+        <header className="pb-10 pt-12 text-center md:pb-[72px] md:pt-16">
           <h1 className="pageSectionHeading">{toHeadingUpper(title || ui.defaultTitle)}</h1>
           {intro.length > 0 && (
             <div className="pageSectionLead mx-auto max-w-3xl">
@@ -264,12 +266,13 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         </div>
 
         {tourCards.length > 0 && (
-          <div className="mt-10 md:mt-16">
+          <div className="mt-8 md:mt-6">
             <CardCarouselSection
               headingId="popular-tours-heading"
               heading={popularToursTitle}
               prevLabel={TOUR_ARROW_LABELS[locale].prev}
               nextLabel={TOUR_ARROW_LABELS[locale].next}
+              largeHeading
             >
               {tourCards.map((tour) => (
                 <TourCard key={tour._id} tour={tour} locale={locale} />

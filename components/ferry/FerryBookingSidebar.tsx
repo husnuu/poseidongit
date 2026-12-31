@@ -55,7 +55,7 @@ export default function FerryBookingSidebar({
   return (
     <>
       <aside className="hidden lg:block lg:flex-shrink-0 lg:w-[360px]">
-        <div className="lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-[calc(var(--site-header-h,83px)+16px)]">
           <FerryBookingCard
             title={title}
             ageTiers={ageTiers}

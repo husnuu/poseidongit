@@ -176,8 +176,8 @@ export default function AboutTeaserSplit({ data, locale = 'tr' }: AboutTeaserSpl
           {heading && (
             <h2
               id="about-teaser-heading"
-              className="m-0 text-[28px] font-black uppercase leading-[1.15] text-[var(--secondary,#131719)] sm:text-[32px] md:text-[36px] lg:text-[40px]"
-              style={{ fontFamily: 'var(--font-family-title, var(--font-family))', fontWeight: 900, WebkitTextStroke: '0.6px currentColor' }}
+              className="m-0 text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2] text-[var(--secondary,#131719)]"
+              style={{ fontFamily: 'var(--font-family-title, var(--font-family))', fontWeight: 900, WebkitTextStroke: '0.4px currentColor' }}
             >
               {heading}
             </h2>
@@ -194,7 +194,7 @@ export default function AboutTeaserSplit({ data, locale = 'tr' }: AboutTeaserSpl
                   <div key={st.label} className="flex flex-col-reverse items-center px-2 py-4 text-center sm:py-5">
                     <dt className="mt-1.5 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.06em] text-[#6b6650] sm:text-[11px] sm:tracking-[0.14em]">{st.label}</dt>
                     <dd
-                      className="m-0 text-[26px] font-black leading-none tabular-nums text-[var(--secondary,#131719)] sm:text-[34px]"
+                      className="m-0 text-[24px] font-black leading-none tabular-nums text-[var(--secondary,#131719)] sm:text-[28px]"
                       style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
                     >
                       {st.value}

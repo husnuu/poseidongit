@@ -37,6 +37,11 @@ export type FerryPageUiStrings = {
   islandBeaches: string
   islandPractical: string
   photoCredits: string
+  headerVessels: string
+  aboutShowMore: string
+  otherRoutesTitle: string
+  otherRoutesPrev: string
+  otherRoutesNext: string
 }
 
 const TR: FerryPageUiStrings = {
@@ -77,6 +82,11 @@ const TR: FerryPageUiStrings = {
   islandBeaches: 'Plajlar',
   islandPractical: 'Pratik Bilgiler',
   photoCredits: 'Fotoğraflar',
+  headerVessels: 'Tekneler:',
+  aboutShowMore: 'Bu yolculuk hakkında daha fazla bilgi edinin',
+  otherRoutesTitle: 'Diğer feribot hatları',
+  otherRoutesPrev: 'Önceki hatlar',
+  otherRoutesNext: 'Sonraki hatlar',
 }
 
 const EN: FerryPageUiStrings = {
@@ -117,6 +127,11 @@ const EN: FerryPageUiStrings = {
   islandBeaches: 'Beaches',
   islandPractical: 'Practical Tips',
   photoCredits: 'Photos',
+  headerVessels: 'Vessels:',
+  aboutShowMore: 'Learn more about this trip',
+  otherRoutesTitle: 'Other ferry routes',
+  otherRoutesPrev: 'Previous routes',
+  otherRoutesNext: 'Next routes',
 }
 
 const DE: FerryPageUiStrings = {
@@ -156,6 +171,11 @@ const DE: FerryPageUiStrings = {
   islandBeaches: 'Strände',
   islandPractical: 'Praktische Tipps',
   photoCredits: 'Fotos',
+  headerVessels: 'Schiffe:',
+  aboutShowMore: 'Mehr über diese Reise erfahren',
+  otherRoutesTitle: 'Weitere Fährverbindungen',
+  otherRoutesPrev: 'Vorherige Verbindungen',
+  otherRoutesNext: 'Nächste Verbindungen',
 }
 
 const RU: FerryPageUiStrings = {
@@ -195,6 +215,11 @@ const RU: FerryPageUiStrings = {
   islandBeaches: 'Пляжи',
   islandPractical: 'Полезная информация',
   photoCredits: 'Фото',
+  headerVessels: 'Суда:',
+  aboutShowMore: 'Узнать больше о поездке',
+  otherRoutesTitle: 'Другие паромные маршруты',
+  otherRoutesPrev: 'Предыдущие маршруты',
+  otherRoutesNext: 'Следующие маршруты',
 }
 
 export function getFerryPageUiStrings(locale: SiteLocale): FerryPageUiStrings {

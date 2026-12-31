@@ -715,6 +715,30 @@ summary:focus-visible,
   }
 }
 
+/* Site geneli başlık ölçüleri — TEK kaynak. Sayfa adı (tur, yat, feribot, koylar,
+   blog, yardım…), ana sayfa bölüm başlıkları ve ana sayfa kapağı buradan okur;
+   sayfa başına ayrı punto yazma. İçerik sayfalarının bölüm başlıkları
+   .tourSectionHeading'dedir. */
+:root {
+  --fs-hero-title: 36px;
+  --fs-page-title: clamp(20px, 5.9vw, 24px);
+  --fs-section-title: 21px;
+}
+@media (min-width: 640px) {
+  :root {
+    --fs-hero-title: 40px;
+    --fs-page-title: 28px;
+    --fs-section-title: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --fs-hero-title: 46px;
+    --fs-page-title: 32px;
+    --fs-section-title: 26px;
+  }
+}
+
 /* Tur detay sayfası bölüm başlıkları (Öne Çıkanlar, Program, Dahil Olanlar,
    Kaptan, SSS, Nereye, Yorumlar, Diğer Turlar, Açıklama) için TEK kaynak.
    Önceden 9 ayrı CSS modülü aynı stili yeniden tanımlıyordu ve zamanla
@@ -859,23 +883,11 @@ summary:focus-visible,
   font-family: var(--font-family-title, var(--font-family)), sans-serif;
   font-weight: 900;
   text-transform: uppercase;
-  line-height: 1.15;
+  line-height: 1.2;
   margin: 0 0 1rem;
-  font-size: 28px;
+  font-size: var(--fs-page-title);
   -webkit-text-stroke: 0.4px currentColor;
   color: var(--primary, #2168b8);
-}
-
-@media (min-width: 640px) {
-  .pageSectionHeading { font-size: 32px; }
-}
-
-@media (min-width: 768px) {
-  .pageSectionHeading { font-size: 36px; }
-}
-
-@media (min-width: 1024px) {
-  .pageSectionHeading { font-size: 40px; }
 }
 
 /* Başlığın altındaki kısa açıklama. */

@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useMemo, useState } from 'react'
 import { X, Minus, Plus, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon } from 'lucide-react'
+import ReservationTicket from '@/components/booking/ReservationTicket'
+import FloatingInput from '@/components/ui/FloatingInput'
 import PhoneField from '@/components/ui/PhoneField'
 import NationalitySelect from './NationalitySelect'
 import type { SiteLocale } from '@/lib/i18n/config'
@@ -122,11 +124,7 @@ type WizardUi = {
   pickReturn: string
   pickPassengers: string
   continue: string
-  tripType: string
   date: string
-  perPerson: string
-  tearHere: string
-  totalToday: string
   ticketType: string
   passengers: string
   ageRange: (min: number, max: number | null) => string
@@ -165,11 +163,7 @@ const WIZARD_UI: Record<SiteLocale, WizardUi> = {
     pickReturn: 'Dönüş tarihi seçin',
     pickPassengers: 'Yolcu seçin',
     continue: 'Devam Et',
-    tripType: 'Sefer tipi',
     date: 'Tarih',
-    perPerson: 'kişi',
-    tearHere: 'Buradan yırtın',
-    totalToday: 'Bugün ödenecek toplam',
     ticketType: 'Bilet tipi',
     passengers: 'Yolcular',
     ageRange: (min, max) => (max != null ? `${min}-${max} yaş` : `${min}+ yaş`),
@@ -207,11 +201,7 @@ const WIZARD_UI: Record<SiteLocale, WizardUi> = {
     pickReturn: 'Select a return date',
     pickPassengers: 'Add passengers',
     continue: 'Continue',
-    tripType: 'Trip type',
     date: 'Date',
-    perPerson: 'person',
-    tearHere: 'Tear here',
-    totalToday: 'Total due today',
     ticketType: 'Ticket type',
     passengers: 'Passengers',
     ageRange: (min, max) => (max != null ? `ages ${min}-${max}` : `ages ${min}+`),
@@ -249,11 +239,7 @@ const WIZARD_UI: Record<SiteLocale, WizardUi> = {
     pickReturn: 'Rückfahrtsdatum wählen',
     pickPassengers: 'Passagiere wählen',
     continue: 'Weiter',
-    tripType: 'Fahrtart',
     date: 'Datum',
-    perPerson: 'Person',
-    tearHere: 'Hier abtrennen',
-    totalToday: 'Heute zu zahlen',
     ticketType: 'Ticketart',
     passengers: 'Passagiere',
     ageRange: (min, max) => (max != null ? `${min}–${max} Jahre` : `ab ${min} Jahren`),
@@ -291,11 +277,7 @@ const WIZARD_UI: Record<SiteLocale, WizardUi> = {
     pickReturn: 'Выберите дату возвращения',
     pickPassengers: 'Выберите пассажиров',
     continue: 'Продолжить',
-    tripType: 'Тип поездки',
     date: 'Дата',
-    perPerson: 'чел.',
-    tearHere: 'Линия отрыва',
-    totalToday: 'Итого к оплате сегодня',
     ticketType: 'Тип билета',
     passengers: 'Пассажиры',
     ageRange: (min, max) => (max != null ? `${min}–${max} лет` : `от ${min} лет`),
@@ -799,90 +781,42 @@ export default function FerryBookingWizard({
     window.open(href, '_blank', 'noopener,noreferrer')
   }
 
-  // Referans siteki bilet kesiği ile birebir — tur rezervasyon modülümüzdeki
-  // ReservationTicket ile aynı teknik (dikey kesik çizgi + "Buradan yırtın" etiketi).
-  // Hem 1. adımın altında (canlı özet) hem de 3. (ödeme) adımında kullanılır.
+  // Tur ve yat rezervasyonuyla aynı bilet. 1. adımın altında (canlı özet) ve 3. adımda gösterilir.
   const ticketSummary = (
-    <div className={styles.ticketStackWrap}>
-      <div className={styles.ticketStackLayer} aria-hidden />
-      <div className={styles.ticketCard}>
-        <div className={styles.ticketBodyCell}>
-          <div className={styles.ticketBodyBg} aria-hidden />
-          <div>
-            <div className={styles.ticketStub}>
-              <div className={styles.ticketStubLeft}>
-                <p className={styles.ticketRouteTitle}>{routeLine}</p>
-                <div className={styles.ticketInfoGroup}>
-                  <p className={styles.ticketInfoLineBold}>
-                    <span className={styles.ticketInfoLabel}>{ui.tripType}:</span> {tripTypeLabels[tripType]}
-                  </p>
-                  {selectedVessel && (
-                    <p className={styles.ticketInfoLine}>
-                      <span className={styles.ticketInfoLabel}>{VESSEL_TITLE[locale]}:</span> {selectedVessel.name}
-                    </p>
-                  )}
-                  {tripType === 'diffday' ? (
-                    <>
-                      <p className={styles.ticketInfoLine}>
-                        <span className={styles.ticketInfoLabel}>{DEPARTURE_LABEL[locale]}:</span>{' '}
-                        {formatDateDisplay(departureDate, locale)}
-                      </p>
-                      <p className={styles.ticketInfoLine}>
-                        <span className={styles.ticketInfoLabel}>{RETURN_LABEL[locale]}:</span>{' '}
-                        {formatDateDisplay(returnDate, locale)}
-                      </p>
-                    </>
-                  ) : (
-                    <p className={styles.ticketInfoLine}>
-                      <span className={styles.ticketInfoLabel}>{ui.date}:</span> {formatDateDisplay(departureDate, locale)}
-                    </p>
-                  )}
-                  {activeTiers
-                    .filter((t) => (counts[t.key] ?? 0) > 0)
-                    .map((tier) => {
-                      const c = counts[tier.key] ?? 0
-                      const fare = fareForTier(tier, tripType, direction)
-                      return (
-                        <p key={tier.key} className={styles.ticketInfoLine}>
-                          {tier.label} × {c} ({formatMoney(fare, currency, numberLocale)}/{ui.perPerson})
-                        </p>
-                      )
-                    })}
-                  {selectedVehicles.map(({ key, count, fare }) => (
-                    <p key={key} className={styles.ticketInfoLine}>
-                      {FERRY_VEHICLE_LABELS[locale][key]} × {count} ({formatMoney(fare, currency, numberLocale)})
-                    </p>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.ticketDividerLine} aria-hidden>
-                <span className={styles.ticketTearLabel}>{ui.tearHere}</span>
-              </div>
-
-              <div className={styles.ticketStubRight}>
-                {(cashNoteText || extraFeeRows.length > 0) && (
-                  <div className={styles.ticketCashBlock}>
-                    {cashNoteText && (
-                      <span className={styles.ticketCashNoteLabel}>
-                        {cashNoteText.toLocaleUpperCase(DATE_LOCALE_MAP[locale] ?? DATE_LOCALE_MAP.tr)}:
-                      </span>
-                    )}
-                    {extraFeeRows.map((fee, i) => (
-                      <p key={i} className={styles.ticketFeeRow}>
-                        {fee.label} <span className={styles.ticketFeeAmount}>{fee.amount}</span>
-                      </p>
-                    ))}
-                  </div>
-                )}
-                <span className={styles.ticketTotalLabel}>{ui.totalToday}</span>
-                <span className={styles.ticketTotalValue}>{formatMoney(totalPrice, currency, numberLocale)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ReservationTicket
+      ui={{ locale, numberLocale }}
+      tourTitle={routeLine}
+      durationText={tripTypeLabels[tripType]}
+      infoRows={[
+        ...(selectedVessel ? [{ label: `${VESSEL_TITLE[locale]}:`, value: selectedVessel.name }] : []),
+        ...(tripType === 'diffday' && returnDate
+          ? [{ label: `${RETURN_LABEL[locale]}:`, value: formatDateDisplay(returnDate, locale) }]
+          : []),
+        ...activeTiers
+          .filter((t) => (counts[t.key] ?? 0) > 0)
+          .map((tier) => ({
+            label: `${tier.label}:`,
+            value: `${counts[tier.key]} × ${formatMoney(fareForTier(tier, tripType, direction), currency, numberLocale)}`,
+            emphasis: true,
+          })),
+        ...selectedVehicles.map(({ key, count, fare }) => ({
+          label: `${FERRY_VEHICLE_LABELS[locale][key]}:`,
+          value: `${count} × ${formatMoney(fare, currency, numberLocale)}`,
+          emphasis: true,
+        })),
+      ]}
+      guestLines={[]}
+      dateLabel={departureDate ? formatDateDisplay(departureDate, locale) : null}
+      totalText={formatMoney(totalPrice, currency, numberLocale)}
+      breakdownRows={
+        cashNoteText && extraFeeRows.length === 0
+          ? [{ label: cashNoteText, value: '' }]
+          : extraFeeRows.map((fee) => ({
+              label: cashNoteText ? `${cashNoteText}: ${fee.label}` : fee.label,
+              value: fee.amount,
+            }))
+      }
+    />
   )
 
   return (
@@ -1143,29 +1077,27 @@ export default function FerryBookingWizard({
             <>
               <div className={styles.sectionHeaderPlain}><h3 className={styles.sectionTitlePlain}>{ui.contactTitle}</h3></div>
               <div className={styles.formGrid}>
-                <input
+                <FloatingInput
                   type="text"
-                  placeholder={ui.firstName}
+                  label={ui.firstName}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className={styles.textInput}
                 />
-                <input
+                <FloatingInput
                   type="text"
-                  placeholder={ui.lastName}
+                  label={ui.lastName}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className={styles.textInput}
                 />
-                <input
+                <FloatingInput
                   type="email"
-                  placeholder={ui.email}
+                  label={ui.email}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`${styles.textInput} ${styles.fullWidth}`}
+                  wrapperClassName={styles.fullWidth}
                 />
                 <div className={styles.fullWidth}>
-                  <PhoneField label={ui.phone} value={phone} onChange={setPhone} compact />
+                  <PhoneField label={ui.phone} value={phone} onChange={setPhone} />
                 </div>
               </div>
 
@@ -1205,19 +1137,17 @@ export default function FerryBookingWizard({
 
                       {showNameFields && (
                         <div className={styles.travelerFormGrid}>
-                          <input
+                          <FloatingInput
                             type="text"
-                            placeholder={ui.firstName}
+                            label={ui.firstName}
                             value={p.firstName}
                             onChange={(e) => updatePassenger(i, { firstName: e.target.value })}
-                            className={styles.textInput}
                           />
-                          <input
+                          <FloatingInput
                             type="text"
-                            placeholder={ui.lastName}
+                            label={ui.lastName}
                             value={p.lastName}
                             onChange={(e) => updatePassenger(i, { lastName: e.target.value })}
-                            className={styles.textInput}
                           />
                         </div>
                       )}

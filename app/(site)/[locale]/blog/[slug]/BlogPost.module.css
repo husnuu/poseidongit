@@ -108,17 +108,11 @@
 .title {
   font-family: var(--font-family-title, var(--font-family)), sans-serif;
   font-weight: 900;
-  font-size: 2rem;
+  font-size: var(--fs-page-title);
   line-height: 1.2;
   text-transform: uppercase;
   color: var(--primary, #2168b8);
   margin: 0 0 16px 0;
-}
-
-@media (min-width: 640px) {
-  .title {
-    font-size: 2.5rem;
-  }
 }
 
 .lead {

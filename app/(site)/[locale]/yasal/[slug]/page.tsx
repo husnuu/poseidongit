@@ -6,7 +6,6 @@ import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
 import {
   legalPageComponentsForContent,
-  TITLE_FONT,
   BODY_FONT,
   TEXT_COLOR,
 } from '@/components/legal/legalPortableComponents'
@@ -166,8 +165,7 @@ export default async function YasalSayfaPage({
       <article className="mx-auto max-w-3xl px-4 py-10 md:py-16">
         <header className="mb-10 text-center">
           <h1
-            className="m-0 text-[29px] uppercase leading-[1.15] sm:text-[31px] md:text-[35px] lg:text-[39px] pageHeroTitleStroke"
-            style={{ fontFamily: TITLE_FONT, fontWeight: 800, color: 'var(--primary, #2168b8)' }}
+            className="pageSectionHeading"
           >
             {page.title}
           </h1>

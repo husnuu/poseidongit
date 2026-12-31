@@ -1,8 +1,5 @@
-'use client'
-
-import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import HomeCardStrip from '@/components/home/HomeCardStrip'
 import FerryRouteCard, { type FerryRouteListItem } from '@/components/ferry/FerryRouteCard'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
@@ -43,54 +40,21 @@ const TEXTS: Record<
 
 /** Anasayfa: "Özel tekne kiralama" bölümünün altında feribot hattı kartları (PopularYachtsSection ile aynı kaydırmalı düzen). */
 export default function HomeFerrySection({ routes, locale = 'tr' }: { routes: FerryRouteListItem[]; locale?: SiteLocale }) {
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const [activeDot, setActiveDot] = useState(0)
   const t = TEXTS[locale] ?? TEXTS.tr
-
-  const scrollBy = (dx: number) => scrollRef.current?.scrollBy({ left: dx, behavior: 'smooth' })
-
-  const scrollToIndex = (index: number) => {
-    const el = scrollRef.current
-    const card = el?.children[index] as HTMLElement | undefined
-    if (!el || !card) return
-    el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' })
-  }
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const onScroll = () => {
-      const cards = Array.from(el.children) as HTMLElement[]
-      let closest = 0
-      let closestDist = Infinity
-      cards.forEach((card, i) => {
-        const dist = Math.abs(card.offsetLeft - el.offsetLeft - el.scrollLeft)
-        if (dist < closestDist) {
-          closestDist = dist
-          closest = i
-        }
-      })
-      setActiveDot(closest)
-    }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    onScroll()
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [routes.length])
 
   if (routes.length === 0) return null
 
   return (
-    /* Üst boşluk az: hemen üstündeki tekne bölümü zaten pb-16 ile bitiyor. */
-    <section className="w-full bg-white pb-12 pt-2 md:pb-16 md:pt-4" aria-labelledby="home-ferry-heading">
+    <section className="w-full bg-white py-14 md:py-20" aria-labelledby="home-ferry-heading">
       <div className="mx-auto max-w-[1200px] px-4">
         <header className="mb-10 text-center md:mb-12">
           <h2
             id="home-ferry-heading"
-            className="mb-3 text-[28px] font-black uppercase leading-[1.15] sm:text-[32px] md:text-[36px] lg:text-[40px]"
+            className="mb-3 text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2]"
             style={{
               fontFamily: 'var(--font-family-title, var(--font-family))',
               fontWeight: 900,
-              WebkitTextStroke: '0.6px currentColor',
+              WebkitTextStroke: '0.4px currentColor',
               color: 'var(--primary, #2168b8)',
             }}
           >
@@ -98,60 +62,13 @@ export default function HomeFerrySection({ routes, locale = 'tr' }: { routes: Fe
           </h2>
         </header>
 
-        <div className="relative">
-          <div
-            ref={scrollRef}
-            role="region"
-            aria-label={t.listAria}
-            tabIndex={0}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 pl-0 pr-2 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] md:pl-14 md:pr-14 [&::-webkit-scrollbar]:hidden"
-          >
-            {routes.map((route) => (
-              <div key={route._id} className="w-[min(88vw,320px)] shrink-0 snap-start sm:w-[320px] md:w-[350px]">
-                <FerryRouteCard route={route} locale={locale} />
-              </div>
-            ))}
-          </div>
+        <HomeCardStrip label={t.listAria} prevLabel={t.prev} nextLabel={t.next}>
+          {routes.map((route) => (
+            <FerryRouteCard key={route._id} route={route} locale={locale} />
+          ))}
+        </HomeCardStrip>
 
-          <button
-            type="button"
-            onClick={() => scrollBy(-336)}
-            className="pointer-events-auto absolute left-0 top-1/2 z-10 hidden h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-md transition hover:bg-zinc-50 md:flex"
-            style={{ color: 'var(--primary, #2168b8)' }}
-            aria-label={t.prev}
-          >
-            <ChevronLeft className="h-6 w-6" strokeWidth={2} aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollBy(336)}
-            className="pointer-events-auto absolute right-0 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-md transition hover:bg-zinc-50 md:flex"
-            style={{ color: 'var(--primary, #2168b8)' }}
-            aria-label={t.next}
-          >
-            <ChevronRight className="h-6 w-6" strokeWidth={2} aria-hidden />
-          </button>
-        </div>
-
-        {routes.length > 1 && (
-          <div className="mt-5 flex items-center justify-center gap-2.5" role="tablist" aria-label={t.listAria}>
-            {routes.map((route, i) => (
-              <button
-                key={route._id}
-                type="button"
-                role="tab"
-                aria-selected={i === activeDot}
-                aria-label={route.title ?? `${i + 1}`}
-                onClick={() => scrollToIndex(i)}
-                className={`h-2 rounded-full transition-all duration-300 ease-out ${
-                  i === activeDot ? 'w-6 bg-[var(--primary,#2168b8)]' : 'w-2 bg-[#d4d4d8] hover:bg-[#a1a1aa]'
-                }`}
-              />
-            ))}
-          </div>
-        )}
-
-        <p className="mt-10 text-center md:mt-12">
+        <p className="mt-8 text-center md:mt-10">
           <Link
             href={withLocalePath(locale, '/feribot')}
             className="inline-flex min-h-[48px] items-center justify-center rounded-lg border-2 bg-white px-8 py-3 text-[14px] font-extrabold uppercase tracking-wide shadow-sm transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:text-[15px]"

@@ -4,7 +4,6 @@ import { toursPageQuery } from '@/lib/queries'
 import TourCategoryFilter from '@/components/tours/TourCategoryFilter'
 import { loadToursForLocale } from '@/lib/tours/listForLocale'
 import type { TourListItem } from '@/components/tours/TourCard'
-import styles from './page.module.css'
 
 import type { Metadata } from 'next'
 import { getSiteName, buildItemListSchema } from '@/lib/seo'
@@ -161,17 +160,10 @@ export default async function TurlarPage({ params }: { params: Promise<{ locale:
       <section className="w-full py-14 md:py-20" aria-labelledby="tours-heading">
         <div className="mx-auto max-w-[1200px] px-4">
           <header className="mb-12">
-            <h1 id="tours-heading" className={styles.heading}>
-              {titleTop && <span className={styles.headingLine1}>{titleTop}</span>}
-              {titleTop && titleBottom ? ' ' : null}
-              {titleBottom && <span className={styles.headingLine2}>{titleBottom}</span>}
+            <h1 id="tours-heading" className="pageSectionHeading text-center">
+              {[titleTop, titleBottom].filter(Boolean).join(' ')}
             </h1>
-            <p
-              className="mx-auto mt-6 max-w-2xl text-center text-base leading-relaxed text-zinc-600 sm:text-[18px] sm:leading-[1.65]"
-              style={{ fontFamily: 'var(--font-family)' }}
-            >
-              {TOURS_DESCRIPTION[locale]}
-            </p>
+            <p className="pageSectionLead text-center">{TOURS_DESCRIPTION[locale]}</p>
           </header>
 
           <h2 className="sr-only">{LISTING_HEADINGS.tours[locale]}</h2>

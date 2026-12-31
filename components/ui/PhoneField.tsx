@@ -36,6 +36,8 @@ export interface PhoneFieldProps {
   compact?: boolean
   /** Label border'ın üstünde (Material outlined) */
   variant?: 'default' | 'outlined'
+  /** Etiket hep üstte, ülke seçiminin yanında ince çizgi (iletişim formu). */
+  labelRaised?: boolean
 }
 
 export default function PhoneField({
@@ -51,19 +53,20 @@ export default function PhoneField({
   defaultCountry = 'TR',
   compact = false,
   variant = 'default',
+  labelRaised = false,
 }: PhoneFieldProps) {
   const genId = useId()
   const id = idProp ?? genId
   const [focused, setFocused] = useState(false)
   const hasValue = (value ?? '').trim() !== ''
-  const active = focused || hasValue
+  const active = labelRaised || focused || hasValue
   const isOutlined = variant === 'outlined'
-  const minHeight = compact ? INPUT_HEIGHT_COMPACT : INPUT_HEIGHT
+  const minHeight = compact ? INPUT_HEIGHT_COMPACT : `var(--field-height, ${INPUT_HEIGHT}px)`
 
   return (
     <div className={`relative ${wrapperClassName}`}>
       <div
-        className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''} ${isOutlined ? styles.wrapperOutlined : ''} ${active && !isOutlined && !compact ? styles.wrapperFloating : ''}`}
+        className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''} ${isOutlined ? styles.wrapperOutlined : ''} ${active && !isOutlined && !compact ? styles.wrapperFloating : ''} ${labelRaised ? styles.wrapperDivided : ''}`}
         style={{
           ...WRAPPER_STYLE,
           ...(focused ? FOCUS_STYLE : {}),

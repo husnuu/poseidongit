@@ -40,8 +40,8 @@ export async function getFerryRouteList(locale: SiteLocale): Promise<FerryRouteL
         const rawItem = item as unknown as Record<string, unknown>
         const merged = mergeFerryRouteLocale(rawItem, locale) as unknown as FerryRouteRaw
         // Belge yalnızca Türkçeyse önce kodda elle yazılmış çeviri (feribot sayfasıyla
-        // aynı metinler; bkz. catalogTexts.ts), o da yoksa makine çevirisi. Kart
-        // açıklaması yalnızca Türkçede de varsa doldurulur, kartlar dillerde aynı kalsın.
+        // aynı metinler; bkz. catalogTexts.ts), o da yoksa makine çevirisi.
+        // Belgede kart açıklaması hiç yoksa kodda tanımlı hat metni kullanılır.
         const catalog = catalogTextsFor(item.slug, locale)
         const localized = (
           field: 'title' | 'cardDescription' | 'durationLabel' | 'routeLabel',
@@ -63,7 +63,11 @@ export async function getFerryRouteList(locale: SiteLocale): Promise<FerryRouteL
           _id: merged._id,
           title: (title || merged.title) ?? null,
           slug: merged.slug ?? null,
-          cardDescription: (cardDescription || merged.cardDescription) ?? null,
+          cardDescription:
+            cardDescription ||
+            merged.cardDescription ||
+            getTuryolRoute(item.slug)?.page?.texts[locale]?.cardDescription ||
+            null,
           coverImageUrl: tourCoverImageUrl(merged.mainImage?.asset ?? null),
           coverImageAlt: merged.mainImage?.alt ?? null,
           durationLabel: (durationLabel || merged.durationLabel) ?? null,

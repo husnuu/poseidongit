@@ -32,7 +32,7 @@ export default function FerryPartnership({ locale }: { locale: SiteLocale }) {
           className="h-12 w-auto"
         />
       </div>
-      <p className="m-0 text-[14.5px] leading-relaxed text-[#52525b]">{TEXT[locale] ?? TEXT.tr}</p>
+      <p className="m-0 text-[15px] font-medium leading-relaxed text-[#58595b]">{TEXT[locale] ?? TEXT.tr}</p>
     </div>
   )
 }

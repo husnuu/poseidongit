@@ -47,6 +47,7 @@ import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
 import CoveGallery from '@/components/coves/CoveGallery'
 import CovesGrid from '@/components/coves/CovesGrid'
+import { toTitleCase } from '@/lib/i18n/titleCase'
 
 const opts = { useCdn: false as const }
 
@@ -114,16 +115,6 @@ const ACTIVITY_ICONS: Record<string, LucideIcon> = {
 }
 
 const NUMBER_LOCALE: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-US', de: 'de-DE', ru: 'ru-RU' }
-
-/** Sanity'de tamamı büyük harfle girilmiş başlıkları ("EŞEK ADASI") arama
-    sonuçları için kelime başı büyük hale getirir ("Eşek Adası"). */
-function toTitleCase(value: string, numberLocale: string): string {
-  const t = value.trim()
-  if (t !== t.toLocaleUpperCase(numberLocale)) return t
-  return t
-    .toLocaleLowerCase(numberLocale)
-    .replace(/(^|[\s(\-/])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase(numberLocale))
-}
 
 async function fetchCove(slug: string): Promise<CoveDetail | null> {
   try {
@@ -255,7 +246,7 @@ const blockComponents = {
     ),
     h2: ({ children }: { children?: React.ReactNode }) => (
       <h2
-        className="mb-3 mt-8 text-[21px] font-extrabold uppercase leading-snug text-[var(--secondary,#131719)] first:mt-0 sm:text-[24px]"
+        className="mb-3 mt-8 text-[19px] font-extrabold uppercase leading-snug text-[var(--secondary,#131719)] first:mt-0 sm:text-[21px]"
         style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
       >
         {children}
@@ -396,7 +387,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
       const m = mergeCoveForLocale(r, locale) as unknown as OtherCove
       const s = coveSlugForLocale(r, locale)
       if (!s) return null
-      const t = m.title?.trim() || ui.defaultCoveTitle
+      const t = toTitleCase(m.title?.trim() || ui.defaultCoveTitle, numberLocale)
       return {
         id: m._id,
         title: t,
@@ -471,13 +462,13 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                 </span>
               )}
               <h1
-                className="m-0 text-[32px] font-black uppercase leading-[1.05] tracking-[-0.01em] text-[var(--secondary,#131719)] sm:text-[44px] md:text-[52px]"
+                className="m-0 text-[length:var(--fs-page-title)] font-black uppercase leading-[1.2] text-[var(--primary,#2168b8)]"
                 style={headingFont}
               >
                 {upper(title)}
               </h1>
               {cove.description?.trim() && (
-                <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-color,#58595b)] sm:text-[18px]">
+                <p className="mt-4 text-[16px] leading-relaxed text-[var(--text-color,#58595b)] sm:text-[17px]">
                   {cove.description.trim()}
                 </p>
               )}
@@ -693,7 +684,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                 <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </Link>
             </div>
-            <CovesGrid items={others} noImageLabel={ui.noImage} detailHint={ui.exploreLabel} showIndex={false} />
+            <CovesGrid items={others} noImageLabel={ui.noImage} detailHint={ui.exploreLabel} />
           </div>
         </section>
       )}

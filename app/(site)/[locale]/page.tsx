@@ -284,6 +284,7 @@ type PopularYachtsSectionRaw = {
       cabins?: number | null
       capacity?: number | null
       buildYear?: number | null
+      crew?: string | null
     } | null
     mainImage?: { asset?: { _ref: string }; alt?: string | null } | null
   }> | null
@@ -496,6 +497,7 @@ async function mapPopularYachtsSection(
               cabins: spec.cabins ?? undefined,
               capacity: spec.capacity ?? undefined,
               buildYear: spec.buildYear ?? undefined,
+              crew: spec.crew ?? undefined,
             }
       const [badges, locationTitle, included] = await Promise.all([
         translateTextArray(y.badges, locale),
@@ -508,6 +510,7 @@ async function mapPopularYachtsSection(
         slug: y.slug ?? null,
         locationTitle: locationTitle || y.locationTitle || null,
         locationSlug: y.locationSlug ?? null,
+        marina: y.marina ?? null,
         coverImageUrl: y.mainImage?.asset ? urlFor(y.mainImage.asset).width(900).height(720).auto('format').url() : null,
         coverImageAlt: y.mainImage?.alt ?? null,
         // yachtType teknik bir enum anahtarı (gulet/motoryacht/sailing/…) — ikon seçiminde
@@ -790,6 +793,7 @@ function flattenHomeReviews(
   })
 
   const items: HomeReviewItem[] = []
+  const seen = new Set<string>()
   let ratingSum = 0
   let ratingCount = 0
   let totalCount = 0
@@ -805,10 +809,13 @@ function flattenHomeReviews(
     }
     for (const it of row.reviewsSection?.items ?? []) {
       if (!it?.name || !it?.description) continue
+      // Aynı Google yorumu birden fazla tura eklenmiş olabilir; listede bir kez gösterilir.
+      const key = `${it.name.trim()}|${it.description.trim().slice(0, 40)}`.toLocaleLowerCase('tr-TR')
+      if (seen.has(key)) continue
+      seen.add(key)
       items.push({
         id: `${row._id}-${items.length}`,
         name: it.name,
-        dateLabel: it.title ?? null,
         description: it.description,
         rating: typeof it.rating === 'number' ? it.rating : 5,
         avatarUrl: it.avatar?.url ?? null,

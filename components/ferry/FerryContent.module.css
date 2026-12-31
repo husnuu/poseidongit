@@ -1,0 +1,245 @@
+/* Feribot hattı içerik bölümleri: tur sayfasıyla aynı yazı boyu, renk ve telefon
+   aralıkları (--detail-* değişkenleri globals.css'teki .detailPage'den gelir). */
+.text {
+  margin: 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 500;
+  color: #58595b;
+}
+
+.text + .text {
+  margin-top: 16px;
+}
+
+.subheading {
+  margin: 36px 0 18px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+/* ── Fiyat tabloları: kutu yok, ince çizgiler ── */
+.vessels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+.vesselName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #4b4f55;
+}
+
+.vesselName svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  color: #52565c;
+}
+
+.vesselKind {
+  font-size: 15px;
+  font-weight: 500;
+  color: #6b7480;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #58595b;
+}
+
+.table th,
+.table td {
+  padding: 12px 0 12px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: right;
+}
+
+.table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table thead th {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7480;
+  vertical-align: bottom;
+}
+
+.table tbody th {
+  font-weight: 700;
+  color: #4b4f55;
+}
+
+.table td {
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary, #131719);
+}
+
+.rowSub {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7480;
+}
+
+.note {
+  margin: 18px 0 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #6b7480;
+}
+
+/* ── Ada rehberi ── */
+.places {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.placePhoto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.placeName {
+  margin: 14px 0 4px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #4b4f55;
+}
+
+.places + .bullets {
+  margin-top: 28px;
+}
+
+.bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bullets li {
+  position: relative;
+  padding-left: 34px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #58595b;
+}
+
+.bullets li::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: calc(0.8em - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary, #2168b8);
+}
+
+.bullets strong {
+  font-weight: 700;
+}
+
+.credits {
+  margin: 28px 0 0;
+  font-family: var(--font-family), sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #7b8794;
+}
+
+.credits a {
+  color: inherit;
+}
+
+.credits a:hover {
+  text-decoration: underline;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .places {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .bullets {
+    gap: var(--detail-list-gap, 14px);
+  }
+
+  .bullets li {
+    padding-left: 28px;
+    line-height: var(--detail-leading, 1.6);
+  }
+
+  .bullets li::before {
+    left: 4px;
+  }
+
+  .table {
+    font-size: 15px;
+  }
+
+  .table th,
+  .table td {
+    padding: 13px 0 13px 8px;
+  }
+
+  .table thead th {
+    font-size: 13px;
+  }
+
+  .rowSub {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 13px;
+  }
+}

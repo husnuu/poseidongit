@@ -1039,7 +1039,7 @@ export const homePageHeroQuery = `*[_type == "homePage"][0] {
       marina,
       "locationTitle": location->title,
       "locationSlug": location->slug.current,
-      specifications{ length, cabins, capacity, buildYear },
+      specifications{ length, cabins, capacity, buildYear, crew },
       mainImage{ asset, alt }
     }
   },

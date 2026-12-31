@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 function Hero({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="relative overflow-hidden bg-[linear-gradient(180deg,#e3f0fb_0%,#eef6fd_100%)] px-5 pb-24 pt-12 text-center sm:pb-28 sm:pt-16">
-      <h1 className="mx-auto max-w-[620px] text-[26px] font-extrabold leading-[1.2] text-[#131719] [-webkit-text-stroke:0.3px_currentColor] sm:text-[34px]">
+      <h1 className="mx-auto max-w-[620px] text-[length:var(--fs-page-title)] font-extrabold leading-[1.2] text-[#131719] [-webkit-text-stroke:0.3px_currentColor]">
         {title}
       </h1>
       {sub ? <p className="mx-auto mt-3 max-w-[560px] text-[15px] text-[#4a5561] sm:text-base">{sub}</p> : null}

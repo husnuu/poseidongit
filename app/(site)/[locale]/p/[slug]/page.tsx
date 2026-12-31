@@ -85,7 +85,7 @@ export default async function PartnerMiniPage({ params }: PageProps) {
             <img src={partner.logoData} alt="" className="mb-4 h-20 w-20 rounded-xl bg-white object-contain p-1.5 shadow-sm" />
           )}
           <h1
-            className="break-words text-[28px] font-extrabold leading-tight text-[#131719] md:text-[38px]"
+            className="break-words text-[length:var(--fs-page-title)] font-extrabold leading-tight text-[#131719]"
             style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
           >
             {partner.name}

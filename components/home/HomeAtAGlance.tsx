@@ -188,8 +188,8 @@ export default function HomeAtAGlance({
         <div className="text-center lg:col-start-1 lg:row-start-1 lg:text-left">
           <h2
             id="home-glance-heading"
-            className="m-0 text-[28px] font-black uppercase leading-[1.15] text-[var(--secondary,#131719)] [text-wrap:balance] sm:text-[32px] md:text-[36px] lg:text-[40px]"
-            style={{ fontFamily: 'var(--font-family-title, var(--font-family))', fontWeight: 900, WebkitTextStroke: '0.6px currentColor' }}
+            className="m-0 text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2] text-[var(--secondary,#131719)] [text-wrap:balance]"
+            style={{ fontFamily: 'var(--font-family-title, var(--font-family))', fontWeight: 900, WebkitTextStroke: '0.4px currentColor' }}
           >
             {copy.heading}
           </h2>

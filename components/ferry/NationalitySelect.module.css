@@ -9,11 +9,10 @@
   gap: 10px;
   width: 100%;
   min-width: 0;
-  height: 46px;
-  min-height: 44px;
+  height: 56px;
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  border: 2px solid #e2e2e5;
   background: #fff;
   cursor: pointer;
   text-align: left;
@@ -23,8 +22,7 @@
 .trigger:focus-visible,
 .trigger[aria-expanded='true'] {
   outline: none;
-  border-color: var(--primary, #2168b8);
-  box-shadow: 0 0 0 2px rgba(var(--primary-rgb, 33, 104, 184), 0.12);
+  border-color: #7b8794;
 }
 
 .flag {

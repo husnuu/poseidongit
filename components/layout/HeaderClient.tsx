@@ -42,47 +42,52 @@ const WISHLIST_LABELS: Record<
     close: string
     groupTour: string
     groupYacht: string
+    groupFerry: string
   }
 > = {
   tr: {
     open: 'Favoriler',
     title: 'KAYDEDİLENLER',
     emptyTitle: 'Henüz bir şey kaydetmediniz.',
-    emptyBody: 'Bir tur veya yatın üzerindeki kalbe dokunarak buraya kaydedin.',
+    emptyBody: 'Bir tur, yat veya feribotun üzerindeki kalbe dokunarak buraya kaydedin.',
     remove: 'Kaldır',
     close: 'Kapat',
     groupTour: 'TURLAR',
     groupYacht: 'TEKNELER',
+    groupFerry: 'FERİBOTLAR',
   },
   en: {
     open: 'Wishlist',
     title: 'SAVED',
     emptyTitle: "You haven't saved anything yet.",
-    emptyBody: 'Tap the heart on a tour or yacht to save it here.',
+    emptyBody: 'Tap the heart on a tour, yacht or ferry to save it here.',
     remove: 'Remove',
     close: 'Close',
     groupTour: 'TOURS',
     groupYacht: 'YACHTS',
+    groupFerry: 'FERRIES',
   },
   de: {
     open: 'Merkliste',
     title: 'GESPEICHERT',
     emptyTitle: 'Noch nichts gespeichert.',
-    emptyBody: 'Tippen Sie auf das Herz einer Tour oder Yacht, um sie hier zu speichern.',
+    emptyBody: 'Tippen Sie auf das Herz einer Tour, Yacht oder Fähre, um sie hier zu speichern.',
     remove: 'Entfernen',
     close: 'Schließen',
     groupTour: 'TOUREN',
     groupYacht: 'YACHTEN',
+    groupFerry: 'FÄHREN',
   },
   ru: {
     open: 'Избранное',
     title: 'СОХРАНЁННОЕ',
     emptyTitle: 'Вы ещё ничего не сохранили.',
-    emptyBody: 'Нажмите на сердечко у тура или яхты, чтобы сохранить его здесь.',
+    emptyBody: 'Нажмите на сердечко у тура, яхты или парома, чтобы сохранить его здесь.',
     remove: 'Удалить',
     close: 'Закрыть',
     groupTour: 'ТУРЫ',
     groupYacht: 'ЯХТЫ',
+    groupFerry: 'ПАРОМЫ',
   },
 }
 
@@ -595,6 +600,7 @@ export default function HeaderClient({
   const wishlistGroups: { label: string; items: WishlistItem[] }[] = [
     { label: WISHLIST_LABELS[locale].groupTour, items: wishlistItems.filter((i) => i.type === 'tour') },
     { label: WISHLIST_LABELS[locale].groupYacht, items: wishlistItems.filter((i) => i.type === 'yacht') },
+    { label: WISHLIST_LABELS[locale].groupFerry, items: wishlistItems.filter((i) => i.type === 'ferry') },
   ].filter((g) => g.items.length > 0)
 
   const AnnouncementIcon = announcementIconComponent(announcementBar?.icon)

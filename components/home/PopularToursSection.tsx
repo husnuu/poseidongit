@@ -2,7 +2,8 @@
 
 import { useRef, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import HomeCardStrip from '@/components/home/HomeCardStrip'
+import { TOUR_ARROW_LABELS } from '@/components/OtherToursSection'
 import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
 import type { SiteLocale } from '@/lib/i18n/config'
@@ -22,16 +23,14 @@ type PopularToursSectionProps = {
 }
 
 const DEFAULT_HEADING_CLASS =
-  'text-[28px] font-black uppercase leading-[1.15] mb-6 sm:text-[32px] md:text-[36px] lg:text-[40px]'
+  'text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2]'
 
 export default function PopularToursSection({
   data,
   locale = 'tr',
 }: PopularToursSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     const el = sectionRef.current
@@ -46,27 +45,6 @@ export default function PopularToursSection({
     return () => observer.disconnect()
   }, [])
 
-  const itemCount = data?.items?.length ?? 0
-
-  const handleScroll = () => {
-    const el = scrollRef.current
-    if (!el || itemCount <= 1) return
-    const maxScroll = el.scrollWidth - el.clientWidth
-    if (maxScroll <= 0) return
-    const ratio = el.scrollLeft / maxScroll
-    const idx = Math.round(ratio * (itemCount - 1))
-    setActiveIndex(Math.max(0, Math.min(itemCount - 1, idx)))
-  }
-
-  const scrollDesktop = (dir: 1 | -1) => {
-    const el = scrollRef.current
-    if (!el) return
-    const card = el.children[0] as HTMLElement | undefined
-    // +16: şerit boşluğu (gap-4) — kart genişliğiyle birlikte güncellenmeli.
-    const amount = card ? card.offsetWidth + 16 : el.clientWidth * 0.8
-    el.scrollBy({ left: amount * dir, behavior: 'smooth' })
-  }
-
   if (!data?.enabled || !data?.items?.length) return null
 
   const { title, items } = data
@@ -76,8 +54,7 @@ export default function PopularToursSection({
   return (
     <section
       ref={sectionRef}
-      // Referans: bölümün kendi açık nane zemini (rgb 234,251,247) + altta "Tüm turları görüntüle"
-      className={`w-full bg-white transition-all duration-300 ease-out pt-14 pb-12 md:pt-20 md:pb-16`}
+      className="w-full bg-[#edfaf7] py-14 transition-all duration-300 ease-out md:py-20"
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? 'translateY(0)' : 'translateY(10px)',
@@ -85,14 +62,14 @@ export default function PopularToursSection({
       aria-labelledby="popular-tours-heading"
     >
       <div className="mx-auto max-w-[1200px] px-4">
-        <header className="mb-6 text-center md:mb-12">
+        <header className="mb-10 text-center md:mb-12">
           <h2
             id="popular-tours-heading"
             className={DEFAULT_HEADING_CLASS}
             style={{
               fontFamily: 'var(--font-family-title, var(--font-family))',
               fontWeight: 900,
-              WebkitTextStroke: '0.6px currentColor',
+              WebkitTextStroke: '0.4px currentColor',
               color: 'var(--primary, #2168b8)',
             }}
           >
@@ -100,75 +77,22 @@ export default function PopularToursSection({
           </h2>
         </header>
 
-        {/* Tek kart şeridi (eskiden mobil + masaüstü için iki kez render ediliyordu —
-            DOM iki katına çıkıyor, her tur başlığı sayfada iki kez geçiyordu).
-            Mobil: %86 genişlikte swipe kartlar + nokta göstergesi; masaüstü: 350px
-            kartlar ("Özel Tekne Kiralama" şeridiyle aynı) + oklar. */}
-        <div className="relative">
-          <div
-            ref={scrollRef}
-            onScroll={handleScroll}
-            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {items.map((tour, index) => (
-              <div
-                key={tour._id}
-                className="w-[86%] flex-shrink-0 snap-center transition-all duration-300 ease-out md:w-[350px] md:snap-start"
-                style={{
-                  opacity: visible ? 1 : 0,
-                  transform: visible ? 'translateY(0)' : 'translateY(10px)',
-                  transitionDelay: visible ? `${Math.min(index, 8) * 60}ms` : '0ms',
-                }}
-              >
-                <TourCard tour={tour} locale={locale} />
-              </div>
-            ))}
-          </div>
-
-          {items.length > 1 && (
-            /* Sayfalama noktaları (yalnız mobil) — PopularYachtsSection ile birebir
-               aynı spec: gap 10px, 8px nokta, aktif 24px marka mavisi pill. */
-            <div className="mt-5 flex items-center justify-center gap-2.5 md:hidden" aria-hidden>
-              {items.map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-2 rounded-full transition-all duration-300 ease-out ${
-                    i === activeIndex ? 'w-6 bg-[var(--primary,#2168b8)]' : 'w-2 bg-[#d4d4d8]'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {items.length > 3 && (
-            <>
-              <button
-                type="button"
-                onClick={() => scrollDesktop(-1)}
-                aria-label="Önceki turlar"
-                className="absolute left-0 top-[38%] z-10 hidden h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-md transition duration-200 hover:scale-110 hover:bg-zinc-50 lg:flex"
-                style={{ color: 'var(--primary, #2168b8)' }}
-              >
-                <ChevronLeft className="h-6 w-6" strokeWidth={2} aria-hidden />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollDesktop(1)}
-                aria-label="Sonraki turlar"
-                className="absolute right-0 top-[38%] z-10 hidden h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white shadow-md transition duration-200 hover:scale-110 hover:bg-zinc-50 lg:flex"
-                style={{ color: 'var(--primary, #2168b8)' }}
-              >
-                <ChevronRight className="h-6 w-6" strokeWidth={2} aria-hidden />
-              </button>
-            </>
-          )}
-        </div>
+        <HomeCardStrip
+          label={titleUpper}
+          prevLabel={TOUR_ARROW_LABELS[locale].prev}
+          nextLabel={TOUR_ARROW_LABELS[locale].next}
+          visible={visible}
+        >
+          {items.map((tour) => (
+            <TourCard key={tour._id} tour={tour} locale={locale} />
+          ))}
+        </HomeCardStrip>
 
         {/* Referans siteki gibi bölümün altında çerçeveli "Tüm turları görüntüle" */}
-        <div className="mt-8 flex justify-center md:mt-12">
+        <div className="mt-8 flex justify-center md:mt-10">
           <Link
             href={withLocalePath(locale, '/turlar')}
-            className="inline-flex h-11 w-auto min-w-[180px] items-center justify-center rounded-lg border-2 bg-transparent px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
+            className="inline-flex h-11 w-auto min-w-[180px] items-center justify-center rounded-lg border-2 bg-white px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
             style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
           >
             {VIEW_ALL_TOURS_LABEL[locale]}

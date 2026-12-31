@@ -59,6 +59,7 @@ export default function ReviewExcerptStrip({
   // aynı mekanik — body'ye eklenen portal konteyneri.
   useEffect(() => {
     const el = document.createElement('div')
+    el.className = 'siteFontScope'
     document.body.appendChild(el)
     setPortalEl(el)
     return () => {

@@ -70,17 +70,17 @@ const FloatingInput = forwardRef<HTMLInputElement, FloatingInputProps>(function 
 
   const active = labelRaised || focused || effectiveHasValue
   const isOutlined = variant === 'outlined'
-  const height = compact ? INPUT_HEIGHT_COMPACT : INPUT_HEIGHT
+  const height = compact ? INPUT_HEIGHT_COMPACT : `var(--field-height, ${INPUT_HEIGHT}px)`
   const paddingX = compact ? 11 : 14
-  const paddingTop = isOutlined ? (compact ? 13 : 18) : (compact ? 12 : 18)
+  const paddingTop = isOutlined ? (compact ? 13 : 18) : (compact ? 12 : 'var(--field-value-top, 18px)')
   const paddingBottom = compact ? 5 : 7
   /* En az 16px: mobilde (iOS) focus’ta zoom’u engeller */
   const inputFontSize = 16
   /* Sol üstte, kutunun kenarının içinde (border içi) */
   const labelInsetTop = compact ? 7 : 9
   const labelInsetLeft = paddingX
-  const labelFontSizeActive = 11
-  const labelFontSizeInactive = compact ? 13 : 13
+  const labelFontSizeActive = compact ? 11 : 'var(--field-label-size-raised, 11px)'
+  const labelFontSizeInactive = compact ? 13 : 'var(--field-label-size, 13px)'
 
   const outlinedActive = isOutlined && active
 

@@ -17,7 +17,6 @@ import {
 } from '@/lib/yachtDepositCharter'
 import YachtDepositCheckoutForm from '@/components/yacht/YachtDepositCheckoutForm'
 import YachtDepositCharterSummary from '@/components/yacht/YachtDepositCharterSummary'
-import listStyles from '../turlar/page.module.css'
 
 type PageData = YachtDepositPageData & {
   formOverlay?: Record<string, unknown> | null
@@ -102,13 +101,13 @@ export default async function YachtDepositPage({
       >
         <div className="mx-auto max-w-[1200px] px-4">
           <header className="mb-8 max-w-2xl">
-            <h1 id="yacht-deposit-heading" className={listStyles.heading}>
-              <span className={listStyles.headingLine1}>{titleTop}</span>
+            <h1 id="yacht-deposit-heading" className="pageSectionHeading">
+              {titleTop}
               {' '}
-              <span className={listStyles.headingLine2}>{titleBottom}</span>
+              {titleBottom}
             </h1>
             <p
-              className="mt-4 md:mt-6 text-base md:text-lg leading-relaxed text-black/70 whitespace-pre-wrap"
+              className="text-base leading-relaxed text-[var(--text-color,#58595b)] md:text-[17px] whitespace-pre-wrap"
               style={{ fontFamily: 'var(--font-family)' }}
             >
               {intro}

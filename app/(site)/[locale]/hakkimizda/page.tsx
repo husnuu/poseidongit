@@ -83,7 +83,7 @@ const defaultBlockComponents = {
     ),
     h2: ({ children }: { children?: React.ReactNode }) => (
       <h2
-        className="text-[24px] leading-[1.3] mb-4 mt-2"
+        className="text-[21px] leading-[1.3] mb-4 mt-2"
         style={headingBase}
       >
         {children}
@@ -452,7 +452,7 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
                     suffix={item.suffix}
                     numberLocale={numberLocale}
                     useGrouping={item.useGrouping}
-                    className="text-[30px] font-black leading-none tabular-nums sm:text-[38px]"
+                    className="text-[26px] font-black leading-none tabular-nums sm:text-[30px]"
                     style={{ fontFamily: 'var(--font-family-title, var(--font-family))', color: 'var(--secondary, #131719)' }}
                   />
                   <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--muted, #81848b)' }}>
@@ -591,7 +591,7 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
         <section className="w-full py-12 md:py-16">
           <div className="mx-auto max-w-[1200px] px-4">
             {data.sectionTitle && (
-              <h2 className="pageSectionHeading text-center">{toHeadingUpper(data.sectionTitle)}</h2>
+              <h2 className="pageSectionHeading text-center" style={{ fontSize: 'var(--fs-section-title)' }}>{toHeadingUpper(data.sectionTitle)}</h2>
             )}
             {data.sectionSubtitle && (
               <p className="pageSectionLead mb-8 text-center">{data.sectionSubtitle}</p>
@@ -665,7 +665,7 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
               </span>
             )}
             <h2
-              className="m-0 max-w-[18ch] text-[28px] font-black uppercase leading-tight text-white sm:max-w-none sm:text-[38px]"
+              className="m-0 max-w-[18ch] text-[length:var(--fs-section-title)] font-black uppercase leading-tight text-white sm:max-w-none"
               style={{ fontFamily: 'var(--font-family-title, var(--font-family))', WebkitTextStroke: '0.5px currentColor' }}
             >
               {ui.ctaTitle}

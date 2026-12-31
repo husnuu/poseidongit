@@ -15,6 +15,7 @@ export function mapSanityYachtToHomeCard(
     slug: row.slug,
     locationTitle: row.locationTitle,
     locationSlug: row.locationSlug,
+    marina: row.marina ?? null,
     coverImageUrl: safeSanityImageUrl(row.mainImage?.asset ?? undefined, (b) =>
       b.width(900).height(720)
     ),

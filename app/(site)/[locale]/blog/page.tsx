@@ -160,7 +160,7 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
       <StandardPageLd type="CollectionPage" locale={locale} path="/blog" name={heroTitle} description={leadText || undefined} />
       <section className={styles.hero}>
         <div className={styles.heroContainer}>
-          <h1 className={styles.heroH1}>{heroTitle}</h1>
+          <h1 className="pageSectionHeading text-center">{heroTitle}</h1>
           <p className={styles.heroLead}>{leadText}</p>
         </div>
       </section>

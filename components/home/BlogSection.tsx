@@ -207,13 +207,13 @@ export default function BlogSection({
               id="blog-section-heading"
               className={
                 compact
-                  ? 'mb-0 text-[21px] font-extrabold uppercase leading-[1.2] tracking-[0.01em] sm:text-[23px] md:text-[26px]'
-                  : 'm-0 text-[28px] font-black uppercase leading-[1.15] sm:text-[32px] md:text-[36px] lg:text-[40px]'
+                  ? 'mb-0 text-[length:var(--fs-section-title)] font-extrabold uppercase leading-[1.2] tracking-[0.01em]'
+                  : 'm-0 text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2]'
               }
               style={{
                 fontFamily: 'var(--font-family-title, var(--font-family))',
                 fontWeight: compact ? 800 : 900,
-                WebkitTextStroke: compact ? undefined : '0.6px currentColor',
+                WebkitTextStroke: compact ? undefined : '0.4px currentColor',
                 color: compact ? 'var(--secondary, #131719)' : 'var(--primary, #2168b8)',
               }}
             >
@@ -282,7 +282,7 @@ export default function BlogSection({
             <button
               type="button"
               onClick={scrollPrev}
-              className={`pointer-events-auto absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-zinc-50 md:flex ${compact ? 'left-0 h-11 w-11 -translate-x-1 border border-zinc-200 shadow-md' : '-left-7 h-14 w-14 shadow-[0_6px_20px_rgba(19,23,25,0.18)]'}`}
+              className={`pointer-events-auto absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-zinc-50 md:flex ${compact ? 'left-0 h-11 w-11 -translate-x-1 border border-zinc-200 shadow-md' : '-left-4 h-14 w-14 shadow-[0_6px_20px_rgba(19,23,25,0.18)]'}`}
               style={{ color: 'var(--primary, #2168b8)' }}
               aria-label="Önceki yazılar"
             >
@@ -294,7 +294,7 @@ export default function BlogSection({
             <button
               type="button"
               onClick={scrollNext}
-              className={`pointer-events-auto absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-zinc-50 md:flex ${compact ? 'right-0 h-11 w-11 translate-x-1 border border-zinc-200 shadow-md' : '-right-7 h-14 w-14 shadow-[0_6px_20px_rgba(19,23,25,0.18)]'}`}
+              className={`pointer-events-auto absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-zinc-50 md:flex ${compact ? 'right-0 h-11 w-11 translate-x-1 border border-zinc-200 shadow-md' : '-right-4 h-14 w-14 shadow-[0_6px_20px_rgba(19,23,25,0.18)]'}`}
               style={{ color: 'var(--primary, #2168b8)' }}
               aria-label="Sonraki yazılar"
             >

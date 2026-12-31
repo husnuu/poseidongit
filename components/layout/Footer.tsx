@@ -702,7 +702,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
               {/* Tek satır yalnızca kısa TR/EN başlıkta; RU/DE başlık sütuna sığmayıp
                   yandaki sütunun başlığının üstüne biniyordu. */}
               <p
-                className={`mb-6 text-xl font-black uppercase tracking-wide text-white md:text-2xl ${locale === 'tr' || locale === 'en' ? 'lg:whitespace-nowrap' : ''}`}
+                className={`mb-6 text-[17px] font-black uppercase tracking-wide text-white md:text-[18px] ${locale === 'tr' || locale === 'en' ? 'lg:whitespace-nowrap' : ''}`}
               >
                 {POPULAR_TOURS_TITLE[locale]}
               </p>
@@ -723,7 +723,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
           )}
 
           <div className="lg:pl-6 xl:pl-10">
-            <p className="mb-6 text-xl font-black uppercase tracking-wide text-white md:text-2xl">
+            <p className="mb-6 text-[17px] font-black uppercase tracking-wide text-white md:text-[18px]">
               {exploreTitle}
             </p>
             <ul className="space-y-4">
@@ -750,7 +750,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
 
           {showBragSection ? (
             <div>
-              <p className="mb-6 text-xl font-black uppercase tracking-wide text-white md:text-2xl">
+              <p className="mb-6 text-[17px] font-black uppercase tracking-wide text-white md:text-[18px]">
                 {bragTitle}
               </p>
               <div className="grid grid-cols-2 gap-5">
@@ -787,7 +787,7 @@ export default async function Footer({ locale }: { locale: SiteLocale }) {
             </div>
           ) : null}
           <div>
-            <p className="mb-6 text-xl font-black uppercase tracking-wide text-white md:text-2xl">
+            <p className="mb-6 text-[17px] font-black uppercase tracking-wide text-white md:text-[18px]">
               {MEMBERSHIPS_TITLE[locale]}
             </p>
             <div className="grid grid-cols-2 gap-4">

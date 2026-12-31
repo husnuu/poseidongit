@@ -32,14 +32,6 @@ type FaqPageData = {
   sections?: FaqSection[] | null
 }
 
-/** Başlığı kelimelere bölüp yarısı lacivert (blog line1), yarısı siyah (blog line2) */
-function splitHeadingForBlogStyle(heading: string): [string, string] {
-  const words = heading.trim().split(/\s+/).filter(Boolean)
-  if (words.length <= 1) return [heading, '']
-  const mid = Math.ceil(words.length / 2)
-  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]
-}
-
 /** Sanity'de SSS sayfası tek dilde tutuluyor; diğer dillerde anlık makine
  * çevirisiyle gösterilir (Sanity'e yazılmaz). Aksi halde /en/faq, /de/faq
  * ve /ru/faq aynı metni taşıyan kopya sayfalar olarak indekslenir. */
@@ -181,20 +173,16 @@ export default async function SikSorulanlarPage({
     : null
   const coverImageAlt = cover?.image?.alt ?? 'Sık Sorulanlar kapak'
 
-  const [headingLine1, headingLine2] = cover?.heading
-    ? splitHeadingForBlogStyle(cover.heading)
-    : ['', '']
-
   return (
     <div className="min-h-screen bg-white">
       {faqPageSchema && <JsonLd data={faqPageSchema} />}
       <StandardPageLd type="WebPage" locale={locale} path="/sik-sorulanlar" name={cover?.heading?.trim() || FAQ_FALLBACK[locale].title} />
-      {/* Kapak – blog sayfası gibi: başlık kelimelerin yarısı lacivert, yarısı siyah */}
-      <section
-        className="relative w-full min-h-[320px] md:min-h-[400px] flex flex-col justify-end overflow-hidden"
-        aria-label="Sayfa kapağı"
-      >
-        {coverImageUrl && (
+      {/* Kapak fotoğrafı varsa üzerinde, yoksa diğer sayfalardaki gibi ortalı sade başlık. */}
+      {coverImageUrl ? (
+        <section
+          className="relative flex min-h-[320px] w-full flex-col justify-end overflow-hidden md:min-h-[400px]"
+          aria-label="Sayfa kapağı"
+        >
           <div className="absolute inset-0">
             <Image
               src={coverImageUrl}
@@ -205,37 +193,26 @@ export default async function SikSorulanlarPage({
               sizes="100vw"
             />
           </div>
-        )}
-        <div
-          className={`absolute inset-0 ${coverImageUrl ? 'bg-gradient-to-t from-black/80 via-black/40 to-black/25' : 'bg-[var(--secondary)]'}`}
-          aria-hidden
-        />
-
-        <div className="relative z-10 w-full max-w-[1200px] mx-auto px-4 pb-12 pt-24 md:pb-16 md:pt-28">
-          {cover?.heading && (
-            <h1
-              className="max-w-[98%] text-[40px] font-black uppercase leading-[1.15] md:text-[52px] lg:text-[60px] flex flex-wrap gap-x-2 gap-y-0"
-              style={{
-                fontFamily: 'var(--font-family), sans-serif',
-                fontWeight: 900,
-                textShadow: coverImageUrl ? '0 4px 12px rgba(0, 0, 0, 0.25)' : 'none',
-              }}
-            >
-              <span style={{ color: coverImageUrl ? 'white' : 'var(--primary)' }}>{headingLine1}</span>
-              {/* Arama motorları başlığı "Güvenle Planlayın" diye okusun (flex gap görsel boşluk, metin boşluğu değil). */}
-              {headingLine2 ? ' ' : null}
-              {headingLine2 && (
-                <span style={{ color: coverImageUrl ? 'rgba(255,255,255,0.92)' : 'white' }}>{headingLine2}</span>
-              )}
-            </h1>
-          )}
-          {cover?.description && (
-            <p className="mt-4 max-w-2xl text-base text-white/90 md:text-lg">
-              {cover.description}
-            </p>
-          )}
-        </div>
-      </section>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/25" aria-hidden />
+          <div className="relative z-10 mx-auto w-full max-w-[1200px] px-4 pb-12 pt-24 md:pb-16 md:pt-28">
+            {cover?.heading && (
+              <h1 className="pageSectionHeading" style={{ color: '#fff' }}>
+                {cover.heading}
+              </h1>
+            )}
+            {cover?.description && (
+              <p className="mt-4 max-w-2xl text-base text-white/90 md:text-[17px]">{cover.description}</p>
+            )}
+          </div>
+        </section>
+      ) : (
+        (cover?.heading || cover?.description) && (
+          <header className="mx-auto max-w-[980px] px-4 pt-12 text-center md:px-6 md:pt-16">
+            {cover.heading && <h1 className="pageSectionHeading">{cover.heading}</h1>}
+            {cover.description && <p className="pageSectionLead">{cover.description}</p>}
+          </header>
+        )
+      )}
 
       {/* FAQ bölümleri – tur sayfasındaki FAQAccordion, ara başlıklar diğer sayfalardaki gibi */}
       {sections.length > 0 && (

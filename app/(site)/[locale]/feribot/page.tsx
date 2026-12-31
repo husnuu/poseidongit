@@ -6,7 +6,6 @@ import { getFerryRouteList } from '@/lib/ferry/listFerryRoutes'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { isSiteLocale } from '@/lib/i18n/config'
-import styles from './page.module.css'
 import { LISTING_HEADINGS } from '@/lib/i18n/strings/listingHeadings'
 import StandardPageLd from '@/components/seo/StandardPageLd'
 import JsonLd from '@/components/seo/JsonLd'
@@ -50,12 +49,10 @@ export default async function FeribotListPage({ params }: { params: Promise<{ lo
       <section className="w-full py-14 md:py-20" aria-labelledby="ferry-routes-heading">
         <div className="mx-auto max-w-[1200px] px-4">
           <header className="mb-12">
-            <h1 id="ferry-routes-heading" className={styles.heading}>
-              <span className={styles.headingLine1}>{ui.listHeadingTop}</span>
-              {' '}
-              <span className={styles.headingLine2}>{ui.listHeadingBottom}</span>
+            <h1 id="ferry-routes-heading" className="pageSectionHeading text-center">
+              {ui.listHeadingTop} {ui.listHeadingBottom}
             </h1>
-            <p className={styles.subtitle}>{ui.listSubtitle}</p>
+            <p className="pageSectionLead text-center">{ui.listSubtitle}</p>
           </header>
 
           <h2 className="sr-only">{LISTING_HEADINGS.ferries[locale]}</h2>

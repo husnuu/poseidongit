@@ -164,7 +164,7 @@ export default function ContactForm(props: ContactFormProps) {
       />
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="space-y-5"
+        className="space-y-6"
         style={
           {
             fontFamily: 'var(--font-family)',
@@ -174,6 +174,10 @@ export default function ContactForm(props: ContactFormProps) {
             '--field-focus-ring': 'none',
             '--field-radius': '8px',
             '--field-label': '#64748b',
+            '--field-height': '52px',
+            '--field-value-top': '22px',
+            '--field-label-size': '16px',
+            '--field-label-size-raised': '12px',
           } as CSSProperties
         }
         noValidate
@@ -185,7 +189,7 @@ export default function ContactForm(props: ContactFormProps) {
           {...register('name')}
         />
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <FloatingInput
             label={labelGroupSize}
             type="number"
@@ -205,7 +209,7 @@ export default function ContactForm(props: ContactFormProps) {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <FloatingInput
             label={labelEmail}
             type="email"
@@ -221,12 +225,14 @@ export default function ContactForm(props: ContactFormProps) {
             onBlur={() => {}}
             error={errors.phone?.message}
             defaultCountry="TR"
+            labelRaised
           />
         </div>
 
         <FloatingTextarea
           label={labelMessage}
-          rows={8}
+          rows={4}
+          className="min-h-[132px]"
           error={errors.message?.message}
           {...register('message')}
         />
@@ -250,7 +256,7 @@ export default function ContactForm(props: ContactFormProps) {
         <button
           type="submit"
           disabled={status === 'sending' || (!!siteKey && !turnstileToken)}
-          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[linear-gradient(to_right,var(--primary,#2168b8)_0%,#5b8bc4_51%,var(--primary,#2168b8)_100%)] bg-[length:200%_auto] px-8 text-[15px] font-extrabold uppercase text-white transition-[background-position] duration-500 hover:bg-[position:right_center] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-lg bg-[linear-gradient(to_right,#5b8bc4_0%,var(--primary,#2168b8)_50%,#5b8bc4_100%)] bg-[length:200%_auto] px-8 text-[17px] font-extrabold uppercase text-white transition-[background-position] duration-500 hover:bg-[position:right_center] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {status === 'sending' ? (
             <>

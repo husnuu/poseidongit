@@ -78,7 +78,7 @@ const yachtCore = `
     departurePoint,
     "locationTitle": location->title,
     "locationSlug": location->slug.current,
-    specifications{ length, cabins, capacity, buildYear },
+    specifications{ length, cabins, capacity, buildYear, crew },
     mainImage${imageProjection}
   },
   termsAndNotes,
@@ -122,7 +122,7 @@ export const yachtListProjection = `
   departurePoint,
   "locationTitle": location->title,
   "locationSlug": location->slug.current,
-  specifications{ length, cabins, capacity, buildYear },
+  specifications{ length, cabins, capacity, buildYear, crew },
   mainImage${imageProjection}
 `
 

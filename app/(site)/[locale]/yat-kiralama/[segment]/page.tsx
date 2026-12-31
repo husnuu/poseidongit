@@ -12,7 +12,6 @@ import { mapSanityYachtRowsToHomeCards } from '@/lib/mapYachtListItem'
 import YachtDetailView from '@/components/yacht/YachtDetailView'
 import YachtRentalListSection from '@/components/yacht/YachtRentalListSection'
 import { buildYachtDetailMetadata } from '@/lib/yachtMetadata'
-import listStyles from '../../turlar/page.module.css'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
 import { isSiteLocale, type SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
@@ -181,18 +180,13 @@ export default async function YatKiralamaSegmentPage({
         <section className="w-full py-14 md:py-20" aria-labelledby="loc-yachts-heading">
           <div className="mx-auto max-w-[1200px] px-4">
             <header className="mb-12">
-              <h1 id="loc-yachts-heading" className={listStyles.heading}>
-                <span className={listStyles.headingLine1}>{location.title}</span>
+              <h1 id="loc-yachts-heading" className="pageSectionHeading text-center">
+                {location.title}
                 {' '}
-                <span className={listStyles.headingLine2}>{ui.locationHeadingSuffix}</span>
+                {ui.locationHeadingSuffix}
               </h1>
               {location.intro?.trim() && (
-                <p
-                  className="mt-6 text-lg text-black/70 max-w-2xl leading-relaxed whitespace-pre-wrap"
-                  style={{ fontFamily: 'var(--font-family)' }}
-                >
-                  {location.intro.trim()}
-                </p>
+                <p className="pageSectionLead whitespace-pre-wrap text-center">{location.intro.trim()}</p>
               )}
             </header>
             <h2 className="sr-only">{LISTING_HEADINGS.yachts[locale]}</h2>

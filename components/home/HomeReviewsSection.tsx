@@ -4,16 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Star, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 import InstagramModern from '@/components/icons/InstagramModern'
+import { GoogleMark, Stars } from '@/components/ReviewBits'
 import modalStyles from './ReviewModal.module.css'
+import styles from './HomeReviews.module.css'
 
 export type HomeReviewItem = {
   id: string
   name: string
-  dateLabel?: string | null
   description: string
   /** Çeviri öncesi orijinal (Türkçe) metin — sadece gerçekten çevrilmişse dolu. */
   originalDescription?: string | null
@@ -110,67 +111,57 @@ const CLOSE_LABEL: Record<SiteLocale, string> = {
   ru: 'Закрыть',
 }
 
-/** İsimden deterministik pastel avatar rengi (kart üzerinde — referans siteyle aynı görünüm). */
-function avatarPalette(name: string): { bg: string; fg: string } {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 360
-  const hue = hash
-  return {
-    bg: `hsl(${hue}, 65%, 91%)`,
-    fg: `hsl(${hue}, 55%, 28%)`,
+const ARROW_LABELS: Record<SiteLocale, { prev: string; next: string }> = {
+  tr: { prev: 'Önceki yorumlar', next: 'Sonraki yorumlar' },
+  en: { prev: 'Previous reviews', next: 'Next reviews' },
+  de: { prev: 'Vorherige Bewertungen', next: 'Nächste Bewertungen' },
+  ru: { prev: 'Предыдущие отзывы', next: 'Следующие отзывы' },
+}
+
+/** Profil fotoğrafı yoksa baş harf dairesi; isimden seçilir, aynı kişi hep aynı rengi alır. */
+const AVATAR_COLORS = ['#7b1fa2', '#00796b', '#c2185b', '#5d4037', '#1565c0', '#e65100', '#455a64']
+
+function avatarColor(name: string): string {
+  const sum = Array.from(name.trim()).reduce((n, ch) => n + (ch.codePointAt(0) ?? 0), 0)
+  return AVATAR_COLORS[sum % AVATAR_COLORS.length]
+}
+
+function Avatar({ review }: { review: HomeReviewItem }) {
+  if (review.avatarUrl) {
+    return (
+      <Image
+        src={review.avatarUrl}
+        alt=""
+        width={60}
+        height={60}
+        className={styles.avatar}
+        placeholder={review.avatarLqip ? 'blur' : 'empty'}
+        blurDataURL={review.avatarLqip ?? undefined}
+      />
+    )
   }
-}
-
-/** İsimden deterministik DOLU (koyu doygun) avatar rengi — "yorumun tamamı"
- * popup'ında Google'ın kendi yorum kutusundaki gibi bold renkli daire + beyaz harf. */
-function modalAvatarColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 360
-  return `hsl(${hash}, 62%, 46%)`
-}
-
-/** "Google yorumları" ve "Instagram'da takip et" butonlarının ortak ölçüsü (renkler ayrı). */
-const SOCIAL_BTN =
-  'inline-flex w-full items-center justify-center gap-2 text-center sm:whitespace-nowrap rounded-lg border-2 bg-transparent px-5 py-2 text-[14px] font-extrabold uppercase tracking-wide transition duration-200 hover:scale-105 hover:text-white sm:gap-2.5 sm:px-6 sm:py-2.5 sm:text-[16px]'
-
-function GoogleMark({ size = 18, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false" className={className}>
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-    </svg>
-  )
-}
-
-function StarRow({ value, size = 'sm' }: { value: number; size?: 'sm' | 'lg' }) {
-  const filled = Math.max(0, Math.min(5, Math.round(value)))
-  // "lg" = özet/ortalama puan satırı (örn. "Sizden Gelenler" başlığının
-  // altındaki genel puan) — referans: font-size 1.5rem (=24px), gap .25rem,
-  // renk #f5a623.
-  const starClass = size === 'lg' ? 'h-6 w-6' : 'h-4 w-4'
-  const gapClass = size === 'lg' ? 'gap-1' : 'gap-0.5'
-  const color = size === 'lg' ? '#f5a623' : '#eaaa45'
-  return (
-    <span className={`inline-flex items-center ${gapClass}`} aria-label={`${filled} / 5`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star
-          key={i}
-          className={starClass}
-          fill={i < filled ? color : 'none'}
-          stroke={i < filled ? color : '#d4d4d8'}
-          strokeWidth={2}
-          aria-hidden
-        />
-      ))}
+    <span className={styles.avatar} style={{ background: avatarColor(review.name) }} aria-hidden>
+      {(review.name.trim() || '?').charAt(0).toLocaleUpperCase('tr-TR')}
     </span>
   )
 }
 
+const EXCERPT_CHARS = 150
+
+/** Karttaki kısa metin (kelime ortasından kesilmez) ve popup'ta koyu gösterilen devamı. */
+function splitReview(text: string): { excerpt: string; rest: string } {
+  const clean = text.trim()
+  const chars = Array.from(clean)
+  if (chars.length <= EXCERPT_CHARS + 20) return { excerpt: clean, rest: '' }
+  const excerpt = chars.slice(0, EXCERPT_CHARS).join('').replace(/\s+\S*$/, '')
+  return { excerpt, rest: clean.slice(excerpt.length) }
+}
+
 export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsSectionProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [activeDot, setActiveDot] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [atEnd, setAtEnd] = useState(false)
   const [revealedOriginal, setRevealedOriginal] = useState<ReadonlySet<string>>(() => new Set())
   const [openReviewId, setOpenReviewId] = useState<string | null>(null)
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null)
@@ -187,6 +178,7 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
   useEffect(() => {
     const el = document.createElement('div')
     el.id = 'home-review-portal'
+    el.className = 'siteFontScope'
     document.body.appendChild(el)
     setPortalEl(el)
     return () => {
@@ -213,39 +205,43 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
   const { items, avgRating, totalCount, googleReviewsUrl, instagramUrl, instagramFollowerCount } = data
   const numLocale = locale === 'de' ? 'de-DE' : locale === 'en' ? 'en-US' : 'tr-TR'
 
-  const scrollToIndex = (index: number) => {
-    const el = scrollRef.current
-    const card = el?.children[index] as HTMLElement | undefined
-    if (!el || !card) return
-    el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' })
-    setActiveDot(index)
+  /** İki kart arasındaki kaydırma adımı (kart genişliği + boşluk). */
+  const cardStep = (el: HTMLDivElement): number => {
+    const [first, second] = Array.from(el.children) as HTMLElement[]
+    return second ? second.offsetLeft - first.offsetLeft : first?.offsetWidth ?? 1
   }
 
   const onScroll = () => {
     const el = scrollRef.current
     if (!el) return
-    const cards = Array.from(el.children) as HTMLElement[]
-    let closest = 0
-    let closestDist = Infinity
-    cards.forEach((card, i) => {
-      const dist = Math.abs(card.offsetLeft - el.offsetLeft - el.scrollLeft)
-      if (dist < closestDist) {
-        closestDist = dist
-        closest = i
-      }
-    })
-    setActiveDot(closest)
+    const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4
+    setAtEnd(end)
+    setActiveIndex(end ? items.length - 1 : Math.round(el.scrollLeft / cardStep(el)))
   }
 
+  const scrollByCard = (dir: 1 | -1) => {
+    const el = scrollRef.current
+    el?.scrollBy({ left: dir * cardStep(el), behavior: 'smooth' })
+  }
+
+  const shownText = (review: HomeReviewItem) =>
+    revealedOriginal.has(review.id) && review.originalDescription ? review.originalDescription : review.description
+
+  const translationToggle = (review: HomeReviewItem, className: string) =>
+    review.originalDescription ? (
+      <p className={className}>
+        {TRANSLATED_FROM_LABEL[locale]} ·{' '}
+        <button type="button" onClick={() => toggleOriginal(review.id)}>
+          {revealedOriginal.has(review.id) ? SHOW_TRANSLATION_LABEL[locale] : SHOW_ORIGINAL_LABEL[locale]}
+        </button>
+      </p>
+    ) : null
+
   const openReview = openReviewId ? items.find((r) => r.id === openReviewId) ?? null : null
-  const openReviewRevealed = openReview ? revealedOriginal.has(openReview.id) : false
-  const openReviewText =
-    openReview && openReviewRevealed && openReview.originalDescription
-      ? openReview.originalDescription
-      : openReview?.description ?? ''
+  const openText = openReview ? splitReview(shownText(openReview)) : null
 
   const modal =
-    portalEl && openReview
+    portalEl && openReview && openText
       ? createPortal(
           <div
             className={`${modalStyles.overlay} ${modalStyles.overlayVisible}`}
@@ -260,31 +256,13 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
               <div className={modalStyles.sheetHandle} aria-hidden />
               <div className={modalStyles.sheetBody}>
                 <div className={modalStyles.topRow}>
-                  {openReview.avatarUrl ? (
-                    <Image
-                      src={openReview.avatarUrl}
-                      alt={openReview.name}
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 shrink-0 rounded-full object-cover"
-                      placeholder={openReview.avatarLqip ? 'blur' : 'empty'}
-                      blurDataURL={openReview.avatarLqip ?? undefined}
-                    />
-                  ) : (
-                    <span
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white"
-                      style={{ background: modalAvatarColor(openReview.name || 'A') }}
-                      aria-hidden
-                    >
-                      {(openReview.name || '?').trim().charAt(0).toUpperCase()}
-                    </span>
-                  )}
+                  <Avatar review={openReview} />
                   <div className={modalStyles.reviewerText}>
-                    <p className={modalStyles.reviewerName}>{openReview.name}</p>
-                    <StarRow value={openReview.rating} />
-                    {openReview.dateLabel && (
-                      <span className={modalStyles.dateLabel}>{openReview.dateLabel}</span>
-                    )}
+                    <p className={modalStyles.reviewerName}>{openReview.name.trim()}</p>
+                    <span className={styles.popupStars}>
+                      <Stars value={openReview.rating} size={20} />
+                    </span>
+                    <span className={modalStyles.dateLabel}>{openReview.tourTitle}</span>
                   </div>
                   <button
                     type="button"
@@ -296,16 +274,12 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
                   </button>
                 </div>
 
-                <p className={modalStyles.fullText}>{openReviewText}</p>
+                <p className={modalStyles.fullText}>
+                  {openText.rest ? <span className={styles.alreadyRead}>{openText.excerpt}</span> : openText.excerpt}
+                  {openText.rest}
+                </p>
 
-                {openReview.originalDescription && (
-                  <p className={modalStyles.translatedRow}>
-                    {TRANSLATED_FROM_LABEL[locale]} ·{' '}
-                    <button type="button" onClick={() => toggleOriginal(openReview.id)}>
-                      {openReviewRevealed ? SHOW_TRANSLATION_LABEL[locale] : SHOW_ORIGINAL_LABEL[locale]}
-                    </button>
-                  </p>
-                )}
+                {translationToggle(openReview, modalStyles.translatedRow)}
               </div>
             </div>
           </div>,
@@ -315,189 +289,115 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
 
   return (
     <>
-    <section
-      className="w-full py-16 md:py-20"
-      style={{ background: '#b4efe0' }}
-      aria-labelledby="home-reviews-heading"
-    >
-      <div className="mx-auto max-w-[1200px] px-4">
-        <header className="mb-10 text-center">
-          <h2
-            id="home-reviews-heading"
-            className="text-[28px] font-black uppercase leading-[1.15] sm:text-[32px] md:text-[36px] lg:text-[40px]"
-            style={{ fontFamily: 'var(--font-family-title, var(--font-family))', color: 'var(--secondary, #131719)', WebkitTextStroke: '0.6px currentColor' }}
-          >
-            {HEADING[locale]}
-          </h2>
-          <div className="mt-4 flex justify-center">
-            <StarRow value={avgRating} size="lg" />
-          </div>
-          <p className="mx-auto mt-2 max-w-2xl text-center text-sm font-normal leading-relaxed md:text-base" style={{ color: 'var(--secondary, #131719)' }}>
-            {SUBTEXT[locale](totalCount.toLocaleString(numLocale), avgRating.toFixed(1))}
-          </p>
-          {(googleReviewsUrl || instagramUrl) && (
-            /* İki buton aynı ölçüde: mobilde alt alta, masaüstünde yan yana; ızgara sütunları
-               eşit olduğu için genişlikleri de eşit (uzun olan etiket belirler). */
-            <div
-              className={`mx-auto mt-5 grid w-full max-w-[320px] gap-4 sm:inline-grid sm:w-auto sm:max-w-none sm:gap-5 ${
-                googleReviewsUrl && instagramUrl ? 'sm:grid-cols-2' : ''
-              }`}
+      <section className={styles.section} aria-labelledby="home-reviews-heading">
+        <div className={styles.container}>
+          <header className={styles.header}>
+            <h2
+              id="home-reviews-heading"
+              className="text-[length:var(--fs-section-title)] font-black uppercase leading-[1.2]"
+              style={{ fontFamily: 'var(--font-family-title, var(--font-family))', color: 'var(--secondary, #131719)', WebkitTextStroke: '0.4px currentColor' }}
             >
-              {googleReviewsUrl && (
-                <a
-                  href={googleReviewsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  // Şeffaf zemin, 2px #366deb çerçeve, aynı mavi büyük harf metin; üstüne
-                  // gelince dolgu maviye dönüyor + hafif büyüme efekti.
-                  className={`${SOCIAL_BTN} border-[#366deb] text-[#366deb] hover:bg-[#366deb]`}
-                >
-                  <GoogleMark size={21} className="h-[17px] w-[17px] shrink-0 sm:h-[21px] sm:w-[21px]" />
-                  {GOOGLE_LABEL[locale](totalCount.toLocaleString(numLocale))}
-                </a>
-              )}
-              {instagramUrl && (
-                <a
-                  href={instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  // Google butonuyla aynı dil: şeffaf zemin + 2px Instagram pembesi çerçeve,
-                  // üstüne gelince dolgu aynı pembeye dönüyor + beyaz metin.
-                  className={`${SOCIAL_BTN} border-[#d62976] text-[#d62976] hover:bg-[#d62976]`}
-                >
-                  <InstagramModern className="h-[17px] w-[17px] shrink-0 sm:h-[21px] sm:w-[21px]" />
-                  {instagramFollowerCount
-                    ? INSTAGRAM_LABEL[locale](instagramFollowerCount)
-                    : INSTAGRAM_FOLLOW_LABEL[locale]}
-                </a>
-              )}
+              {HEADING[locale]}
+            </h2>
+            <div className={styles.headerStars}>
+              <Stars value={avgRating} size={30} />
+            </div>
+            <p className={styles.summary}>
+              {SUBTEXT[locale](totalCount.toLocaleString(numLocale), avgRating.toFixed(1))}
+            </p>
+            {(googleReviewsUrl || instagramUrl) && (
+              <div className={styles.buttons}>
+                {googleReviewsUrl && (
+                  <a href={googleReviewsUrl} target="_blank" rel="noopener noreferrer" className={styles.button}>
+                    <GoogleMark size={22} />
+                    {GOOGLE_LABEL[locale](totalCount.toLocaleString(numLocale))}
+                  </a>
+                )}
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${styles.button} ${styles.buttonInstagram}`}
+                  >
+                    <InstagramModern />
+                    {instagramFollowerCount
+                      ? INSTAGRAM_LABEL[locale](instagramFollowerCount)
+                      : INSTAGRAM_FOLLOW_LABEL[locale]}
+                  </a>
+                )}
+              </div>
+            )}
+          </header>
+
+          <div className={styles.carousel}>
+            <div ref={scrollRef} onScroll={onScroll} className={styles.track}>
+              {items.map((review) => {
+                const { excerpt, rest } = splitReview(shownText(review))
+                return (
+                  <article key={review.id} className={styles.card}>
+                    <div className={styles.cardTop}>
+                      <Stars value={review.rating} size={22} />
+                      <span className={styles.googleBadge} role="img" aria-label="Google">
+                        <GoogleMark size={20} />
+                      </span>
+                    </div>
+
+                    <div className={styles.cardBody}>
+                      <p className={styles.quote}>
+                        “{rest ? `${excerpt.replace(/[\s,.;:!–-]+$/, '')}...` : excerpt}”
+                      </p>
+                      {rest && (
+                        <button type="button" onClick={() => setOpenReviewId(review.id)} className={styles.readMore}>
+                          {READ_FULL_LABEL[locale]}
+                          <ArrowRight aria-hidden />
+                        </button>
+                      )}
+                      {translationToggle(review, styles.translated)}
+                    </div>
+
+                    <div className={styles.person}>
+                      <Avatar review={review} />
+                      <div className={styles.personText}>
+                        <p className={styles.name}>{review.name.trim()}</p>
+                        <Link href={withLocalePath(locale, `/tur/${review.tourSlug}`)} className={styles.tour}>
+                          {review.tourTitle}
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollByCard(-1)}
+              aria-label={ARROW_LABELS[locale].prev}
+              className={`${styles.arrow} ${styles.arrowPrev} ${activeIndex > 0 ? styles.arrowVisible : ''}`}
+            >
+              <ChevronLeft className="h-6 w-6" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByCard(1)}
+              aria-label={ARROW_LABELS[locale].next}
+              className={`${styles.arrow} ${styles.arrowNext} ${atEnd || items.length < 4 ? '' : styles.arrowVisible}`}
+            >
+              <ChevronRight className="h-6 w-6" aria-hidden />
+            </button>
+          </div>
+
+          {items.length > 1 && (
+            <div className={styles.dots} aria-hidden>
+              {items.map((review, i) => (
+                <span key={review.id} className={`${styles.dot} ${i === activeIndex ? styles.dotActive : ''}`} />
+              ))}
             </div>
           )}
-        </header>
-
-        <div className="relative">
-          <div
-            ref={scrollRef}
-            onScroll={onScroll}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] scroll-smooth [&::-webkit-scrollbar]:hidden"
-          >
-            {items.map((review) => {
-              const initial = (review.name || '?').trim().charAt(0).toUpperCase()
-              const tourHref = withLocalePath(locale, `/tur/${review.tourSlug}`)
-              const palette = avatarPalette(review.name || 'A')
-              const isRevealed = revealedOriginal.has(review.id)
-              const shownDescription = isRevealed && review.originalDescription ? review.originalDescription : review.description
-              return (
-                <div
-                  key={review.id}
-                  // ~300px genişlik, ~310px yükseklik, krem zemin, kalın mavi sol kenar;
-                  // alıntı üst satır ile alt (isim) bloğu arasında dikeyde ortalanır.
-                  className="flex min-h-[310px] w-[72vw] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl border-l-4 p-5 shadow-sm sm:w-[300px]"
-                  style={{ borderLeftColor: '#5384ed', background: '#fefaf1' }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <StarRow value={review.rating} />
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-md"
-                      aria-label="Google"
-                    >
-                      <GoogleMark size={16} />
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-center gap-2.5 py-4">
-                    <p
-                      className="line-clamp-5 text-[15px] italic leading-relaxed"
-                      style={{ color: 'var(--text-color, #58595b)' }}
-                    >
-                      “{shownDescription}”
-                    </p>
-
-                    {shownDescription.length > 150 && (
-                      <button
-                        type="button"
-                        onClick={() => setOpenReviewId(review.id)}
-                        className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-bold transition hover:opacity-75"
-                        style={{ color: 'var(--primary, #2168b8)' }}
-                      >
-                        {READ_FULL_LABEL[locale]}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    )}
-
-                    {review.originalDescription && (
-                      <button
-                        type="button"
-                        onClick={() => toggleOriginal(review.id)}
-                        className="self-start text-xs font-medium underline decoration-dotted underline-offset-2 transition hover:opacity-70"
-                        style={{ color: 'var(--muted, #81848b)' }}
-                      >
-                        {TRANSLATED_FROM_LABEL[locale]} · {isRevealed ? SHOW_TRANSLATION_LABEL[locale] : SHOW_ORIGINAL_LABEL[locale]}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="mt-auto flex items-center gap-3">
-                    {review.avatarUrl ? (
-                      <Image
-                        src={review.avatarUrl}
-                        alt={review.name}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 shrink-0 rounded-full object-cover"
-                        placeholder={review.avatarLqip ? 'blur' : 'empty'}
-                        blurDataURL={review.avatarLqip ?? undefined}
-                      />
-                    ) : (
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-bold"
-                        style={{ background: palette.bg, color: palette.fg }}
-                        aria-hidden
-                      >
-                        {initial}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-bold uppercase tracking-wide" style={{ color: 'var(--secondary, #131719)' }}>
-                        {review.name}
-                      </p>
-                      <Link
-                        href={tourHref}
-                        className="block truncate text-[12px] no-underline hover:underline"
-                        style={{ color: 'var(--muted, #81848b)' }}
-                      >
-                        {review.tourTitle}
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
         </div>
-
-        {items.length > 1 && (
-          <div className="mt-6 flex items-center justify-center gap-1.5" role="tablist" aria-label="Yorum sayfaları">
-            {items.map((review, i) => (
-              <button
-                key={review.id}
-                type="button"
-                role="tab"
-                aria-selected={i === activeDot}
-                aria-label={`${i + 1}. yoruma git`}
-                onClick={() => scrollToIndex(i)}
-                className="h-2 rounded-full transition-all duration-300"
-                style={{
-                  width: i === activeDot ? 22 : 8,
-                  background: i === activeDot ? 'rgba(19,23,25,0.55)' : 'rgba(255,255,255,0.6)',
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-    {modal}
+      </section>
+      {modal}
     </>
   )
 }

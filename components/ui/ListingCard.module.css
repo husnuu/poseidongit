@@ -1,0 +1,371 @@
+/* Tur ve yat kartlarının ortak görünümü — ölçüler referans tasarımdan (boattripturkey.com/tr). */
+.card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  font-family: var(--font-family), sans-serif;
+  transition: box-shadow 0.25s ease;
+}
+
+.card:hover {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+/* ── Fotoğraf ── */
+.media {
+  position: relative;
+  height: 224px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+
+.badges {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 23px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--primary, #2168b8);
+}
+
+.badgeFeatured {
+  background: #f3c04b;
+  color: #451a03;
+}
+
+.badgeDiscount {
+  background: #e11d48;
+  color: #fff;
+}
+
+.heart {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.heart svg {
+  width: 20px;
+  height: 20px;
+}
+
+.heart:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.heartSaved,
+.heartSaved:hover {
+  background: #fff;
+  color: #f43f5e;
+}
+
+/* ── Bilgiler ── */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 17px 20px 20px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.titleClamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 22px;
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 3px var(--primary, #2168b8);
+}
+
+.card:hover .link {
+  color: var(--primary, #2168b8);
+}
+
+.rating {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.rating svg {
+  width: 13px;
+  height: 13px;
+  fill: #e9a03b;
+  color: #e9a03b;
+}
+
+.ratingCount {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.ratingButton {
+  position: relative;
+  /* Kartı kaplayan bağlantının üstünde: yorum sayfasını açar. */
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ratingButton:hover .ratingCount {
+  text-decoration: underline;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.subtitle svg {
+  position: relative;
+  /* Kartı kaplayan bağlantının üstünde: açıklaması üzerine gelince görünsün. */
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--primary, #2168b8);
+}
+
+.specs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 13px 0 0;
+  padding: 0 0 24px;
+  list-style: none;
+}
+
+.specs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.specs svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.specs strong {
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+/* Açıklamalı kartta (tur) satırlar biraz daha aralıklı. */
+.description + .specs {
+  gap: 4px;
+  margin-top: 14px;
+}
+
+/* ── Fiyat ve düğme ── */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* Bilgi satırı eksik olsa da çizgi ve fiyatlar yan yana kartlarda aynı hizada kalır. */
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #eef2f6;
+}
+
+.price {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  margin: 0;
+}
+
+.priceLabel,
+.priceUnit {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.priceValue {
+  margin: 2px 0;
+  font-size: 24px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+}
+
+.priceOld {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.priceDiscounted {
+  color: #e11d48;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 85px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--primary, #2168b8), #5b8bc4);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  transition: filter 0.2s ease;
+}
+
+.card:hover .cta {
+  filter: brightness(1.08);
+}
+
+/* Alt satırda fiyat yerine yalnızca bağlantı metni (koy kartı). */
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+}
+
+.more svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+
+.card:hover .more svg {
+  transform: translateX(3px);
+}

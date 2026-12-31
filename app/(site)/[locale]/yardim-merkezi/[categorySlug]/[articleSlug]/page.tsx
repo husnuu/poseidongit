@@ -162,7 +162,7 @@ export default async function HelpArticlePage({
               {article.category?.title ?? ui.breadcrumbCategoryFallback}
             </Link>
             <h1
-              className="mb-0 mt-4 text-balance text-[28px] font-black leading-[1.15] tracking-[-0.01em] text-[var(--secondary,#131719)] sm:text-[36px] md:text-[40px]"
+              className="mb-0 mt-4 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
               style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
             >
               {article.title}

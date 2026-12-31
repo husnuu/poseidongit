@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 export type WishlistItem = {
   id: string
-  type: 'tour' | 'yacht'
+  type: 'tour' | 'yacht' | 'ferry'
   title: string
   imageUrl?: string | null
   priceLabel?: string | null
