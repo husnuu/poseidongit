@@ -22,7 +22,7 @@ function Row({ icon: Icon, title, id, children }: { icon: LucideIcon; title: str
   return (
     <li id={id} className="flex scroll-mt-28 items-start gap-4">
       <Icon className="mt-0.5 h-6 w-6 flex-shrink-0 text-[#52565c]" strokeWidth={1.75} aria-hidden />
-      <div className="min-w-0 flex-1 text-[15px] font-medium leading-relaxed text-[#58595b] sm:text-base sm:leading-relaxed">
+      <div className="min-w-0 flex-1 text-[16px] font-medium leading-[1.7] text-[#58595b] sm:text-base sm:leading-relaxed">
         <p className="mb-1.5 font-bold leading-snug text-[#4b4f55]">{title}</p>
         {children}
       </div>
@@ -48,7 +48,7 @@ export default function TourPreInfo({
       <h2 id="pre-info-heading" className="tourSectionHeading">
         {text.heading}
       </h2>
-      <ul className="space-y-6">
+      <ul className="space-y-[30px] sm:space-y-6">
         {meetingPoint ? (
           <Row id="meeting-point" icon={MapPin} title={meetingPoint.kind === 'pickup' ? text.pickup : text.meeting}>
             {meetingPoint.kind === 'pickup' ? (

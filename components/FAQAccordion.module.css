@@ -343,15 +343,14 @@
 
 @media (max-width: 640px) {
   .tour .accordionItemLine {
-    padding: 18px 0;
+    padding: 22px 0;
   }
 
-  .tour .accordionItemTitle,
-  .tour .accordionItemParagraph {
-    font-size: 15px;
+  .tour .missingQuestion {
+    margin-top: 40px;
   }
 
   .tour .missingQuestionLeft p {
-    font-size: 16px;
+    font-size: 17px;
   }
 }

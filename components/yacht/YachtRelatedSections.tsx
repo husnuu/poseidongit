@@ -53,7 +53,7 @@ export default async function YachtRelatedSections({
   return (
     <>
       {tours.length > 0 ? (
-        <ScrollReveal className="mt-4">
+        <ScrollReveal className="mt-8 sm:mt-4">
           <CardCarouselSection
             headingId="yacht-tours"
             heading={ui.relatedToursHeading}
@@ -67,7 +67,7 @@ export default async function YachtRelatedSections({
         </ScrollReveal>
       ) : null}
       {yachts.length > 0 ? (
-        <ScrollReveal className="mt-4">
+        <ScrollReveal className="mt-8 sm:mt-4">
           <CardCarouselSection
             headingId="yacht-related"
             heading={ui.relatedYachtsHeading}

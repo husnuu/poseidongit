@@ -115,9 +115,9 @@ export default function YachtDetailView({ locale, yacht: source, path, whatsappU
         </div>
       )}
       {/* Tur detay sayfasıyla aynı düzen ve aralıklar (bkz. tur/[slug]/page.tsx). */}
-      <div className="container mx-auto px-4 pt-6 pb-16 lg:pt-12 max-w-[1360px]">
+      <div className="detailPage container mx-auto px-[var(--page-gutter)] pt-6 pb-16 lg:pt-12 max-w-[1360px]">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
-          <div className="flex-1 min-w-0 space-y-12 sm:space-y-16">
+          <div className="flex-1 min-w-0 space-y-[var(--detail-section-gap)] sm:space-y-16">
             <YachtHeader
               yacht={yacht}
               locale={locale}

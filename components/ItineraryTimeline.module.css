@@ -120,7 +120,7 @@
 
   .row {
     gap: 14px;
-    padding-bottom: 22px;
+    padding-bottom: calc(var(--detail-list-gap, 11px) * 2);
   }
 
   .thumb {
@@ -131,11 +131,11 @@
 
   .itemTitle,
   .itemDesc {
-    font-size: 15px;
+    font-size: var(--detail-text, 15px);
   }
 
   .itemDesc {
-    line-height: 1.6;
+    line-height: var(--detail-leading, 1.6);
   }
 }
 

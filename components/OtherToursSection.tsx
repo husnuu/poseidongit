@@ -1,5 +1,5 @@
 import CardCarouselSection from '@/components/ui/CardCarouselSection'
-import { VIEW_ALL_LABEL } from '@/components/home/PopularToursSection'
+import { VIEW_ALL_TOURS_LABEL } from '@/lib/i18n/strings/viewAllTours'
 import { withLocalePath } from '@/lib/i18n/paths'
 import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
@@ -34,7 +34,7 @@ export default function OtherToursSection({ items, locale = 'tr' }: OtherToursSe
       heading={HEADING[locale]}
       prevLabel={TOUR_ARROW_LABELS[locale].prev}
       nextLabel={TOUR_ARROW_LABELS[locale].next}
-      viewAll={{ href: withLocalePath(locale, '/turlar'), label: VIEW_ALL_LABEL[locale] }}
+      viewAll={{ href: withLocalePath(locale, '/turlar'), label: VIEW_ALL_TOURS_LABEL[locale] }}
     >
       {items.map((tour) => (
         <TourCard key={tour._id} tour={tour} locale={locale} />

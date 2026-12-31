@@ -44,7 +44,8 @@ export default function IncludedNotIncluded({
 
   if (!hasIncluded && !hasNotIncluded) return null
 
-  // Tur ve yat sayfası: iki ayrı başlık, yan yana iki sütun.
+  // Geniş ekranda iki başlık, iki sütun. Telefonda ikinci başlık görünmez (ekran okuyucuda kalır):
+  // çarpılı maddeler tikli listenin devamı gibi sıralanır.
   return (
     <section className={styles.columns}>
       {hasIncluded && (
@@ -63,7 +64,7 @@ export default function IncludedNotIncluded({
         </div>
       )}
       {hasNotIncluded && (
-        <div>
+        <div className={hasIncluded ? styles.continued : undefined}>
           <h2 className="tourSectionHeading">{tourUi.priceNotIncludedTitle}</h2>
           <ul className={styles.columnList}>
             {notIncluded!.map((item, idx) => (

@@ -46,14 +46,32 @@
   color: #dc2626;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
+  .columns {
+    gap: var(--detail-list-gap, 11px);
+  }
+
+  .continued {
+    position: relative;
+  }
+
+  .continued h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .columnList {
-    gap: 11px;
+    gap: var(--detail-list-gap, 11px);
   }
 
   .columnItem {
-    gap: 12px;
-    font-size: 15px;
+    gap: 14px;
+    font-size: var(--detail-text, 15px);
   }
 }
 

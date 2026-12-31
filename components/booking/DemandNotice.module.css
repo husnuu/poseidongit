@@ -94,6 +94,22 @@
   color: #92400e;
 }
 
+/* Dar telefonda iki metin tek satıra sığmaz: ikincisi alta, birincinin hizasına iner. */
+@media (max-width: 419px) {
+  .compact {
+    gap: 2px 15px;
+  }
+
+  .compactSep {
+    display: none;
+  }
+
+  .compactSubtitle {
+    flex-basis: 100%;
+    padding-left: 35px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .demandIcon::after {
     animation: none;

@@ -2,7 +2,7 @@
    (Sanity'de varsa) yuvarlak ve kutunun sağ üst köşesinden taşar. */
 .section {
   position: relative;
-  padding: 26px 20px 28px;
+  padding: 32px 20px 34px;
   border-radius: 10px;
   background: #f6f7f9;
 }
@@ -39,14 +39,14 @@
 .paragraph {
   margin: 0;
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.7;
   font-weight: 500;
   color: #58595b;
 }
 
 .paragraph + .paragraph {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 @media (min-width: 768px) {
@@ -68,6 +68,10 @@
   .paragraph {
     font-size: 16px;
     line-height: 1.75;
+  }
+
+  .paragraph + .paragraph {
+    margin-top: 12px;
   }
 }
 

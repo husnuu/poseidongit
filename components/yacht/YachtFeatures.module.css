@@ -69,14 +69,18 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
+  .columns {
+    gap: var(--detail-section-gap, 40px);
+  }
+
   .list {
-    gap: 13px;
+    gap: var(--detail-list-gap, 13px);
   }
 
   .item {
-    gap: 12px;
-    font-size: 15px;
+    gap: 14px;
+    font-size: var(--detail-text, 15px);
   }
 
   .bullet::before {

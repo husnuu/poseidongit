@@ -22,8 +22,9 @@
 
 @media (max-width: 640px) {
   .plainParagraph {
-    font-size: 15px;
-    line-height: 1.65;
+    margin-bottom: 18px;
+    font-size: var(--detail-text, 15px);
+    line-height: var(--detail-leading, 1.65);
   }
 }
 
@@ -82,7 +83,7 @@
 
 @media (max-width: 640px) {
   .toggle {
-    font-size: 0.9688rem;
+    font-size: var(--detail-text, 0.9688rem);
     gap: 6px;
   }
 }

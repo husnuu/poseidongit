@@ -45,11 +45,11 @@
 
 @media (max-width: 640px) {
   .entries {
-    gap: 26px;
+    gap: 36px;
   }
 
   .entry {
-    column-gap: 14px;
+    column-gap: 16px;
   }
 }
 
@@ -258,11 +258,21 @@
 }
 
 @media (max-width: 640px) {
+  .reviewTitle,
+  .cardDesc {
+    font-size: 16px;
+  }
+
+  .readMore {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+
   .actions {
-    margin-top: 22px;
+    margin-top: 30px;
   }
 
   .action {
-    font-size: 15.5px;
+    font-size: 16.5px;
   }
 }

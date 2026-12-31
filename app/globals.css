@@ -741,6 +741,29 @@ summary:focus-visible,
   }
 }
 
+/* Tur, rezervasyon ve yat detay sayfası: telefonda büyük başlık ve ferah aralık.
+   Değişkenleri bölüm modülleri okur; bu sınıfın dışındaki sayfalar (koylar,
+   hakkımızda, partner gömme sayfası…) kendi sıkı ölçülerinde kalır. */
+.detailPage {
+  --page-gutter: 1rem;
+}
+@media (max-width: 639px) {
+  .detailPage {
+    --page-gutter: 20px;
+    --slide-width: 89%;
+    --detail-section-gap: 60px;
+    --detail-text: 16px;
+    --detail-leading: 1.7;
+    --detail-list-gap: 17px;
+  }
+  .detailPage .tourSectionHeading {
+    font-size: clamp(18px, 4.8vw, 20px);
+    -webkit-text-stroke-width: 0.5px;
+    margin-bottom: 22px;
+    overflow-wrap: break-word;
+  }
+}
+
 /* "Daha fazla" bağlantılarının metni: üzerine gelince (veya klavyeyle odaklanınca)
    harflerin alt yarısından açık mavi bir bant geçer; normalde düz mavi yazı. */
 .more-link-label {

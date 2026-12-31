@@ -7,13 +7,7 @@ import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
-
-export const VIEW_ALL_LABEL: Record<SiteLocale, string> = {
-  tr: 'Tüm Turları Görüntüle',
-  en: 'View All Tours',
-  de: 'Alle Touren anzeigen',
-  ru: 'Посмотреть все туры',
-}
+import { VIEW_ALL_TOURS_LABEL } from '@/lib/i18n/strings/viewAllTours'
 
 export type PopularToursSectionData = {
   enabled?: boolean | null
@@ -177,7 +171,7 @@ export default function PopularToursSection({
             className="inline-flex h-11 w-auto min-w-[180px] items-center justify-center rounded-lg border-2 bg-transparent px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
             style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
           >
-            {VIEW_ALL_LABEL[locale]}
+            {VIEW_ALL_TOURS_LABEL[locale]}
           </Link>
         </div>
       </div>

@@ -316,13 +316,13 @@ export default async function TourPage({
           />
         </div>
       )}
-      <div className="container mx-auto px-4 pt-6 pb-16 lg:pt-12 max-w-[1360px]">
+      <div className="detailPage container mx-auto px-[var(--page-gutter)] pt-6 pb-16 lg:pt-12 max-w-[1360px]">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
           {/* Bölümler arası dikey ritim TEK yerden: önceden her bölüm kendi
               CSS'inde ayrı bir dış margin tutuyordu (48/72/32/64px…) ve
               üstüne buradaki mb-14/mt-14 yamaları biniyordu — altı ayrı
               sistem. Artık bölümler dış margin taşımıyor, aralık burada. */}
-          <div className="flex-1 min-w-0 space-y-12 sm:space-y-16">
+          <div className="flex-1 min-w-0 space-y-[var(--detail-section-gap)] sm:space-y-16">
             {/* "#reviews" çapası + başlık TEK çocuk olarak sarılı: aksi hâlde
                 space-y, sıfır yükseklikli çapanın iki yanına da margin basıp
                 başlığın üstünde gereksiz boşluk açıyor. */}
@@ -433,7 +433,7 @@ export default async function TourPage({
           />
         </div>
 
-        <ScrollReveal className="mt-4">
+        <ScrollReveal className="mt-8 sm:mt-4">
           <OtherToursSection items={otherTours} locale={locale} />
         </ScrollReveal>
       </div>

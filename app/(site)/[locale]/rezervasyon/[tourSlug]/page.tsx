@@ -141,7 +141,7 @@ export default async function RezervasyonPage({
         </div>
       )}
 
-      <div className="container mx-auto px-4 pt-6 pb-24 lg:pb-16 max-w-[1360px]">
+      <div className="detailPage container mx-auto px-[var(--page-gutter)] pt-6 pb-24 lg:pb-16 max-w-[1360px]">
         <Link
           href={tourHref}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#5c6473] transition-colors hover:text-[var(--primary,#2168b8)]"
@@ -151,7 +151,7 @@ export default async function RezervasyonPage({
         </Link>
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-10 pt-4">
-          <div className="flex-1 min-w-0 space-y-12 sm:space-y-16">
+          <div className="flex-1 min-w-0 space-y-[var(--detail-section-gap)] sm:space-y-16">
             <div>
             <span
               className="mb-3 inline-flex items-center rounded-full bg-[#eaf1fb] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--primary,#2168b8)]"

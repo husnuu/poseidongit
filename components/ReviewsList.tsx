@@ -307,7 +307,7 @@ export default function ReviewsList({
       {guestLabels && allPhotos.length > 0 ? (
         <div className="mb-8" data-testid="guest-photos">
           <h3 className="mb-3 text-[15px] font-bold text-[#131719]">{guestLabels.photosTitle}</h3>
-          <div className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <div className="mx-[calc(var(--page-gutter,1rem)*-1)] flex snap-x scroll-px-[var(--page-gutter,1rem)] gap-2 overflow-x-auto px-[var(--page-gutter,1rem)] pb-1 sm:mx-0 sm:px-0">
             {allPhotos.slice(0, 24).map((p, i) => (
               <button
                 key={`${p.thumbUrl}-${i}`}

@@ -72,11 +72,11 @@ export default function CardCarouselSection({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-7 md:px-0 lg:gap-9 [&::-webkit-scrollbar]:hidden"
+          className="mx-[calc(var(--page-gutter,1rem)*-1)] flex snap-x snap-mandatory scroll-px-[var(--page-gutter,1rem)] gap-4 overflow-x-auto px-[var(--page-gutter,1rem)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-7 md:px-0 lg:gap-9 [&::-webkit-scrollbar]:hidden"
         >
           {/* relative: kartlardaki gizli (sr-only) metinler kaydırma alanının dışına taşıp sayfayı genişletmesin. */}
           {slides.map((slide, i) => (
-            <div key={i} className="relative w-[86%] flex-shrink-0 snap-center md:w-[45%] md:snap-start lg:w-[30%]">
+            <div key={i} className="relative w-[var(--slide-width,86%)] flex-shrink-0 snap-center md:w-[45%] md:snap-start lg:w-[30%]">
               {slide}
             </div>
           ))}
