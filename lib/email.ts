@@ -27,7 +27,26 @@ import { mapImageUrlFromEmbed } from '@/lib/staticMap'
 import { additionalTravelerLabels, normalizeAdditionalTravelersFromStorage } from '@/lib/bookingAdditionalTravelers'
 import { computeDepositAmounts, type TourDepositConfig } from '@/lib/bookingDepositAmount'
 import { getDailyManifestReport, type DailyManifestTrip } from '@/lib/reports/dailyManifest'
-import { EMAIL_LOGO_PNG_URL, emailIcon, emailIconBadge, emailLogo, type EmailIconName } from '@/lib/emailIcons'
+import {
+  emailBox,
+  emailButton,
+  emailFeatures,
+  emailHeading,
+  emailIntro,
+  emailLink,
+  emailMoney,
+  emailNote,
+  emailPair,
+  emailPhoto,
+  emailRows,
+  emailSmall,
+  emailTicket,
+  esc,
+  gap,
+  renderEmail,
+  supportContact,
+  type EmailRow,
+} from '@/lib/emailLayout'
 import { buildPaymentLinkEmail } from '@/lib/paymentLinks/emailTemplate'
 import { buildPaymentLinkMessage, stripMessageMarkup } from '@/lib/paymentLinks/message'
 
@@ -36,16 +55,6 @@ const DEFAULT_FROM = (() => {
   return `${n} <noreply@cesmetekneturu.net>`
 })()
 
-/** E-postadaki buton linkleri için production-safe domain (cesmetekneturu.net). */
-const OFFICIAL_EMAIL_DOMAIN = 'https://cesmetekneturu.net'
-
-/** Transactional e-posta: site ile uyumlu lacivert + nötr yüzeyler. */
-const EMAIL_NAVY = '#0c1929'
-const EMAIL_BG_PAGE = '#f0f2f6'
-const EMAIL_TEXT_BODY = '#334155'
-const EMAIL_MUTED = '#64748b'
-const EMAIL_BORDER = '#e2e8f0'
-const EMAIL_SURFACE = '#ffffff'
 /** @deprecated QR e-postadan kaldırıldı. */
 export type QrEmbedMethod = 'base64' | 'cid'
 
@@ -296,27 +305,6 @@ function shortReservationCode(bookingId: string): string {
   return (t.split('-')[0] || t).toUpperCase()
 }
 
-function formatAdditionalTravelersHtml(p: BookingEmailPayload, loc: SiteLocale): string {
-  const list = (p.additionalTravelers ?? []).filter((t) => (t.firstName?.trim() || t.lastName?.trim()))
-  if (list.length === 0) return ''
-  const t = bookingEmailPremiumStrings(loc)
-  const labels = additionalTravelerLabels(p.counts)
-  const items = list
-    .map((tr, i) => {
-      const role = escapeHtml(labels[i] ?? guestFallbackLabel(loc, i))
-      const name = escapeHtml(`${tr.firstName} ${tr.lastName}`.trim())
-      const meal = tr.mealPreference?.label?.trim()
-        ? ` <span style="color:#64748b;">· ${escapeHtml(t.mealInline)}: ${escapeHtml(tr.mealPreference.label.trim())}</span>`
-        : ''
-      return `<li style="margin:0 0 6px 0;"><strong>${role}:</strong> ${name}${meal}</li>`
-    })
-    .join('')
-  return `
-    <p style="margin: 12px 0 6px;"><strong>${escapeHtml(t.otherTravelers)}</strong></p>
-    <ul style="margin: 0; padding-left: 18px;">${items}</ul>
-  `
-}
-
 function mealCountsLine(
   counts: Array<{ key: string; label: string; count: number }> | undefined
 ): string {
@@ -324,19 +312,6 @@ function mealCountsLine(
   const normalized = counts.filter((x) => x && x.count > 0 && x.label?.trim())
   if (normalized.length === 0) return ''
   return normalized.map((x) => `${x.label.trim()} (${x.count})`).join(' · ')
-}
-
-function formatAdminPrice(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('tr-TR', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount)
-  } catch {
-    return `${amount} ${currency}`
-  }
 }
 
 function resolveEmailPaymentAmounts(
@@ -385,7 +360,7 @@ async function fetchTourMapInfo(
     )
     return {
       mapLink: row?.mapLink?.trim() || undefined,
-      mapImageUrl: mapImageUrlFromEmbed(row?.mapEmbedUrl, undefined, row?.mapLink),
+      mapImageUrl: mapImageUrlFromEmbed(row?.mapEmbedUrl, { width: 552, height: 240, zoom: 16, pin: true }, row?.mapLink),
     }
   } catch {
     return {}
@@ -408,331 +383,87 @@ async function generateQrPngBuffer(url: string): Promise<Buffer | null> {
   }
 }
 
-/**
- * Rezervasyon onay e-postası: table-based, inline CSS, Gmail/Outlook/iOS uyumlu.
- * Max 600px, turuncu header, beyaz card, mavi CTA butonu.
- * qrImageSrc: data:image/png;base64,... (default) veya cid:booking-qr (Nodemailer attachment ile).
- */
-function buildConfirmationEmailHtml(
-  p: BookingEmailPayload,
-  options: { subtitle?: string; buttonText?: string; qrImageSrc?: string } = {}
-): string {
-  const loc = normalizeBookingFlowLocale(p.siteLocale)
-  const dateFormatted = formatEmailBookingDate(p.date, loc)
-  const participants = formatParticipantCountsLine(p.counts, loc)
-  const customerName = `${p.customer.firstName} ${p.customer.lastName}`.trim() || '—'
-  const tourImage = p.tourImageUrl?.trim() || ''
-  const bookingUrl = p.bookingUrl?.trim() || '#'
-  const viewTicketUrl = customerTicketViewUrl(p.bookingId, p.accessToken, loc)
-  const calendarUrl = buildGoogleCalendarUrl({
-    tourTitle: p.tourTitle,
-    date: p.date,
-    time: p.time ?? '00:00',
-    durationHours: p.durationHours ?? 2,
-    pickup: p.pickup,
-    referenceNumber: p.bookingId,
-    bookingUrl,
-    timeZone: p.timeZone,
-  })
-  const language = p.language?.trim() || 'Turkish'
-  const pickup = p.pickup?.trim() || '—'
-  const subtitle = options.subtitle ?? 'Rezervasyonunuz kaydedildi.'
-  const buttonText = options.buttonText ?? 'Open booking'
-  const qrImageSrc = options.qrImageSrc
+/** Müşteri metinleri tr/en/de; Rusça müşteriye (çevirisi olmayan bu e-postalarda) Türkçe gider. */
+function stringLocale(loc: SiteLocale): SiteLocale {
+  return loc === 'en' || loc === 'de' ? loc : 'tr'
+}
 
-  const detailRows = [
-    { label: 'Reference', value: p.bookingId, highlight: true },
-    { label: 'Date', value: dateFormatted + (p.time ? ` · ${p.time}` : '') },
-    { label: 'Participants', value: participants },
-    { label: 'Class', value: classDisplay(p, loc) },
-    { label: 'Name', value: customerName },
-    { label: 'Email', value: p.customer.email || '—' },
-    { label: 'Phone', value: p.customer.phone || '—' },
-    { label: 'Language', value: language },
-    { label: 'Pickup', value: pickup },
-    { label: 'Price', value: `${p.totalPrice} ${p.currency}`, price: true },
-  ]
+const whenLine = (date: string, time?: string | null) => `${date}${time ? ` · ${time}` : ''}`
+const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 
-  const rowsHtml = detailRows
-    .map((row) => {
-      const valueStyle = row.highlight
-        ? 'color: #0c1929; font-weight: 600;'
-        : row.price
-          ? 'font-weight: 700; font-size: 18px; color: #1f2937;'
-          : 'color: #1f2937;'
-      return `<tr>
-  <td style="padding: 10px 0 10px 0; border-bottom: 1px solid #e5e7eb; color: #6b7280; font-size: 14px; vertical-align: top; width: 120px;">${escapeHtml(row.label)}</td>
-  <td style="padding: 10px 0 10px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; vertical-align: top; ${valueStyle}">${escapeHtml(row.value)}</td>
-</tr>`
+/** Diğer yolcular: her satırda bir kişi ("2. Yetişkin: Ad Soyad · Balık"). */
+function otherTravelersText(p: BookingEmailPayload, loc: SiteLocale): string {
+  const labels = additionalTravelerLabels(p.counts, loc)
+  return (p.additionalTravelers ?? [])
+    .filter((g) => g.firstName?.trim() || g.lastName?.trim())
+    .map((g, i) => {
+      const meal = g.mealPreference?.label?.trim() ? ` (${g.mealPreference.label.trim()})` : ''
+      return `${labels[i] ?? guestFallbackLabel(loc, i)}: ${`${g.firstName} ${g.lastName}`.trim()}${meal}`
     })
-    .join('')
+    .join('\n')
+}
 
-  const imageCell = tourImage
-    ? `<td style="padding-right: 16px; vertical-align: top;" width="80"><img src="${escapeHtml(tourImage)}" alt="" width="80" height="80" style="display: block; width: 80px; height: 80px; border-radius: 8px; object-fit: cover;" /></td>`
-    : ''
-
-  const qrCell =
-    qrImageSrc
-      ? `<td style="vertical-align: top; padding-left: 16px; text-align: right;" width="96"><img src="${escapeHtml(qrImageSrc)}" alt="QR" width="96" height="96" style="display: block; width: 96px; height: 96px; border-radius: 8px; border: 1px solid #e5e7eb; margin-left: auto;" /></td>`
-      : ''
-
-  return `<!DOCTYPE html>
-<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" lang="tr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rezervasyon Onayı</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f3f4f6;">
-    <tr>
-      <td align="center" style="padding: 24px 16px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 600px;">
-          <tr>
-            <td style="background-color: #0c1929; padding: 20px 24px; text-align: center;">
-              <span style="color: #ffffff; font-size: 18px; font-weight: 700; letter-spacing: 0.5px;">CESME POSEIDON</span>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 24px 0 0 0;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
-                <tr>
-                  <td style="padding: 24px; border-radius: 12px;">
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                      <tr>
-                        ${imageCell}
-                        <td style="vertical-align: top;">
-                          <div style="font-size: 18px; font-weight: 700; color: #1f2937; line-height: 1.3;">${escapeHtml(p.tourTitle)}</div>
-                          <div style="font-size: 14px; color: #6b7280; margin-top: 4px;">${escapeHtml(subtitle)}</div>
-                        </td>
-                        ${qrCell}
-                      </tr>
-                    </table>
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top: 20px;">
-                      <tr><td style="border-top: 1px solid #e5e7eb; height: 1px; line-height: 1px; font-size: 1px;">&nbsp;</td></tr>
-                    </table>
-                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top: 8px;">
-                      ${rowsHtml}
-                    </table>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 24px 24px 0 24px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr>
-                  <td align="center" style="padding: 0;">
-                    <!--[if mso]>
-                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${escapeHtml(bookingUrl)}" style="height: 48px; width: 552px; v-text-anchor: middle; border-radius: 8px;" arcsize="16%" strokecolor="#0c1929" fill="t">
-                      <v:fill type="tile" color="#0c1929" />
-                      <center><a href="${escapeHtml(bookingUrl)}" style="color: #ffffff; font-weight: 600; text-decoration: none;">${escapeHtml(buttonText)}</a></center>
-                    </v:roundrect>
-                    <![endif]-->
-                    <!--[if !mso]><!-->
-                    <a href="${escapeHtml(bookingUrl)}" target="_blank" style="display: inline-block; width: 100%; max-width: 552px; background-color: #0c1929; color: #ffffff; font-size: 16px; font-weight: 600; text-decoration: none; text-align: center; padding: 14px 24px; border-radius: 8px; box-sizing: border-box;">${escapeHtml(buttonText)}</a>
-                    <!--<![endif]-->
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 16px 24px 0 24px; text-align: center;">
-              <p style="margin: 0; font-size: 13px; color: #6b7280;">Takviminize eklemek için <a href="${escapeHtml(calendarUrl)}" style="color: #0c1929; text-decoration: underline;">Add to Google Calendar</a>.</p>
-              <p style="margin: 8px 0 0 0;"><a href="${escapeHtml(calendarUrl)}" target="_blank" style="display: inline-block; font-size: 14px; font-weight: 500; color: #0c1929; text-decoration: none; padding: 10px 20px; border: 2px solid #0c1929; border-radius: 8px; box-sizing: border-box;">Add to Calendar</a></p>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 16px 24px 0 24px; text-align: center;">
-              <p style="margin: 0; font-size: 13px; color: #6b7280;">Biletinizi sitede görüntülemek için <a href="${escapeHtml(viewTicketUrl)}" style="color: #0c1929; text-decoration: underline;">buraya tıklayın</a>.</p>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 32px 24px 24px 24px; text-align: center;">
-              <p style="margin: 0; font-size: 12px; color: #6b7280; line-height: 1.5;">If you have any questions, reply to this email.</p>
-              <p style="margin: 8px 0 0 0; font-size: 12px; color: #6b7280;">&copy; 2026 ${process.env.NEXT_PUBLIC_SITE_NAME || 'Booking'}</p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`
+/** Yönetici e-postalarındaki müşteri satırları; telefon ve e-posta tıklanabilir. */
+function customerRows(c: { firstName: string; lastName: string; email?: string | null; phone?: string | null }): EmailRow[] {
+  const phone = c.phone?.trim() ?? ''
+  const email = c.email?.trim() ?? ''
+  return [
+    { icon: 'user', label: 'Ad soyad', value: `${c.firstName} ${c.lastName}`.trim() || '—' },
+    { icon: 'phone', label: 'Telefon', value: phone || '—', ...(phone ? { href: telHref(phone) } : {}) },
+    { icon: 'mail', label: 'E-posta', value: email || '—', ...(email ? { href: `mailto:${email}` } : {}) },
+  ]
 }
 
 function buildCustomerEmailHtml(p: BookingEmailPayload): string {
-  const base = getEmailBaseUrl().replace(/\/$/, '')
-  const bookingUrl = p.bookingUrl || `${base}/rezervasyon`
-  return buildPremiumConfirmationEmailHtml({ ...p, bookingUrl }, { isPaid: false })
+  return buildBookingEmailHtml(p, { isPaid: false })
 }
 
 type AdminEmailVariant = 'new' | 'paid' | 'manual'
 
-/** İkonlu bilgi satırı: ikon | etiket | değer (sağa yaslı). `last` satırda alt çizgi yok. */
-function emailDetailRow(
-  icon: EmailIconName,
-  label: string,
-  value: string,
-  opts: { bold?: boolean; large?: boolean; mono?: boolean; last?: boolean } = {}
-): string {
-  const line = opts.last ? '' : `border-bottom:1px solid ${EMAIL_BORDER};`
-  const valueStyle = opts.large
-    ? `color:${EMAIL_NAVY};font-size:18px;font-weight:700;`
-    : opts.bold || opts.mono
-      ? `color:${EMAIL_NAVY};font-size:13px;font-weight:700;`
-      : `color:${EMAIL_TEXT_BODY};font-size:13px;font-weight:500;`
-  const mono = opts.mono ? 'font-family:ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-all;' : ''
-  return `<tr>
-      <td width="28" style="width:28px;padding:11px 0;${line}vertical-align:top;line-height:18px;">${emailIcon(icon, 16)}</td>
-      <td style="padding:11px 0;${line}color:${EMAIL_MUTED};font-size:13px;line-height:18px;width:38%;vertical-align:top;">${escapeHtml(label)}</td>
-      <td style="padding:11px 0 11px 10px;${line}line-height:18px;text-align:right;vertical-align:top;${valueStyle}${mono}">${escapeHtml(value)}</td>
-    </tr>`
-}
-
-/** Telefon / WhatsApp / e-posta satırları (ikonlu). */
-function emailContactRows(supportPhone: string, supportEmail: string): string {
-  const digits = supportPhone.replace(/[^+\d]/g, '')
-  const row = (icon: EmailIconName, href: string, text: string) =>
-    `<tr>
-        <td width="28" style="width:28px;padding:5px 0;vertical-align:middle;line-height:0;">${emailIcon(icon, 18)}</td>
-        <td style="padding:5px 0;vertical-align:middle;font-size:14px;line-height:20px;"><a href="${escapeHtml(href)}" style="color:${EMAIL_NAVY};text-decoration:none;font-weight:600;">${escapeHtml(text)}</a></td>
-      </tr>`
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
-      ${row('phone', `tel:${digits}`, supportPhone)}
-      ${row('whatsapp', `https://wa.me/${digits.replace(/\D/g, '')}`, 'WhatsApp')}
-      ${row('mail', `mailto:${supportEmail}`, supportEmail)}
-    </table>`
-}
-
-function buildPremiumAdminNotificationHtml(p: BookingEmailPayload, variant: AdminEmailVariant): string {
+function buildAdminBookingHtml(p: BookingEmailPayload, variant: AdminEmailVariant): string {
   const meta = {
-    new: { heading: 'Yeni Rezervasyon', subtitle: 'Yeni bir rezervasyon oluşturuldu.' },
-    paid: { heading: 'Rezervasyon Ödendi', subtitle: 'Bir rezervasyon ödeme olarak işaretlendi.' },
-    manual: { heading: 'Manuel Rezervasyon', subtitle: 'Panelden manuel olarak kaydedildi.' },
+    new: { title: 'Yeni rezervasyon', text: 'Yeni bir rezervasyon oluşturuldu.' },
+    paid: { title: 'Rezervasyon ödendi', text: 'Bir rezervasyonun ödemesi alındı.' },
+    manual: { title: 'Manuel rezervasyon', text: 'Panelden manuel olarak kaydedildi.' },
   }[variant]
-
-  const dateFormatted = formatDate(p.date)
-  const participants = formatParticipantCountsLine(p.counts, 'tr')
-  const customerName = `${p.customer.firstName} ${p.customer.lastName}`.trim() || '—'
-  const pickup = p.pickup?.trim() || '—'
+  const date = formatDate(p.date)
   const { paidNow, remainingAmount } = resolveEmailPaymentAmounts(p, { isPaid: variant !== 'new' })
-  const mealCounts = mealCountsLine(p.mealPreference?.counts)
-  const navy = EMAIL_NAVY
-  const bg = EMAIL_BG_PAGE
 
-  const detailRow = (icon: EmailIconName, label: string, value: string, bold = false) =>
-    emailDetailRow(icon, label, value, { bold })
-
-  const extraList = (p.additionalTravelers ?? []).filter((x) => x.firstName?.trim() || x.lastName?.trim())
-  const travelerLabels = additionalTravelerLabels(p.counts)
-  const extraTravelersRowHtml =
-    extraList.length > 0
-      ? detailRow(
-          'users',
-          'Diğer yolcular',
-          extraList
-            .map((g, i) => {
-              const role = travelerLabels[i] ?? guestFallbackLabel('tr', i)
-              const name = `${g.firstName} ${g.lastName}`.trim()
-              const meal = g.mealPreference?.label?.trim() ? ` · ${g.mealPreference.label.trim()}` : ''
-              return `${role}: ${name}${meal}`
-            })
-            .join(' | ')
-        )
-      : ''
-
-  const noteBlock =
-    p.customer.note && p.customer.note.trim()
-      ? `<tr><td style="background:${EMAIL_SURFACE};padding:0 28px 18px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <div style="background:#fffbeb;border:1px solid #fde68a;border-left:3px solid #d97706;border-radius:8px;padding:14px 16px;">
-      <p style="margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#92400e;">Müşteri Notu</p>
-      <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};line-height:1.55;">${escapeHtml(p.customer.note.trim())}</p>
-    </div>
-  </td></tr>`
-      : ''
-
-  return `<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>${escapeHtml(meta.heading)}</title>
-</head>
-<body style="margin:0;padding:0;background:${bg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${bg};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;border-collapse:separate;">
-
-  <tr><td style="background:${navy};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:26px 28px 18px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:21px;font-weight:700;color:${navy};letter-spacing:-0.02em;">${escapeHtml(getSiteName() || 'Poseidon Booking')}</p>
-    <p style="margin:6px 0 0;font-size:13px;color:${EMAIL_MUTED};line-height:1.45;">Admin Bildirimi</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:22px 28px 0;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:17px;font-weight:700;color:${navy};letter-spacing:-0.02em;">${escapeHtml(meta.heading)}</p>
-    <p style="margin:6px 0 0;font-size:14px;color:${EMAIL_MUTED};line-height:1.55;">${escapeHtml(meta.subtitle)}</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:18px 28px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <div style="background:#f8fafc;border:1px solid ${EMAIL_BORDER};border-left:3px solid ${navy};border-radius:8px;padding:16px 18px;">
-      <p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:${EMAIL_MUTED};">Rezervasyon No</p>
-      <p style="margin:8px 0 0;font-size:18px;font-weight:700;color:${navy};letter-spacing:0.04em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;">${escapeHtml(p.bookingId)}</p>
-    </div>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:4px 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:${navy};text-transform:uppercase;letter-spacing:0.08em;">Rezervasyon Detayları</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${detailRow('boat', 'Tur', p.tourTitle)}
-      ${detailRow('calendar', 'Tarih', dateFormatted)}
-      ${p.time ? detailRow('clock', 'Kalkış saati', p.time) : ''}
-      ${detailRow('pin', 'Toplanma noktası', pickup)}
-      ${detailRow('users', 'Misafirler', participants)}
-      ${detailRow('class', 'Sınıf', classDisplay(p, 'tr'))}
-      ${p.mealPreference?.label?.trim() ? detailRow('food', 'Yemek tercihi', p.mealPreference.label.trim()) : ''}
-      ${mealCounts ? detailRow('food', 'Yemek dağılımı', mealCounts) : ''}
-      ${extraTravelersRowHtml}
-    </table>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:${navy};text-transform:uppercase;letter-spacing:0.08em;">Ödeme Özeti</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${detailRow('wallet', 'Toplam Tutar', formatAdminPrice(p.totalPrice, p.currency), true)}
-      ${detailRow('card', 'Ödenen Tutar (kapora)', formatAdminPrice(paidNow, p.currency), true)}
-      ${remainingAmount > 0 ? detailRow('receipt', 'Kalan (kapıda nakit)', formatAdminPrice(remainingAmount, p.currency), true) : ''}
-    </table>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:${navy};text-transform:uppercase;letter-spacing:0.08em;">Müşteri Bilgileri</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${detailRow('user', 'Ad Soyad', customerName)}
-      ${detailRow('mail', 'E-posta', p.customer.email || '—')}
-      ${detailRow('phone', 'Telefon', p.customer.phone || '—')}
-    </table>
-  </td></tr>
-
-  ${noteBlock}
-
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;">
-    <p style="margin:0;font-size:11px;color:${EMAIL_MUTED};text-align:center;line-height:1.45;">Bu e-posta otomatik olarak gönderilmiştir.</p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: meta.title,
+    preheader: `${p.tourTitle} · ${whenLine(date, p.time)}`,
+    sections: [
+      emailIntro({ title: meta.title, text: meta.text }) +
+        gap(24) +
+        emailPair({ label: 'Tarih', value: date }, p.time ? { label: 'Kalkış', value: p.time } : undefined),
+      emailHeading('Rezervasyon') +
+        emailRows([
+          { icon: 'boat', label: 'Tur', value: p.tourTitle },
+          { icon: 'users', label: 'Misafirler', value: formatParticipantCountsLine(p.counts, 'tr') },
+          { icon: 'class', label: 'Sınıf', value: classDisplay(p, 'tr') },
+          { icon: 'food', label: 'Yemek tercihi', value: p.mealPreference?.label ?? '' },
+          { icon: 'food', label: 'Yemek dağılımı', value: mealCountsLine(p.mealPreference?.counts) },
+          { icon: 'users', label: 'Diğer yolcular', value: otherTravelersText(p, 'tr') },
+          { icon: 'pin', label: 'Toplanma noktası', value: p.pickup ?? '' },
+          { icon: 'hash', label: 'Rezervasyon no', value: p.bookingId },
+        ]),
+      emailHeading('Müşteri') +
+        emailRows(customerRows(p.customer)) +
+        (p.customer.note?.trim() ? gap(24) + emailNote('Müşteri notu', p.customer.note) : ''),
+      emailHeading('Ödeme') +
+        emailRows([
+          { icon: 'card', label: 'Ödenen (kapora)', value: emailMoney(paidNow, p.currency) },
+          remainingAmount > 0 && { icon: 'receipt', label: 'Kalan (kapıda nakit)', value: emailMoney(remainingAmount, p.currency) },
+          { icon: 'wallet', label: 'Toplam', value: emailMoney(p.totalPrice, p.currency), strong: true },
+        ]),
+    ],
+  })
 }
 
 function buildAdminEmailHtml(p: BookingEmailPayload): string {
-  return buildPremiumAdminNotificationHtml(p, 'new')
+  return buildAdminBookingHtml(p, 'new')
 }
 
 /**
@@ -749,7 +480,7 @@ export async function sendManualBookingAdminNotification(
   await sendToAdminRecipients(resend, {
     from,
     subject: `Manuel rezervasyon: ${enriched.tourTitle} – ${enriched.date}`,
-    html: buildPremiumAdminNotificationHtml(enriched, 'manual'),
+    html: buildAdminBookingHtml(enriched, 'manual'),
     logContext: enriched.bookingId,
   })
 }
@@ -761,59 +492,30 @@ const CLASS_ROW_LABEL: Record<'eco' | 'premium' | 'first', string> = {
 }
 
 function buildDailyManifestTripHtml(trip: DailyManifestTrip): string {
-  const navy = EMAIL_NAVY
   const occupancyPct = trip.totalCapacity > 0 ? Math.round((trip.totalBooked / trip.totalCapacity) * 100) : 0
+  const classes = (['eco', 'premium', 'first'] as const).filter((k) => trip.byClass[k].capacity > 0 || trip.byClass[k].booked > 0)
 
-  const classRows = (['eco', 'premium', 'first'] as const)
-    .filter((k) => trip.byClass[k].capacity > 0 || trip.byClass[k].booked > 0)
-    .map(
-      (k) => `<tr>
-        <td style="padding:6px 0;color:${EMAIL_MUTED};font-size:12px;">${escapeHtml(CLASS_ROW_LABEL[k])}</td>
-        <td style="padding:6px 0;color:${navy};font-size:12px;font-weight:700;text-align:right;">${trip.byClass[k].booked} / ${trip.byClass[k].capacity}</td>
-      </tr>`
-    )
-    .join('')
+  const bookings = trip.bookings.map((b) => {
+    const line = (label: string, value: string) => (value ? `<br><strong>${label}:</strong> ${esc(value)}` : '')
+    return emailRows([{ label: `#${b.reference}`, value: `${b.className} · ${b.guestCount} kişi` }]) +
+      gap(6) +
+      emailSmall(
+        `<span style="font-size:15px;color:#131719;">${b.passengers
+          .map((p) => `${esc(p.name)}${p.mealLabel ? ` <span style="color:#6b7280;">(${esc(p.mealLabel)})</span>` : ''}`)
+          .join(', ')}</span>${line('Ekstra', b.extras.map((e) => `${e.title} × ${e.quantity}`).join(', '))}${line('Not', b.customerNote ?? '')}`
+      )
+  })
 
-  const bookingRows = trip.bookings
-    .map((b) => {
-      const names = b.passengers
-        .map((p) => escapeHtml(p.name) + (p.mealLabel ? ` <span style="color:${EMAIL_MUTED};">(${escapeHtml(p.mealLabel)})</span>` : ''))
-        .join(', ')
-      const extrasLine = b.extras.length
-        ? `<p style="margin:4px 0 0;font-size:12px;color:${EMAIL_MUTED};"><strong style="color:${navy};">Ekstra:</strong> ${escapeHtml(b.extras.map((e) => `${e.title} × ${e.quantity}`).join(', '))}</p>`
-        : ''
-      const noteLine = b.customerNote
-        ? `<p style="margin:4px 0 0;font-size:12px;color:#92400e;background:#fffbeb;border-left:2px solid #d97706;padding:4px 8px;border-radius:4px;"><strong>Not:</strong> ${escapeHtml(b.customerNote)}</p>`
-        : ''
-      return `<div style="padding:10px 0;border-top:1px solid ${EMAIL_BORDER};">
-        <div style="display:flex;justify-content:space-between;gap:8px;">
-          <span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;font-weight:700;color:${navy};">#${escapeHtml(b.reference)}</span>
-          <span style="font-size:12px;font-weight:700;color:${navy};">${escapeHtml(b.className)} · ${b.guestCount} kişi</span>
-        </div>
-        <p style="margin:4px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};">${names}</p>
-        ${extrasLine}
-        ${noteLine}
-      </div>`
-    })
-    .join('')
-
-  return `<tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <div style="border:1px solid ${EMAIL_BORDER};border-radius:10px;padding:16px 18px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-        <div>
-          <p style="margin:0;font-size:15px;font-weight:700;color:${navy};">${escapeHtml(trip.tourTitle)}</p>
-          <p style="margin:2px 0 0;font-size:12px;color:${EMAIL_MUTED};">${trip.time ? escapeHtml(trip.time) : 'Saat belirtilmemiş'}</p>
-        </div>
-        <span style="flex-shrink:0;font-size:12px;font-weight:700;color:${navy};background:#f8fafc;border:1px solid ${EMAIL_BORDER};border-radius:999px;padding:4px 10px;">
-          ${trip.totalBooked} / ${trip.totalCapacity} (%${occupancyPct})
-        </span>
-      </div>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;">
-        ${classRows}
-      </table>
-      ${bookingRows}
-    </div>
-  </td></tr>`
+  return (
+    emailHeading(trip.tourTitle) +
+    emailPair(
+      { label: 'Kalkış', value: trip.time || 'Saat belirtilmemiş' },
+      { label: 'Doluluk', value: `${trip.totalBooked} / ${trip.totalCapacity}`, sub: `%${occupancyPct}` }
+    ) +
+    gap(22) +
+    emailRows(classes.map((k) => ({ icon: 'class', label: CLASS_ROW_LABEL[k], value: `${trip.byClass[k].booked} / ${trip.byClass[k].capacity}` }))) +
+    (bookings.length ? gap(24) + emailBox(bookings.join(gap(22)), '20px 22px') : '')
+  )
 }
 
 /**
@@ -831,42 +533,18 @@ export async function sendDailyAdminManifestEmail(dateStr: string): Promise<{ se
     return { sent: false, tripCount: report.trips.length }
   }
 
-  const navy = EMAIL_NAVY
   const dateFormatted = formatDate(dateStr)
   const totalGuests = report.trips.reduce((s, t) => s + t.totalBooked, 0)
+  const summary = `${dateFormatted} · ${report.trips.length} sefer · ${totalGuests} yolcu`
 
-  const html = `<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Günlük Yolcu Listesi</title>
-</head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-collapse:separate;">
-
-  <tr><td style="background:${navy};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:26px 28px 8px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:20px;font-weight:800;color:${navy};letter-spacing:-0.02em;">Günlük Yolcu Listesi</p>
-    <p style="margin:6px 0 0;font-size:13px;color:${EMAIL_MUTED};">${escapeHtml(dateFormatted)} · ${report.trips.length} sefer · ${totalGuests} yolcu</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:16px 28px 4px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">&nbsp;</td></tr>
-
-  ${report.trips.map(buildDailyManifestTripHtml).join('')}
-
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;">
-    <p style="margin:0;font-size:11px;color:${EMAIL_MUTED};text-align:center;line-height:1.45;">Bu e-posta her sabah otomatik olarak gönderilmiştir.</p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+  const html = renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Günlük yolcu listesi',
+    preheader: summary,
+    sections: [emailIntro({ title: 'Günlük yolcu listesi', text: summary }), ...report.trips.map(buildDailyManifestTripHtml)],
+    footNote: 'Bu e-posta her sabah otomatik olarak gönderilir.',
+  })
 
   await sendToAdminRecipients(resend, {
     from: getFrom(),
@@ -876,14 +554,6 @@ export async function sendDailyAdminManifestEmail(dateStr: string): Promise<{ se
   })
 
   return { sent: true, tripCount: report.trips.length }
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 }
 
 export interface PaymentLinkEmailPayload {
@@ -905,7 +575,8 @@ export interface PaymentLinkEmailPayload {
   siteLocale?: SiteLocale
 }
 
-async function fetchTourHeroImageUrl(tourId: string | null | undefined): Promise<string | undefined> {
+/** E-postanın üstündeki tur fotoğrafı. */
+export async function fetchTourHeroImageUrl(tourId: string | null | undefined): Promise<string | undefined> {
   const id = tourId?.trim()
   if (!id) return undefined
   try {
@@ -914,7 +585,7 @@ async function fetchTourHeroImageUrl(tourId: string | null | undefined): Promise
     })
     if (!tour?.mainImage?.asset) return undefined
     // 600 px genişlikte gösterilir; 2x çözünürlük, JPG (her istemcide açılır).
-    return urlFor(tour.mainImage.asset).width(1200).height(500).fit('crop').format('jpg').quality(78).url()
+    return urlFor(tour.mainImage.asset).width(1200).height(620).fit('crop').format('jpg').quality(78).url()
   } catch {
     return undefined
   }
@@ -941,7 +612,6 @@ export async function sendPaymentLinkEmail(
   const resend = getResend()
   if (!resend) return { ok: false, url, error: 'RESEND_API_KEY tanımlı değil' }
 
-  const supportPhone = process.env.SUPPORT_PHONE?.trim() || '+90 533 417 36 56'
   const heroImageUrl = await fetchTourHeroImageUrl(payload.tourId)
   const { subject, html } = buildPaymentLinkEmail({
     locale: loc,
@@ -957,14 +627,6 @@ export async function sendPaymentLinkEmail(
     amountDue: payload.amountDue,
     currency: payload.currency,
     heroImageUrl,
-    logoUrl: EMAIL_LOGO_PNG_URL,
-    siteName: getSiteName() || 'Poseidon',
-    supportPhone,
-    supportEmail: process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com',
-    address: FULL_ADDRESS_LINE,
-    privacyUrl: `${OFFICIAL_EMAIL_DOMAIN}/yasal/gizlilik-politikasi`,
-    refundUrl: `${OFFICIAL_EMAIL_DOMAIN}/yasal/iptal-ve-iade-politikasi`,
-    year: new Date().getFullYear(),
   })
   // Düz metin sürümü: resim açmayan istemciler ve spam filtreleri için.
   const text = stripMessageMarkup(
@@ -980,7 +642,7 @@ export async function sendPaymentLinkEmail(
       amountDue: payload.amountDue,
       totalPrice,
       currency: payload.currency,
-      contactPhone: supportPhone,
+      contactPhone: supportContact().phone,
     })
   )
 
@@ -1013,7 +675,7 @@ export interface BookingUpdatedEmailPayload {
 function bookingUpdatedHeadline(loc: SiteLocale): string {
   if (loc === 'en') return 'Your booking has been updated'
   if (loc === 'de') return 'Ihre Buchung wurde aktualisiert'
-  return 'Rezervasyonunuz Güncellendi'
+  return 'Rezervasyonunuz güncellendi'
 }
 
 function bookingUpdatedWhatChangedLabel(loc: SiteLocale): string {
@@ -1035,112 +697,52 @@ export async function sendBookingUpdatedEmails(payload: BookingUpdatedEmailPaylo
   const from = getFrom()
   const loc = normalizeBookingFlowLocale(payload.siteLocale)
   const t = bookingEmailPremiumStrings(loc)
-  const brandBlue = '#2168b8'
-  const secondary = '#131719'
-  const dateFormatted = formatEmailBookingDate(payload.date, loc)
   const fullName = `${payload.customer.firstName} ${payload.customer.lastName}`.trim()
-  const greetName = payload.customer.firstName?.trim() || fullName || '—'
-  const manageUrl = manageBookingUrlForLocale(payload.bookingId, loc)
-  const viewTicketUrl = customerTicketViewUrl(payload.bookingId, payload.accessToken, loc)
   const headline = bookingUpdatedHeadline(loc)
-  const changeSummaryHtml = escapeHtml(payload.changeSummary).replace(/\n/g, '<br>')
+  const pair = (l: SiteLocale, labels: { date: string; departureLabel: string }) =>
+    emailPair(
+      { label: labels.date, value: formatEmailBookingDate(payload.date, l) },
+      payload.time ? { label: labels.departureLabel, value: payload.time } : undefined
+    )
 
-  const customerHtml = `<!DOCTYPE html>
-<html lang="${loc}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>${escapeHtml(headline)}</title>
-</head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;border-collapse:separate;">
+  const customerHtml = renderEmail({
+    locale: stringLocale(loc),
+    title: headline,
+    preheader: payload.changeSummary.replace(/\s*\n\s*/g, ' · '),
+    sections: [
+      emailIntro({
+        icon: 'edit',
+        title: headline,
+        hello: t.greeting(payload.customer.firstName?.trim() || fullName || '—'),
+        text: payload.tourTitle,
+      }) +
+        gap(24) +
+        emailNote(bookingUpdatedWhatChangedLabel(loc), payload.changeSummary),
+      pair(loc, t) +
+        gap(24) +
+        emailButton(t.viewTicketCta, customerTicketViewUrl(payload.bookingId, payload.accessToken, loc)) +
+        gap(12) +
+        emailButton(t.manageCta, manageBookingUrlForLocale(payload.bookingId, loc), 'secondary'),
+    ],
+  })
 
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px;text-align:center;border:1px solid ${EMAIL_BORDER};border-bottom:none;border-radius:10px 10px 0 0;">
-    ${emailLogo(getSiteName() || 'Poseidon')}
-  </td></tr>
-
-  <tr><td style="background:${brandBlue};padding:22px 28px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:19px;font-weight:800;color:#ffffff;letter-spacing:-0.01em;">${escapeHtml(headline)}</p>
-    <p style="margin:6px 0 0;font-size:14px;color:rgba(255,255,255,0.9);">${escapeHtml(payload.tourTitle)}</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:22px 28px 8px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:15px;font-weight:700;color:${secondary};">${escapeHtml(t.greeting(greetName))}</p>
-    <p style="margin:8px 0 0;font-size:13px;line-height:20px;color:${EMAIL_MUTED};">${emailIcon('calendar', 15)}&nbsp; ${escapeHtml(dateFormatted)}${payload.time ? ` · ${escapeHtml(payload.time)}` : ''}</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:12px 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${EMAIL_BORDER};border-radius:12px;">
-      <tr><td style="padding:18px 20px;">
-        <p style="margin:0 0 6px;font-size:13px;line-height:20px;font-weight:700;color:${EMAIL_MUTED};">${emailIcon('edit', 15)}&nbsp; ${escapeHtml(bookingUpdatedWhatChangedLabel(loc))}</p>
-        <p style="margin:0;font-size:14px;font-weight:600;color:${secondary};line-height:1.6;">${changeSummaryHtml}</p>
-      </td></tr>
-    </table>
-    <p style="margin:14px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(t.manageIntro)}</p>
-    <a href="${escapeHtml(manageUrl)}" target="_blank"
-       style="display:block;width:100%;background:${brandBlue};color:#ffffff!important;font-size:15px;font-weight:700;text-decoration:none;text-align:center;padding:15px 22px;border-radius:10px;box-sizing:border-box;margin-top:10px;">
-      ${escapeHtml(t.manageCta)}
-    </a>
-    <a href="${escapeHtml(viewTicketUrl)}" target="_blank"
-       style="display:block;width:100%;background:${EMAIL_SURFACE};color:${brandBlue}!important;font-size:14px;font-weight:600;text-decoration:none;text-align:center;padding:13px 22px;border-radius:10px;border:1.5px solid ${brandBlue};box-sizing:border-box;margin-top:10px;">
-      ${escapeHtml(t.viewTicketCta)}
-    </a>
-  </td></tr>
-
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;">
-    <p style="margin:0;font-size:11px;color:${EMAIL_MUTED};text-align:center;line-height:1.45;">
-      &copy; ${new Date().getFullYear()} ${escapeHtml(getSiteName() || 'Poseidon')}
-    </p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
-
-  const adminHtml = `<!DOCTYPE html>
-<html lang="tr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Rezervasyon Güncellendi</title></head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;border-collapse:separate;">
-  <tr><td style="background:${EMAIL_NAVY};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:26px 28px 8px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0;font-size:20px;font-weight:800;color:${EMAIL_NAVY};letter-spacing:-0.02em;">Rezervasyon Güncellendi</p>
-    <p style="margin:6px 0 0;font-size:13px;color:${EMAIL_MUTED};">${escapeHtml(payload.tourTitle)} · ${escapeHtml(dateFormatted)}${payload.time ? ` · ${escapeHtml(payload.time)}` : ''}</p>
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:18px 28px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <div style="background:#f8fafc;border:1px solid ${EMAIL_BORDER};border-left:3px solid ${EMAIL_NAVY};border-radius:8px;padding:16px 18px;">
-      <p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:${EMAIL_MUTED};">Rezervasyon No</p>
-      <p style="margin:6px 0 0;font-size:16px;font-weight:700;color:${EMAIL_NAVY};font-family:ui-monospace,SFMono-Regular,Consolas,monospace;">${escapeHtml(payload.bookingId)}</p>
-      <p style="margin:12px 0 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:${EMAIL_MUTED};">Ne değişti?</p>
-      <p style="margin:6px 0 0;font-size:14px;font-weight:600;color:${secondary};line-height:1.6;">${changeSummaryHtml}</p>
-    </div>
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      <tr>
-        <td style="padding:10px 0;border-bottom:1px solid ${EMAIL_BORDER};color:${EMAIL_MUTED};font-size:13px;">Müşteri</td>
-        <td style="padding:10px 0;border-bottom:1px solid ${EMAIL_BORDER};color:${secondary};font-size:13px;font-weight:600;text-align:right;">${escapeHtml(fullName || '—')}</td>
-      </tr>
-      <tr>
-        <td style="padding:10px 0;color:${EMAIL_MUTED};font-size:13px;">E-posta</td>
-        <td style="padding:10px 0;color:${secondary};font-size:13px;font-weight:600;text-align:right;">${escapeHtml(payload.customer.email)}</td>
-      </tr>
-    </table>
-  </td></tr>
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;">
-    <p style="margin:0;font-size:11px;color:${EMAIL_MUTED};text-align:center;">Bu e-posta otomatik olarak gönderilmiştir.</p>
-  </td></tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+  const adminHtml = renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Rezervasyon güncellendi',
+    preheader: `${payload.tourTitle} · ${fullName}`,
+    sections: [
+      emailIntro({ title: 'Rezervasyon güncellendi', text: payload.tourTitle }) +
+        gap(24) +
+        emailNote('Ne değişti?', payload.changeSummary),
+      pair('tr', { date: 'Tarih', departureLabel: 'Kalkış' }),
+      emailRows([
+        { icon: 'user', label: 'Müşteri', value: fullName || '—' },
+        { icon: 'mail', label: 'E-posta', value: payload.customer.email, href: `mailto:${payload.customer.email}` },
+        { icon: 'hash', label: 'Rezervasyon no', value: payload.bookingId },
+      ]),
+    ],
+  })
 
   const [customerResult] = await Promise.allSettled([
     resend.emails.send({
@@ -1198,7 +800,8 @@ export async function sendBookingEmails(
 
   const attachments: Array<{ filename: string; content: Buffer; contentId?: string }> = []
 
-  const { mapLink, mapImageUrl } = await fetchTourMapInfo(typeof row?.tour_id === 'string' ? String(row.tour_id).trim() : mergedPayload.tourId)
+  const tourId = typeof row?.tour_id === 'string' ? String(row.tour_id).trim() : mergedPayload.tourId
+  const [{ mapLink, mapImageUrl }, heroImageUrl] = await Promise.all([fetchTourMapInfo(tourId), fetchTourHeroImageUrl(tourId)])
   let qrCid: string | undefined
   if (mergedPayload.accessToken?.trim()) {
     const qrBuffer = await generateQrPngBuffer(voucherUrlForPdf)
@@ -1210,6 +813,7 @@ export async function sendBookingEmails(
 
   const customerHtml = buildCustomerEmailHtml({
     ...mergedPayload,
+    tourImageUrl: heroImageUrl ?? mergedPayload.tourImageUrl,
     bookingUrl,
     mapLink,
     mapImageUrl,
@@ -1231,251 +835,102 @@ export async function sendBookingEmails(
     from,
     subject: `Yeni rezervasyon: ${mergedPayload.tourTitle} – ${mergedPayload.date}`,
     html: buildAdminEmailHtml(
-      await enrichPayloadWithDepositAmounts(
-        mergedPayload,
-        typeof row?.tour_id === 'string' ? String(row.tour_id).trim() : mergedPayload.tourId
-      )
+      await enrichPayloadWithDepositAmounts(mergedPayload, tourId)
     ),
     logContext: mergedPayload.bookingId,
   })
 }
 
 /**
- * Premium rezervasyon onay e-postası (ödeme sonrası): sade kart düzeni, lacivert marka rengi (#0c1929), Inter, inline CSS.
- * isPaid: false = rezervasyon ilk oluşturulduğunda, true = ödeme onaylandığında.
+ * Rezervasyon e-postası (bilet): ödeme onaylandığında (isPaid) ve kapıda ödemeli
+ * rezervasyon oluşturulduğunda (isPaid: false) müşteriye gider.
  */
-function buildPremiumConfirmationEmailHtml(
-  p: BookingEmailPayload,
-  options?: { isPaid?: boolean }
-): string {
+function buildBookingEmailHtml(p: BookingEmailPayload, { isPaid }: { isPaid: boolean }): string {
   const loc = normalizeBookingFlowLocale(p.siteLocale)
   const t = bookingEmailPremiumStrings(loc)
-  const htmlLang = loc === 'en' ? 'en' : loc === 'de' ? 'de' : 'tr'
-  const isPaid = options?.isPaid !== false
-  const successTitle = isPaid ? t.successTitlePaid : t.successTitlePending
-  const dateFormatted = formatEmailBookingDate(p.date, loc)
-  const tourImage = p.tourImageUrl?.trim() || ''
-  const pickup = p.pickup?.trim() || `Poseidon Tekne Turları – ${FULL_ADDRESS_LINE}`
-  const supportPhone = process.env.SUPPORT_PHONE?.trim() || '+90 533 417 36 56'
-  const supportEmail = process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com'
-
-  const manageUrl = manageBookingUrlForLocale(p.bookingId, loc)
-  const viewTicketUrl = customerTicketViewUrl(p.bookingId, p.accessToken, loc)
-  const heroImg = tourImage || ''
-
-  /** Bu şablona özel marka renkleri — diğer e-posta şablonlarını (admin/iade/iletişim) etkilemez. */
-  const brandBlue = '#2168b8'
-  const brandOrange = '#fc6c4f'
-  const bg = EMAIL_BG_PAGE
-  const secondary = '#131719'
-
-  function fmtPrice(amount: number, currency: string) {
-    try {
-      return new Intl.NumberFormat(htmlLang === 'tr' ? 'tr-TR' : 'en-US', {
-        style: 'currency', currency,
-        minimumFractionDigits: 0, maximumFractionDigits: 0,
-      }).format(amount)
-    } catch { return `${amount} ${currency}` }
-  }
-
-  const detailRow = (icon: EmailIconName, label: string, value: string, bold = false) =>
-    emailDetailRow(icon, label, value, { bold })
-
-  const extraList = (p.additionalTravelers ?? []).filter((x) => x.firstName?.trim() || x.lastName?.trim())
-  const travelerLabels = additionalTravelerLabels(p.counts)
-  /** Bölüm başlığı: solda açık mavi daire içinde ikon. */
-  const sectionTitle = (icon: EmailIconName, text: string) =>
-    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px;"><tr>
-      <td style="padding:0 10px 0 0;vertical-align:middle;">${emailIconBadge(icon, 32, 16)}</td>
-      <td style="vertical-align:middle;font-size:14px;line-height:20px;font-weight:700;color:${secondary};">${escapeHtml(text)}</td>
-    </tr></table>`
-  const extraTravelersRowHtml = extraList.length > 0
-    ? detailRow('users', t.otherTravelers, extraList.map((g, i) => {
-        const role = travelerLabels[i] ?? guestFallbackLabel(loc, i)
-        const name = `${g.firstName} ${g.lastName}`.trim()
-        const meal = g.mealPreference?.label?.trim() ? ` · ${g.mealPreference.label.trim()}` : ''
-        return `${role}: ${name}${meal}`
-      }).join(' | '))
-    : ''
-  const mealCounts = mealCountsLine(p.mealPreference?.counts)
+  const title = isPaid ? t.successTitlePaid : t.successTitlePending
+  const date = formatEmailBookingDate(p.date, loc)
+  const photo = p.tourImageUrl?.trim()
+  const map = p.mapImageUrl?.trim()
+  const mapLink = p.mapLink?.trim()
+  const fullName = `${p.customer.firstName} ${p.customer.lastName}`.trim()
   const { paidNow, remainingAmount } = resolveEmailPaymentAmounts(p, { isPaid })
-  const showCashRemaining = remainingAmount > 0
+  const money = (n: number) => emailMoney(n, p.currency, loc)
+  const guestRows: EmailRow[] = [
+    { icon: 'food', label: t.mealPref, value: p.mealPreference?.label ?? '' },
+    { icon: 'food', label: t.mealDist, value: mealCountsLine(p.mealPreference?.counts) },
+    { icon: 'users', label: t.otherTravelers, value: otherTravelersText(p, loc) },
+  ]
+  const mapImage = map ? emailPhoto(map, t.meetingPointTitle) : ''
 
-  const fullName = `${p.customer.firstName} ${p.customer.lastName}`.trim() || '—'
-  const greetName = p.customer.firstName?.trim() || fullName
-  const totalPax = (p.counts.adult ?? 0) + (p.counts.child ?? 0) + (p.counts.infant ?? 0)
-  const boardingStart = timeMinutesBefore(p.time, 30)
-  const latestBoarding = timeMinutesBefore(p.time, 10)
+  return renderEmail({
+    locale: stringLocale(loc),
+    title,
+    preheader: `${p.tourTitle} · ${whenLine(date, p.time)}`,
+    footNote: t.footerAuto,
+    sections: [
+      emailIntro({
+        title,
+        hello: t.greeting(p.customer.firstName?.trim() || fullName || '—'),
+        text: t.introText(p.tourTitle.replace(/\s+/g, ' ').trim()),
+        ...(photo ? {} : { icon: 'check' as const, iconTone: 'green' as const }),
+      }) +
+        (photo ? gap(24) + emailPhoto(photo, p.tourTitle) : '') +
+        gap(24) +
+        emailPair({ label: t.date, value: date }, p.time ? { label: t.departureLabel, value: p.time } : undefined),
 
-  const qrBlock = p.qrCid
-    ? `<img src="cid:${p.qrCid}" width="160" height="160" alt="QR" style="display:block;margin:16px auto 0;width:160px;height:160px;" />`
-    : ''
+      emailTicket({
+        title: t.boardingPassTitle,
+        code: `#${shortReservationCode(p.bookingId)}`,
+        lines: [
+          { label: t.reservationOwner, value: fullName },
+          { label: t.guests, value: formatParticipantCountsLine(p.counts, loc) },
+          { label: t.classLabel, value: classDisplay(p, loc) },
+        ],
+        ...(p.qrCid ? { qrSrc: `cid:${p.qrCid}`, hint: t.boardingPassHint } : {}),
+      }) +
+        gap(20) +
+        emailButton(t.viewTicketCta, customerTicketViewUrl(p.bookingId, p.accessToken, loc)) +
+        gap(12) +
+        emailButton(t.manageCta, manageBookingUrlForLocale(p.bookingId, loc), 'secondary'),
 
-  return `<!DOCTYPE html>
-<html lang="${htmlLang}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>${escapeHtml(successTitle)}</title>
-</head>
-<body style="margin:0;padding:0;background:${bg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${bg};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;border-collapse:separate;">
+      emailHeading(t.meetingPointTitle, stringLocale(loc)) +
+        emailFeatures([{ icon: 'pin', text: p.pickup?.trim() || `Poseidon Tekne Turları – ${FULL_ADDRESS_LINE}` }]) +
+        (mapImage ? gap(16) + (mapLink ? `<a href="${esc(mapLink)}" target="_blank">${mapImage}</a>` : mapImage) : '') +
+        (mapLink ? gap(12) + emailLink(t.viewOnMap, mapLink) : ''),
 
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};border-top:1px solid ${EMAIL_BORDER};border-radius:10px 10px 0 0;">
-    ${emailLogo(getSiteName() || 'Poseidon')}
-  </td></tr>
+      p.time &&
+        emailHeading(t.boardingScheduleTitle, stringLocale(loc)) +
+          emailRows([
+            { icon: 'clock', label: t.boardingStarts, value: timeMinutesBefore(p.time, 30) ?? '' },
+            { icon: 'clock', label: t.latestBoarding, value: timeMinutesBefore(p.time, 10) ?? '' },
+            { icon: 'boat', label: t.departureLabel, value: p.time },
+          ]),
 
-  ${heroImg
-    ? `<tr><td style="padding:0;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};background-color:${brandBlue};background-image:url('${escapeHtml(heroImg)}');background-size:cover;background-position:center;" background="${escapeHtml(heroImg)}">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          <tr><td height="220" style="height:220px;padding:0;" valign="bottom">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-              <tr><td style="background:linear-gradient(to top, rgba(12,16,20,0.82) 0%, rgba(12,16,20,0.35) 60%, rgba(12,16,20,0) 100%);padding:70px 28px 20px;">
-                <p style="margin:0;font-size:21px;font-weight:800;color:#ffffff;letter-spacing:-0.01em;text-shadow:0 1px 3px rgba(0,0,0,0.4);">${escapeHtml(successTitle)}</p>
-                <p style="margin:6px 0 0;font-size:14px;color:rgba(255,255,255,0.92);text-shadow:0 1px 3px rgba(0,0,0,0.4);">${escapeHtml(p.tourTitle)}</p>
-              </td></tr>
-            </table>
-          </td></tr>
-        </table>
-      </td></tr>`
-    : `<tr><td style="background:${brandBlue};padding:22px 28px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-        <p style="margin:0;font-size:19px;font-weight:800;color:#ffffff;letter-spacing:-0.01em;">${escapeHtml(successTitle)}</p>
-        <p style="margin:6px 0 0;font-size:14px;color:rgba(255,255,255,0.9);">${escapeHtml(p.tourTitle)}</p>
-      </td></tr>`
-  }
+      emailFeatures([
+        { icon: 'bag', title: t.whatToBringTitle, text: t.whatToBringText },
+        { icon: 'food', title: t.foodDrinkTitle, text: t.foodDrinkPolicyText },
+      ]),
 
-  <tr><td style="background:${EMAIL_SURFACE};padding:22px 28px 6px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:${secondary};">${escapeHtml(t.greeting(greetName))}</p>
-    <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};line-height:1.65;">${escapeHtml(t.introText(p.tourTitle))}</p>
-  </td></tr>
+      guestRows.some((r) => r.value) && emailHeading(t.guests, stringLocale(loc)) + emailRows(guestRows),
 
-  <tr><td style="background:${EMAIL_SURFACE};padding:18px 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${EMAIL_BORDER};border-radius:12px;">
-      <tr><td style="padding:22px 20px;text-align:center;">
-        <p style="margin:0;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;color:${brandOrange};">${escapeHtml(t.boardingPassTitle)}</p>
-        <p style="margin:8px 0 0;font-size:22px;font-weight:800;color:${brandBlue};letter-spacing:0.03em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;">#${escapeHtml(shortReservationCode(p.bookingId))}</p>
-        <p style="margin:12px 0 0;font-size:13px;line-height:20px;color:${EMAIL_TEXT_BODY};">${emailIcon('calendar', 15)}&nbsp; <strong style="color:${secondary};">${escapeHtml(t.date)}:</strong> ${escapeHtml(dateFormatted)}${p.time ? ` · ${escapeHtml(p.time)}` : ''}</p>
-        <p style="margin:5px 0 0;font-size:13px;line-height:20px;color:${EMAIL_TEXT_BODY};">${emailIcon('user', 15)}&nbsp; <strong style="color:${secondary};">${escapeHtml(t.reservationOwner)}:</strong> ${escapeHtml(fullName)}</p>
-        <p style="margin:5px 0 0;font-size:13px;line-height:20px;color:${EMAIL_TEXT_BODY};">${emailIcon('users', 15)}&nbsp; <strong style="color:${secondary};">${escapeHtml(t.guests)}:</strong> ${totalPax}</p>
-        <p style="margin:10px 0 0;">
-          <span style="display:inline-block;background:${brandBlue};color:#ffffff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;padding:5px 12px;border-radius:999px;">${escapeHtml(classDisplay(p, loc))}</span>
-        </p>
-        ${qrBlock}
-        ${p.qrCid ? `<p style="margin:14px 0 0;font-size:12px;font-weight:700;color:${brandOrange};">${escapeHtml(t.boardingPassHint)}</p>` : ''}
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${sectionTitle('pin', t.meetingPointTitle)}
-    <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};line-height:1.6;">${escapeHtml(pickup)}</p>
-    ${p.mapImageUrl?.trim()
-      ? (() => {
-          const mapImgTag = `<img src="${escapeHtml(p.mapImageUrl.trim())}" alt="${escapeHtml(t.meetingPointTitle)}" width="524" style="display:block;width:100%;max-height:200px;object-fit:cover;" />`
-          const pin = `<div style="position:absolute;top:50%;left:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:${brandOrange};border:3px solid #ffffff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></div>`
-          const inner = p.mapLink?.trim()
-            ? `<a href="${escapeHtml(p.mapLink.trim())}" target="_blank">${mapImgTag}</a>${pin}`
-            : `${mapImgTag}${pin}`
-          return `<div style="position:relative;margin:12px 0 0;border-radius:12px;overflow:hidden;border:1px solid ${EMAIL_BORDER};line-height:0;">${inner}</div>`
-        })()
-      : ''
-    }
-    ${p.mapLink?.trim() ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(p.mapLink.trim())}" target="_blank" style="color:${brandBlue};font-size:13px;font-weight:600;text-decoration:underline;">${escapeHtml(t.viewOnMap)}</a></p>` : ''}
-  </td></tr>
-
-  ${p.time ? `<tr><td style="background:${EMAIL_SURFACE};padding:0 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${sectionTitle('clock', t.boardingScheduleTitle)}
-    <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(t.boardingStarts)}: <strong style="color:${secondary};">${escapeHtml(boardingStart ?? '—')}</strong></p>
-    <p style="margin:4px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(t.latestBoarding)}: <strong style="color:${secondary};">${escapeHtml(latestBoarding ?? '—')}</strong></p>
-    <p style="margin:4px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(t.departureLabel)}: <strong style="color:${secondary};">${escapeHtml(p.time)}</strong></p>
-  </td></tr>` : ''}
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${sectionTitle('bag', t.whatToBringTitle)}
-    <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};line-height:1.6;">${escapeHtml(t.whatToBringText)}</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${sectionTitle('food', t.foodDrinkTitle)}
-    <p style="margin:0;font-size:13px;color:${EMAIL_TEXT_BODY};line-height:1.6;">${escapeHtml(t.foodDrinkPolicyText)}</p>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:4px 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:${secondary};text-transform:uppercase;letter-spacing:0.08em;">${escapeHtml(t.priceBreakdownTitle)}</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${detailRow('class', t.classLabel, classDisplay(p, loc))}
-      ${p.mealPreference?.label?.trim() ? detailRow('food', t.mealPref, p.mealPreference.label.trim()) : ''}
-      ${mealCounts ? detailRow('food', t.mealDist, mealCounts) : ''}
-      ${extraTravelersRowHtml}
-      ${detailRow('card', t.paidRow, fmtPrice(paidNow, p.currency))}
-      ${showCashRemaining ? detailRow('receipt', t.remainingRow, fmtPrice(remainingAmount, p.currency)) : ''}
-      <tr>
-        <td width="28" style="width:28px;padding:14px 0 0;vertical-align:middle;line-height:0;">${emailIcon('wallet', 16)}</td>
-        <td style="padding:14px 0 0;color:${EMAIL_MUTED};font-size:13px;font-weight:700;">${escapeHtml(t.totalRow)}</td>
-        <td style="padding:14px 0 0;color:${brandBlue};font-size:20px;font-weight:800;text-align:right;">${fmtPrice(p.totalPrice, p.currency)}</td>
-      </tr>
-    </table>
-    ${showCashRemaining ? `<p style="margin:12px 0 0;font-size:12px;color:${EMAIL_MUTED};line-height:1.5;">${escapeHtml(t.bulletCashRemaining)}</p>` : ''}
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(t.manageIntro)}</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;border-radius:12px;background:linear-gradient(135deg, ${brandBlue} 0%, #4f8dc7 100%);box-shadow:0 4px 14px rgba(33,104,184,0.3);">
-      <tr><td align="center" style="padding:1px;">
-        <a href="${escapeHtml(manageUrl)}" target="_blank"
-           style="display:block;width:100%;color:#ffffff!important;font-size:15px;font-weight:700;text-decoration:none;text-align:center;padding:15px 22px;box-sizing:border-box;">
-          ${escapeHtml(t.manageCta)}&nbsp;&nbsp;→
-        </a>
-      </td></tr>
-    </table>
-    <a href="${escapeHtml(viewTicketUrl)}" target="_blank"
-       style="display:block;width:100%;background:${EMAIL_SURFACE};color:${brandBlue}!important;font-size:14px;font-weight:600;text-decoration:none;text-align:center;padding:13px 22px;border-radius:12px;border:1.5px solid ${brandBlue};box-sizing:border-box;">
-      ${escapeHtml(t.viewTicketCta)}
-    </a>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 26px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${EMAIL_BORDER};border-radius:12px;background:#f8fafc;">
-      <tr><td style="padding:18px 20px;">
-        <p style="margin:0 0 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:${brandBlue};">${escapeHtml(t.contactTitle)}</p>
-
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td width="28" style="width:28px;vertical-align:top;padding:1px 0 5px;line-height:0;">${emailIcon('pin', 18)}</td>
-            <td style="vertical-align:top;padding:0 0 5px;font-size:13px;color:${secondary};line-height:1.55;font-weight:600;">${escapeHtml(pickup)}</td>
-          </tr>
-        </table>
-        ${emailContactRows(supportPhone, supportEmail)}
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;">
-    <p style="margin:0;font-size:12px;color:${EMAIL_MUTED};text-align:center;line-height:1.5;">
-      &copy; ${new Date().getFullYear()} ${escapeHtml(getSiteName() || 'Poseidon')} &nbsp;·&nbsp;
-      <a href="https://cesmetekneturu.net/yasal/gizlilik-politikasi" style="color:${EMAIL_MUTED};text-decoration:underline;" target="_blank">Gizlilik</a> &nbsp;·&nbsp;
-      <a href="https://cesmetekneturu.net/yasal/iptal-ve-iade-politikasi" style="color:${EMAIL_MUTED};text-decoration:underline;" target="_blank">İptal-İade</a>
-    </p>
-    <p style="margin:8px 0 0;font-size:11px;color:${EMAIL_MUTED};text-align:center;line-height:1.45;">${escapeHtml(t.footerAuto)}</p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+      emailHeading(t.priceBreakdownTitle, stringLocale(loc)) +
+        emailRows([
+          paidNow > 0 && { icon: 'card', label: t.paidRow, value: money(paidNow) },
+          remainingAmount > 0 && { icon: 'receipt', label: t.remainingRow, value: money(remainingAmount) },
+          { icon: 'wallet', label: t.totalRow, value: money(p.totalPrice), strong: true },
+        ]) +
+        (remainingAmount > 0 ? gap(18) + emailSmall(esc(t.bulletCashRemaining)) : ''),
+    ],
+  })
 }
 
 function buildCustomerPaidEmailHtml(p: BookingEmailPayload): string {
-  const base = getEmailBaseUrl().replace(/\/$/, '')
-  const bookingUrl = p.bookingUrl || `${base}/rezervasyon`
-  return buildPremiumConfirmationEmailHtml({ ...p, bookingUrl }, { isPaid: true })
+  return buildBookingEmailHtml(p, { isPaid: true })
 }
 
 function buildAdminPaidEmailHtml(p: BookingEmailPayload): string {
-  return buildPremiumAdminNotificationHtml(p, 'paid')
+  return buildAdminBookingHtml(p, 'paid')
 }
 
 /**
@@ -1528,7 +983,10 @@ export async function sendBookingPaidEmails(
 
   const attachments: Array<{ filename: string; content: Buffer; contentId?: string }> = []
 
-  const { mapLink, mapImageUrl } = await fetchTourMapInfo(tourIdForDeposit)
+  const [{ mapLink, mapImageUrl }, heroImageUrl] = await Promise.all([
+    fetchTourMapInfo(tourIdForDeposit),
+    fetchTourHeroImageUrl(tourIdForDeposit),
+  ])
   let qrCid: string | undefined
   if (enrichedPayload.accessToken?.trim()) {
     const qrBuffer = await generateQrPngBuffer(voucherUrlForPdf)
@@ -1540,6 +998,7 @@ export async function sendBookingPaidEmails(
 
   const customerHtml = buildCustomerPaidEmailHtml({
     ...enrichedPayload,
+    tourImageUrl: heroImageUrl ?? enrichedPayload.tourImageUrl,
     bookingUrl,
     mapLink,
     mapImageUrl,
@@ -1610,20 +1069,19 @@ function guestCountsLine(counts: { adult: number; child: number; infant: number 
 function cancellationEmailStrings(loc: SiteLocale) {
   if (loc === 'en') {
     return {
-      pageTitle: 'Booking Cancelled',
-      heading: 'Your Booking Has Been Cancelled',
+      pageTitle: 'Booking cancelled',
+      heading: 'Your booking has been cancelled',
       greeting: (name: string) => `Dear ${name}, your booking has been successfully cancelled.`,
-      refundInfoTitle: 'Refund Information',
-      refundWithAmount: (amount: number, currency: string) => `Your payment of ${amount} ${currency} will be refunded.`,
+      refundInfoTitle: 'Refund information',
+      refundWithAmount: (amount: number, currency: string) => `Your payment of ${emailMoney(amount, currency, 'en')} will be refunded.`,
       refundGeneric: 'Your payment will be refunded.',
       refundEta: 'Your refund will be completed within 3–10 business days, depending on your bank.',
       refundHelp: 'Please contact us for further assistance.',
-      reservationNo: 'Booking Ref.',
+      reservationNo: 'Booking ref.',
       tour: 'Tour',
       date: 'Date',
       guests: 'Guests',
       total: 'Total',
-      helpTitle: 'Help & Contact',
     }
   }
   if (loc === 'de') {
@@ -1632,7 +1090,7 @@ function cancellationEmailStrings(loc: SiteLocale) {
       heading: 'Ihre Buchung wurde storniert',
       greeting: (name: string) => `Sehr geehrte(r) ${name}, Ihre Buchung wurde erfolgreich storniert.`,
       refundInfoTitle: 'Rückerstattungsinformationen',
-      refundWithAmount: (amount: number, currency: string) => `Ihre Zahlung in Höhe von ${amount} ${currency} wird erstattet.`,
+      refundWithAmount: (amount: number, currency: string) => `Ihre Zahlung in Höhe von ${emailMoney(amount, currency, 'de')} wird erstattet.`,
       refundGeneric: 'Ihre Zahlung wird erstattet.',
       refundEta: 'Die Rückerstattung wird je nach Bank innerhalb von 3–10 Werktagen abgeschlossen.',
       refundHelp: 'Bitte kontaktieren Sie uns für weitere Unterstützung.',
@@ -1641,155 +1099,88 @@ function cancellationEmailStrings(loc: SiteLocale) {
       date: 'Datum',
       guests: 'Gäste',
       total: 'Gesamt',
-      helpTitle: 'Hilfe & Kontakt',
     }
   }
   return {
     pageTitle: 'Rezervasyon İptal',
-    heading: 'Rezervasyonunuz İptal Edildi',
+    heading: 'Rezervasyonunuz iptal edildi',
     greeting: (name: string) => `Sayın ${name}, rezervasyonunuz başarıyla iptal edilmiştir.`,
-    refundInfoTitle: 'İade Bilgisi',
-    refundWithAmount: (amount: number, currency: string) => `${amount} ${currency} tutarındaki ödemeniz iade edilecektir.`,
+    refundInfoTitle: 'İade bilgisi',
+    refundWithAmount: (amount: number, currency: string) => `${emailMoney(amount, currency)} tutarındaki ödemeniz iade edilecektir.`,
     refundGeneric: 'Ödemeniz iade edilecektir.',
     refundEta: 'İade süreciniz bankanıza göre 3–10 iş günü içinde tamamlanır.',
     refundHelp: 'Daha fazla yardım için bize ulaşın.',
-    reservationNo: 'Rezervasyon No',
+    reservationNo: 'Rezervasyon no',
     tour: 'Tur',
     date: 'Tarih',
     guests: 'Misafirler',
     total: 'Toplam',
-    helpTitle: 'Yardım ve İletişim',
   }
 }
 
 function buildCancellationCustomerHtml(o: CancellationEmailOpts): string {
   const loc = normalizeBookingFlowLocale(o.siteLocale)
   const s = cancellationEmailStrings(loc)
-  const siteName = getSiteName() || 'Booking'
-  const supportPhone = process.env.SUPPORT_PHONE?.trim() || '+90 533 417 36 56'
-  const supportEmail = process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com'
-  const customerName = `${o.customer.firstName} ${o.customer.lastName}`.trim() || '—'
-  const dateFormatted = formatEmailBookingDate(o.date, loc)
+  const date = formatEmailBookingDate(o.date, loc)
+  const refund = o.refundOk
+    ? `${o.refundAmount != null ? s.refundWithAmount(o.refundAmount, o.currency) : s.refundGeneric} ${s.refundEta}`
+    : o.refundStatus === 'refund_failed' && o.refundErrMsg
+      ? `${o.refundErrMsg}\n${s.refundHelp}`
+      : ''
 
-  let refundLine = ''
-  if (o.refundOk) {
-    refundLine = `<div style="margin:0;padding:16px 18px;background:#f8fafc;border:1px solid ${EMAIL_BORDER};border-left:3px solid ${EMAIL_NAVY};border-radius:8px;">
-      <p style="margin:0;font-size:13px;font-weight:700;color:${EMAIL_NAVY};text-transform:uppercase;letter-spacing:0.06em;">${escapeHtml(s.refundInfoTitle)}</p>
-      <p style="margin:8px 0 0;font-size:14px;color:${EMAIL_TEXT_BODY};line-height:1.55;">
-        ${escapeHtml(o.refundAmount != null ? s.refundWithAmount(o.refundAmount, o.currency) : s.refundGeneric)}
-        ${escapeHtml(s.refundEta)}
-      </p>
-    </div>`
-  } else if (o.refundStatus === 'refund_failed' && o.refundErrMsg) {
-    refundLine = `<div style="margin:0;padding:16px 18px;background:#fafafa;border:1px solid ${EMAIL_BORDER};border-left:3px solid #525252;border-radius:8px;">
-      <p style="margin:0;font-size:13px;font-weight:700;color:${EMAIL_NAVY};text-transform:uppercase;letter-spacing:0.06em;">${escapeHtml(s.refundInfoTitle)}</p>
-      <p style="margin:8px 0 0;font-size:14px;color:${EMAIL_TEXT_BODY};">${escapeHtml(o.refundErrMsg)}</p>
-      <p style="margin:8px 0 0;font-size:13px;color:${EMAIL_MUTED};">${escapeHtml(s.refundHelp)}</p>
-    </div>`
-  }
-
-  const navy = EMAIL_NAVY
-  const cancelIcon = emailIconBadge('x')
-
-  return `<!DOCTYPE html>
-<html lang="${loc}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(s.pageTitle)}</title></head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};">
-<tr><td align="center" style="padding:36px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
-
-  <tr><td style="background:${navy};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px 4px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${emailLogo(siteName)}
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:18px 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-      <tr>
-        <td style="width:56px;vertical-align:top;padding-right:14px;">${cancelIcon}</td>
-        <td style="vertical-align:top;">
-          <p style="margin:0;font-size:17px;font-weight:700;color:${navy};">${escapeHtml(s.heading)}</p>
-          <p style="margin:6px 0 0;font-size:14px;color:${EMAIL_MUTED};line-height:1.5;">${escapeHtml(s.greeting(customerName))}</p>
-        </td>
-      </tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${emailDetailRow('hash', s.reservationNo, o.bookingId, { mono: true })}
-      ${emailDetailRow('boat', s.tour, o.tourTitle)}
-      ${emailDetailRow('calendar', s.date, `${dateFormatted}${o.time ? ` · ${o.time}` : ''}`)}
-      ${emailDetailRow('users', s.guests, guestCountsLine(o.counts, loc))}
-      ${emailDetailRow('wallet', s.total, `${o.totalPrice.toLocaleString(loc === 'en' ? 'en-US' : loc === 'de' ? 'de-DE' : 'tr-TR')} ${o.currency}`, { large: true, last: true })}
-    </table>
-  </td></tr>
-
-  ${refundLine ? `<tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">${refundLine}</td></tr>` : ''}
-
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 26px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${EMAIL_MUTED};">${escapeHtml(s.helpTitle)}</p>
-    ${emailContactRows(supportPhone, supportEmail)}
-  </td></tr>
-
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;text-align:center;">
-    <p style="margin:0;font-size:12px;color:${EMAIL_MUTED};">&copy; ${new Date().getFullYear()} ${escapeHtml(siteName)}</p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+  return renderEmail({
+    locale: stringLocale(loc),
+    title: s.pageTitle,
+    preheader: `${o.tourTitle} · ${whenLine(date, o.time)}`,
+    sections: [
+      emailIntro({ icon: 'x', title: s.heading, text: s.greeting(`${o.customer.firstName} ${o.customer.lastName}`.trim() || '—') }) +
+        (refund ? gap(24) + emailNote(s.refundInfoTitle, refund) : ''),
+      emailRows([
+        { icon: 'hash', label: s.reservationNo, value: `#${shortReservationCode(o.bookingId)}` },
+        { icon: 'boat', label: s.tour, value: o.tourTitle },
+        { icon: 'calendar', label: s.date, value: whenLine(date, o.time) },
+        { icon: 'users', label: s.guests, value: guestCountsLine(o.counts, loc) },
+        { icon: 'wallet', label: s.total, value: emailMoney(o.totalPrice, o.currency, loc), strong: true },
+      ]),
+    ],
+  })
 }
 
 function buildCancellationAdminHtml(o: CancellationEmailOpts): string {
-  const dateFormatted = formatDate(o.date)
-  const timeLine = o.time ? `<p style="margin:0 0 8px;"><strong>Saat:</strong> ${escapeHtml(o.time)}</p>` : ''
-  const cancelledByLabel = o.cancelledBy === 'customer'
-    ? 'Müşteri tarafından iptal edildi'
-    : o.cancelledBy === 'admin'
-      ? 'Admin tarafından iptal edildi'
-      : o.cancelledBy
-        ? `Admin tarafından iptal edildi (${escapeHtml(o.cancelledBy)})`
-        : 'İptal edildi'
+  const by =
+    o.cancelledBy === 'customer'
+      ? 'Müşteri tarafından iptal edildi.'
+      : o.cancelledBy === 'admin'
+        ? 'Yönetici tarafından iptal edildi.'
+        : o.cancelledBy
+          ? `Yönetici tarafından iptal edildi (${o.cancelledBy}).`
+          : 'Rezervasyon iptal edildi.'
+  const refund = o.refundOk
+    ? `Başarılı${o.refundAmount != null ? ` — ${emailMoney(o.refundAmount, o.currency)}` : ''}`
+    : o.refundStatus === 'refund_failed'
+      ? `Başarısız${o.refundErrMsg ? ` — ${o.refundErrMsg}` : ''}`
+      : !o.refundStatus
+        ? 'Uygulanamaz (online ödeme yok)'
+        : ''
 
-  let refundLine = ''
-  if (o.refundOk) {
-    refundLine = `<p style="margin:0 0 8px;color:${EMAIL_TEXT_BODY};"><strong style="color:${EMAIL_NAVY};">İade:</strong> Başarılı${o.refundAmount != null ? ` — ${o.refundAmount} ${o.currency}` : ''}</p>`
-  } else if (o.refundStatus === 'refund_failed') {
-    refundLine = `<p style="margin:0 0 8px;color:${EMAIL_TEXT_BODY};"><strong style="color:${EMAIL_NAVY};">İade:</strong> Başarısız${o.refundErrMsg ? ` — ${escapeHtml(o.refundErrMsg)}` : ''}</p>`
-  } else if (!o.refundStatus) {
-    refundLine = `<p style="margin:0 0 8px;color:${EMAIL_MUTED};"><strong style="color:${EMAIL_NAVY};">İade:</strong> Uygulanamaz (online ödeme yok)</p>`
-  }
-
-  return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Rezervasyon İptal Bildirimi</title></head>
-<body style="font-family:'Inter',system-ui,sans-serif;line-height:1.55;color:${EMAIL_TEXT_BODY};max-width:560px;margin:0 auto;padding:32px 20px;background:${EMAIL_BG_PAGE};">
-  <div style="border-bottom:3px solid ${EMAIL_NAVY};padding-bottom:16px;margin-bottom:20px;">
-    <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.1em;color:${EMAIL_MUTED};text-transform:uppercase;">Admin bildirimi</p>
-    <h1 style="margin:8px 0 0;font-size:22px;font-weight:700;color:${EMAIL_NAVY};letter-spacing:-0.02em;">Rezervasyon iptal edildi</h1>
-    <p style="margin:8px 0 0;font-size:14px;color:${EMAIL_MUTED};">${escapeHtml(cancelledByLabel)}</p>
-  </div>
-  <div style="background:${EMAIL_SURFACE};border-radius:10px;padding:20px 22px;border:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Rezervasyon No:</strong> ${escapeHtml(o.bookingId)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Tur:</strong> ${escapeHtml(o.tourTitle)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Tarih:</strong> ${escapeHtml(dateFormatted)}</p>
-    ${timeLine}
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Misafirler:</strong> ${o.counts.adult} Yetişkin${o.counts.child ? `, ${o.counts.child} Çocuk` : ''}${o.counts.infant ? `, ${o.counts.infant} Bebek` : ''}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Toplam:</strong> ${o.totalPrice} ${escapeHtml(o.currency)}</p>
-    <hr style="border:none;border-top:1px solid ${EMAIL_BORDER};margin:14px 0;">
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Müşteri:</strong> ${escapeHtml(o.customer.firstName)} ${escapeHtml(o.customer.lastName)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">E-posta:</strong> ${escapeHtml(o.customer.email)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Telefon:</strong> ${escapeHtml(o.customer.phone || '—')}</p>
-    <hr style="border:none;border-top:1px solid ${EMAIL_BORDER};margin:14px 0;">
-    ${refundLine}
-  </div>
-</body>
-</html>`
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Rezervasyon iptal edildi',
+    preheader: `${o.tourTitle} · ${o.customer.firstName} ${o.customer.lastName}`,
+    sections: [
+      emailIntro({ title: 'Rezervasyon iptal edildi', text: by }) + (refund ? gap(24) + emailNote('İade', refund) : ''),
+      emailHeading('Rezervasyon') +
+        emailRows([
+          { icon: 'boat', label: 'Tur', value: o.tourTitle },
+          { icon: 'calendar', label: 'Tarih', value: whenLine(formatDate(o.date), o.time) },
+          { icon: 'users', label: 'Misafirler', value: guestCountsLine(o.counts, 'tr') },
+          { icon: 'hash', label: 'Rezervasyon no', value: o.bookingId },
+          { icon: 'wallet', label: 'Toplam', value: emailMoney(o.totalPrice, o.currency), strong: true },
+        ]),
+      emailHeading('Müşteri') + emailRows(customerRows(o.customer)),
+    ],
+  })
 }
 
 /**
@@ -1803,7 +1194,6 @@ export async function sendBookingCancelledEmails(opts: CancellationEmailOpts): P
     return
   }
   const from = getFrom()
-  const siteName = getSiteName() || 'Booking'
 
   const cancelLoc = normalizeBookingFlowLocale(opts.siteLocale)
   const cancelSubject = cancelLoc === 'en'
@@ -1836,8 +1226,6 @@ export async function sendBookingCancelledEmails(opts: CancellationEmailOpts): P
   if (adminResult.status === 'fulfilled' && adminResult.value.error) {
     console.error('[email] İptal admin e-postası gönderilemedi:', opts.bookingId, adminResult.value.error)
   }
-
-  void siteName
 }
 
 export interface ContactFormPayload {
@@ -1851,35 +1239,29 @@ export interface ContactFormPayload {
 }
 
 function buildContactFormEmailHtml(p: ContactFormPayload): string {
-  const telHref = p.phone ? p.phone.replace(/[^\d+]/g, '') : ''
-  const phoneLine = p.phone
-    ? `<p style="margin: 0 0 8px;"><strong>Telefon:</strong> <a href="tel:${escapeHtml(telHref)}" style="color: ${EMAIL_NAVY};">${escapeHtml(p.phone)}</a></p>`
-    : ''
-  const dateLine = p.tourDate
-    ? `<p style="margin: 0 0 8px;"><strong>Tur Tarihi:</strong> ${escapeHtml(privateTourDateLabel(p.tourDate, 'tr-TR'))}</p>`
-    : ''
   const sentAt = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long', timeStyle: 'short' })
-  return `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>İletişim Formu</title></head>
-<body style="font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; color: ${EMAIL_TEXT_BODY}; max-width: 560px; margin: 0 auto; padding: 28px 20px; background: ${EMAIL_BG_PAGE};">
-  <h1 style="margin: 0 0 10px; color: ${EMAIL_NAVY}; font-size: 22px; font-weight: 700;">Yeni İletişim Formu Mesajı</h1>
-  <p style="margin: 0 0 18px; color: ${EMAIL_MUTED}; font-size: 14px;">Web sitesinden bir mesaj gönderildi. Bu e-postayı yanıtlarsanız cevabınız doğrudan ziyaretçiye gider.</p>
-  <div style="background: ${EMAIL_SURFACE}; border-radius: 10px; padding: 18px 20px; margin: 0; border: 1px solid ${EMAIL_BORDER};">
-    <p style="margin: 0 0 8px;"><strong>Ad Soyad:</strong> ${escapeHtml(p.name)}</p>
-    <p style="margin: 0 0 8px;"><strong>Kişi Sayısı:</strong> ${p.groupSize}</p>
-    ${dateLine}
-    <p style="margin: 0 0 8px;"><strong>E-posta:</strong> <a href="mailto:${escapeHtml(p.email)}" style="color: ${EMAIL_NAVY};">${escapeHtml(p.email)}</a></p>
-    ${phoneLine}
-    <p style="margin: 0 0 8px; color: ${EMAIL_MUTED}; font-size: 13px;"><strong>Gönderim:</strong> ${escapeHtml(sentAt)}</p>
-    <hr style="border: none; border-top: 1px solid ${EMAIL_BORDER}; margin: 12px 0;">
-    <p style="margin: 0 0 8px;"><strong>Mesaj:</strong></p>
-    <p style="margin: 0; white-space: pre-wrap;">${escapeHtml(p.message)}</p>
-  </div>
-</body>
-</html>
-`.trim()
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'İletişim formu',
+    preheader: `${p.name}: ${p.message.slice(0, 120)}`,
+    sections: [
+      emailIntro({
+        title: 'Yeni iletişim formu mesajı',
+        text: 'Bu e-postayı yanıtlarsanız cevabınız doğrudan ziyaretçiye gider.',
+      }) +
+        gap(24) +
+        emailNote('Mesaj', p.message),
+      emailRows([
+        { icon: 'user', label: 'Ad soyad', value: p.name },
+        { icon: 'phone', label: 'Telefon', value: p.phone ?? '', href: telHref(p.phone ?? '') },
+        { icon: 'mail', label: 'E-posta', value: p.email, href: `mailto:${p.email}` },
+        { icon: 'users', label: 'Kişi sayısı', value: String(p.groupSize) },
+        { icon: 'calendar', label: 'Tur tarihi', value: p.tourDate ? privateTourDateLabel(p.tourDate, 'tr-TR') : '' },
+        { icon: 'clock', label: 'Gönderim', value: sentAt },
+      ]),
+    ],
+  })
 }
 
 export type YachtInquiryEmailPayload = {
@@ -1904,49 +1286,36 @@ export type YachtInquiryEmailPayload = {
 }
 
 function buildYachtInquiryEmailHtml(p: YachtInquiryEmailPayload): string {
-  const loc = p.location ? `<p style="margin: 0 0 8px;"><strong>Konum:</strong> ${escapeHtml(p.location)}</p>` : ''
-  const price =
-    p.priceFrom != null
-      ? `<p style="margin: 0 0 8px;"><strong>${p.rentalType === 'overnight' ? 'Toplam fiyat (özet)' : 'Günlük fiyat (özet)'}:</strong> ${escapeHtml(String(p.priceFrom))} ${escapeHtml(p.currency ?? 'TRY')}</p>`
-      : ''
-  const rental =
-    p.rentalType === 'overnight'
-      ? '<p style="margin: 0 0 8px;"><strong>Kiralama:</strong> Konaklamalı</p>'
-      : '<p style="margin: 0 0 8px;"><strong>Kiralama:</strong> Günlük (7 saat)</p>'
-  const stay =
-    p.rentalType === 'overnight' && p.checkIn && p.checkOut && p.nights != null
-      ? `<p style="margin: 0 0 8px;"><strong>Konaklama:</strong> ${escapeHtml(p.checkIn)} → ${escapeHtml(p.checkOut)} (${p.nights} gece)</p>`
-      : ''
-  const duration =
-    p.rentalType === 'overnight'
-      ? `<p style="margin: 0 0 8px;"><strong>Süre:</strong> ${p.nights != null ? `${p.nights} gece` : '—'}</p>`
-      : '<p style="margin: 0 0 8px;"><strong>Süre:</strong> 7 saat</p>'
-  return `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Yat müsaitlik talebi</title></head>
-<body style="font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; color: ${EMAIL_TEXT_BODY}; max-width: 560px; margin: 0 auto; padding: 28px 20px; background: ${EMAIL_BG_PAGE};">
-  <h1 style="margin: 0 0 18px; color: ${EMAIL_NAVY}; font-size: 22px; font-weight: 700;">Yeni yat müsaitlik talebi</h1>
-  <div style="background: ${EMAIL_SURFACE}; border-radius: 10px; padding: 18px 20px; margin: 0; border: 1px solid ${EMAIL_BORDER};">
-    <p style="margin: 0 0 8px;"><strong>Yat:</strong> ${escapeHtml(p.yachtName)}</p>
-    <p style="margin: 0 0 8px;"><strong>Slug:</strong> ${escapeHtml(p.yachtSlug)}</p>
-    ${loc}
-    ${rental}
-    <p style="margin: 0 0 8px;"><strong>Tarih / aralık:</strong> ${escapeHtml(p.summaryLine ?? p.date)}</p>
-    ${stay}
-    ${duration}
-    <p style="margin: 0 0 8px;"><strong>Misafir:</strong> ${p.guestCount}</p>
-    ${price}
-    <hr style="border: none; border-top: 1px solid ${EMAIL_BORDER}; margin: 12px 0;">
-    <p style="margin: 0 0 8px;"><strong>Ad:</strong> ${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</p>
-    <p style="margin: 0 0 8px;"><strong>E-posta:</strong> ${escapeHtml(p.email)}</p>
-    <p style="margin: 0 0 8px;"><strong>Telefon:</strong> ${escapeHtml(p.phone)}</p>
-    <p style="margin: 0 0 8px;"><strong>Mesaj:</strong></p>
-    <p style="margin: 0; white-space: pre-wrap;">${escapeHtml(p.message || '—')}</p>
-  </div>
-</body>
-</html>
-`.trim()
+  const overnight = p.rentalType === 'overnight'
+  const nights = p.nights != null ? `${p.nights} gece` : ''
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Yat müsaitlik talebi',
+    preheader: `${p.yachtName} · ${p.summaryLine ?? p.date}`,
+    sections: [
+      emailIntro({
+        title: 'Yeni yat müsaitlik talebi',
+        text: 'Bu e-postayı yanıtlarsanız cevabınız doğrudan müşteriye gider.',
+      }) + (p.message?.trim() ? gap(24) + emailNote('Mesaj', p.message) : ''),
+      emailHeading('Talep') +
+        emailRows([
+          { icon: 'boat', label: 'Yat', value: p.yachtName },
+          { icon: 'pin', label: 'Konum', value: p.location ?? '' },
+          { icon: 'calendar', label: 'Tarih', value: p.summaryLine ?? formatDate(p.date) },
+          { icon: 'clock', label: 'Kiralama', value: overnight ? `Konaklamalı${nights ? ` · ${nights}` : ''}` : 'Günlük · 7 saat' },
+          overnight && !!p.checkIn && !!p.checkOut && { icon: 'calendar', label: 'Konaklama', value: `${p.checkIn} → ${p.checkOut}` },
+          { icon: 'users', label: 'Misafir', value: String(p.guestCount) },
+          p.priceFrom != null && {
+            icon: 'wallet',
+            label: overnight ? 'Toplam fiyat' : 'Günlük fiyat',
+            value: emailMoney(p.priceFrom, p.currency ?? 'TRY'),
+            strong: true,
+          },
+        ]),
+      emailHeading('Müşteri') + emailRows(customerRows(p)),
+    ],
+  })
 }
 
 /**
@@ -1969,48 +1338,55 @@ export type YachtDepositPaidEmailPayload = {
 }
 
 function buildYachtDepositCustomerEmailHtml(p: YachtDepositPaidEmailPayload): string {
-  const siteName = getSiteName() || 'Poseidon'
   const isEn = p.locale === 'en'
+  const loc: SiteLocale = isEn ? 'en' : 'tr'
   const name = `${p.customer.firstName} ${p.customer.lastName}`.trim()
-  const amountStr = `${p.amount.toLocaleString(isEn ? 'en-US' : 'tr-TR')} ${p.currency === 'TRY' ? '₺' : p.currency}`
-  const dateLine = p.charterDate
-    ? `<tr><td width="28" style="width:28px;padding:8px 0;line-height:0;">${emailIcon('calendar', 16)}</td><td style="padding:8px 0;color:#64748b;font-size:14px;">${isEn ? 'Preferred date' : 'Tercih edilen tarih'}</td><td style="padding:8px 0;font-weight:600;color:#0f172a;font-size:14px;text-align:right;">${escapeHtml(formatDate(p.charterDate))}</td></tr>`
-    : ''
-  const noteLine = p.customer.note
-    ? `<tr><td colspan="3" style="padding:12px 0;font-size:13px;color:#475569;line-height:1.5;">${escapeHtml(p.customer.note)}</td></tr>`
-    : ''
-  return `<!DOCTYPE html>
-<html lang="${isEn ? 'en' : 'tr'}"><head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#f8fafc;font-family:Inter,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px;">
-<table width="100%" style="max-width:560px;background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
-<tr><td align="center" style="padding:10px 24px;border-bottom:1px solid #e2e8f0;">${emailLogo(siteName)}</td></tr>
-<tr><td style="padding:24px;">
-<div style="margin:0 0 14px;">${emailIconBadge('check')}</div>
-<p style="margin:0 0 8px;font-size:20px;font-weight:700;color:#0f172a;">${isEn ? 'Deposit payment received' : 'Kapora ödemeniz alındı'}</p>
-<p style="margin:0 0 20px;font-size:14px;color:#64748b;line-height:1.5;">${isEn ? `Thank you, ${escapeHtml(name)}. We have received your yacht charter deposit.` : `Teşekkürler ${escapeHtml(name)}. Özel yat kiralama kaporanız tarafımıza ulaştı.`}</p>
-<table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
-<tr><td width="28" style="width:28px;padding:8px 0;line-height:0;">${emailIcon('card', 16)}</td><td style="padding:8px 0;color:#64748b;font-size:14px;">${isEn ? 'Amount paid' : 'Ödenen tutar'}</td><td style="padding:8px 0;font-weight:700;color:#fc6c4f;font-size:16px;text-align:right;">${escapeHtml(amountStr)}</td></tr>
-${dateLine}
-${noteLine}
-</table>
-<p style="margin:20px 0 0;font-size:13px;color:#64748b;line-height:1.5;">${isEn ? 'Our team will contact you shortly regarding availability and charter details.' : 'Ekibimiz müsaitlik ve kiralama detayları için kısa süre içinde sizinle iletişime geçecektir.'}</p>
-</td></tr>
-</table></td></tr></table></body></html>`
+  const title = isEn ? 'Deposit payment received' : 'Kapora ödemeniz alındı'
+  return renderEmail({
+    locale: loc,
+    title,
+    preheader: emailMoney(p.amount, p.currency, loc),
+    sections: [
+      emailIntro({
+        icon: 'check',
+        iconTone: 'green',
+        title,
+        text: isEn
+          ? `Thank you, ${name}. We have received your yacht charter deposit. Our team will contact you shortly regarding availability and charter details.`
+          : `Teşekkürler ${name}. Özel yat kiralama kaporanız tarafımıza ulaştı. Ekibimiz müsaitlik ve kiralama detayları için kısa süre içinde sizinle iletişime geçecektir.`,
+      }),
+      emailRows([
+        {
+          icon: 'calendar',
+          label: isEn ? 'Preferred date' : 'Tercih edilen tarih',
+          value: p.charterDate ? formatEmailBookingDate(p.charterDate, loc) : '',
+        },
+        { icon: 'edit', label: isEn ? 'Your note' : 'Notunuz', value: p.customer.note ?? '' },
+        { icon: 'card', label: isEn ? 'Amount paid' : 'Ödenen tutar', value: emailMoney(p.amount, p.currency, loc), strong: true },
+      ]),
+    ],
+  })
 }
 
 function buildYachtDepositAdminEmailHtml(p: YachtDepositPaidEmailPayload): string {
-  const name = `${p.customer.firstName} ${p.customer.lastName}`.trim()
-  const amountStr = `${p.amount.toLocaleString('tr-TR')} ${p.currency === 'TRY' ? '₺' : p.currency}`
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;">
-<h2>Yat kapora ödemesi alındı</h2>
-<p><strong>${escapeHtml(name)}</strong> — ${escapeHtml(p.customer.email)}</p>
-<p>Telefon: ${escapeHtml(p.customer.phone ?? '—')}</p>
-<p>Tutar: <strong>${escapeHtml(amountStr)}</strong></p>
-<p>Rezervasyon ID: ${escapeHtml(p.bookingId)}</p>
-${p.charterDate ? `<p>Tarih: ${escapeHtml(formatDate(p.charterDate))}</p>` : ''}
-${p.customer.note ? `<p>Not:<br>${escapeHtml(p.customer.note).replace(/\n/g, '<br>')}</p>` : ''}
-</body></html>`
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Yat kapora ödemesi alındı',
+    preheader: `${p.customer.firstName} ${p.customer.lastName} · ${emailMoney(p.amount, p.currency)}`,
+    sections: [
+      emailIntro({
+        title: 'Yat kapora ödemesi alındı',
+        text: 'Müsaitlik ve kiralama detayları için müşteriyle iletişime geçin.',
+      }) + (p.customer.note?.trim() ? gap(24) + emailNote('Müşteri notu', p.customer.note) : ''),
+      emailRows([
+        ...customerRows(p.customer),
+        { icon: 'calendar', label: 'Tercih edilen tarih', value: p.charterDate ? formatDate(p.charterDate) : '' },
+        { icon: 'hash', label: 'Rezervasyon no', value: p.bookingId },
+        { icon: 'card', label: 'Ödenen tutar', value: emailMoney(p.amount, p.currency), strong: true },
+      ]),
+    ],
+  })
 }
 
 export async function sendYachtDepositPaidEmails(p: YachtDepositPaidEmailPayload): Promise<void> {
@@ -2035,15 +1411,11 @@ export async function sendYachtDepositPaidEmails(p: YachtDepositPaidEmailPayload
 
   await sendToAdminRecipients(resend, {
     from,
-    subject: `Yat kapora ödendi: ${p.customer.firstName} ${p.customer.lastName} — ${amountStr(p)}`,
+    subject: `Yat kapora ödendi: ${p.customer.firstName} ${p.customer.lastName} — ${emailMoney(p.amount, p.currency)}`,
     html: buildYachtDepositAdminEmailHtml(p),
     replyTo: p.customer.email,
     logContext: p.bookingId,
   })
-}
-
-function amountStr(p: YachtDepositPaidEmailPayload): string {
-  return `${p.amount.toLocaleString('tr-TR')} ${p.currency === 'TRY' ? '₺' : p.currency}`
 }
 
 export async function sendYachtInquiryEmail(
@@ -2068,6 +1440,8 @@ export async function sendYachtInquiryEmail(
 /** Özel tur rezervasyon talebi (ödeme yok) — bkz. lib/sanity/privateTour.ts. */
 export type PrivateTourRequestEmailPayload = {
   bookingId: string
+  /** Sanity tur _id — müşteri e-postasındaki tur fotoğrafı için. */
+  tourId?: string
   tourTitle: string
   date: string
   time?: string
@@ -2136,61 +1510,51 @@ function privateTourDateLabel(dateStr: string, tag: string): string {
   return d.toLocaleDateString(tag, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function privateTourRow(icon: EmailIconName, label: string, value: string): string {
-  return `<tr><td width="28" style="width:28px;padding:7px 0;vertical-align:top;line-height:20px;">${emailIcon(icon, 16)}</td><td style="padding:7px 0;color:${EMAIL_MUTED};font-size:13px;line-height:20px;width:38%;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:7px 0 7px 8px;color:${EMAIL_NAVY};font-size:14px;line-height:20px;font-weight:600;vertical-align:top;">${escapeHtml(value)}</td></tr>`
-}
-
-function buildPrivateTourRequestHtml(p: PrivateTourRequestEmailPayload, audience: 'customer' | 'admin'): string {
-  const loc: SiteLocale = audience === 'admin' ? 'tr' : (p.siteLocale ?? 'tr')
+function buildPrivateTourRequestHtml(
+  p: PrivateTourRequestEmailPayload,
+  audience: 'customer' | 'admin',
+  photoUrl?: string
+): string {
+  const admin = audience === 'admin'
+  const loc: SiteLocale = admin ? 'tr' : (p.siteLocale ?? 'tr')
   const t = privateTourRequestStrings(loc)
-  const guests = p.counts.adult + p.counts.child + p.counts.infant
-  const price = `${p.groupPrice.toLocaleString(t.dateTag)} ${p.currency === 'TRY' ? '₺' : p.currency}`
-  const ref = shortReservationCode(p.bookingId)
-  const rows = [
-    privateTourRow('boat', t.tour, p.tourTitle),
-    ...(p.boatName ? [privateTourRow('boat', t.boat, p.boatName)] : []),
-    privateTourRow('calendar', t.date, privateTourDateLabel(p.date, t.dateTag)),
-    ...(p.time ? [privateTourRow('clock', t.time, p.time)] : []),
-    privateTourRow('users', t.guests, t.guestsLine(guests)),
-    privateTourRow('wallet', t.price, price),
-    privateTourRow('hash', t.ref, ref),
-  ]
-  const adminRows =
-    audience === 'admin'
-      ? [
-          privateTourRow('user', 'Müşteri', `${p.customer.firstName} ${p.customer.lastName}`.trim()),
-          privateTourRow('phone', 'Telefon', p.customer.phone || '—'),
-          privateTourRow('mail', 'E-posta', p.customer.email),
-          privateTourRow(
-            'users',
-            'Yetişkin / Çocuk / Bebek',
-            `${p.counts.adult} / ${p.counts.child} / ${p.counts.infant}`
-          ),
-          ...(p.customer.note ? [privateTourRow('edit', 'Not', p.customer.note)] : []),
-        ]
-      : []
-  const heading =
-    audience === 'admin' ? 'Yeni özel tur talebi' : t.title
-  const intro =
-    audience === 'admin'
-      ? 'Ödeme alınmadı. Talep, admin panelindeki Rezervasyonlar listesinde “Beklemede” durumunda, sınıfı “Özel tur (grup)” olarak görünüyor. Müşteriyle iletişime geçip onaylayın.'
-      : t.intro(p.customer.firstName || '')
-  return `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>${escapeHtml(heading)}</title></head>
-<body style="font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; color: ${EMAIL_TEXT_BODY}; max-width: 560px; margin: 0 auto; padding: 28px 20px; background: ${EMAIL_BG_PAGE};">
-  ${audience === 'customer' ? `<div style="background:#ffffff;border:1px solid ${EMAIL_BORDER};border-radius:10px;padding:6px 20px;margin:0 0 20px;text-align:center;">${emailLogo(getSiteName() || 'Poseidon')}</div>` : ''}
-  <h1 style="margin: 0 0 10px; color: ${EMAIL_NAVY}; font-size: 22px; font-weight: 700;">${escapeHtml(heading)}</h1>
-  <p style="margin: 0 0 18px; font-size: 14px;">${escapeHtml(intro)}</p>
-  <div style="background: ${EMAIL_SURFACE}; border-radius: 10px; padding: 16px 20px; border: 1px solid ${EMAIL_BORDER};">
-    <table role="presentation" style="width:100%;border-collapse:collapse;">${[...rows, ...adminRows].join('')}</table>
-    <p style="margin: 10px 0 0; font-size: 12px; color: ${EMAIL_MUTED};">${escapeHtml(t.priceNote)}</p>
-  </div>
-  <p style="margin: 18px 0 0; font-size: 12px; color: ${EMAIL_MUTED};">${escapeHtml(getSiteName() || 'Poseidon')}</p>
-</body>
-</html>
-`.trim()
+  const title = admin ? 'Yeni özel tur talebi' : t.title
+  const date = privateTourDateLabel(p.date, t.dateTag)
+
+  return renderEmail({
+    locale: loc,
+    audience,
+    title,
+    preheader: `${p.tourTitle} · ${whenLine(date, p.time)}`,
+    sections: [
+      emailIntro({
+        title,
+        text: admin
+          ? 'Ödeme alınmadı. Talep, yönetim panelindeki Rezervasyonlar listesinde “Beklemede” durumunda, sınıfı “Özel tur (grup)” olarak görünüyor. Müşteriyle iletişime geçip onaylayın.'
+          : t.intro(p.customer.firstName || ''),
+        ...(admin || photoUrl ? {} : { icon: 'check' as const, iconTone: 'green' as const }),
+      }) +
+        (photoUrl ? gap(24) + emailPhoto(photoUrl, p.tourTitle) : '') +
+        (admin && p.customer.note?.trim() ? gap(24) + emailNote('Müşteri notu', p.customer.note) : ''),
+      (admin ? emailHeading('Talep') : '') +
+        emailRows([
+          { icon: 'ticket', label: t.tour, value: p.tourTitle },
+          { icon: 'boat', label: t.boat, value: p.boatName ?? '' },
+          { icon: 'calendar', label: t.date, value: date },
+          { icon: 'clock', label: t.time, value: p.time ?? '' },
+          {
+            icon: 'users',
+            label: t.guests,
+            value: admin ? guestCountsLine(p.counts, 'tr') : t.guestsLine(p.counts.adult + p.counts.child + p.counts.infant),
+          },
+          { icon: 'hash', label: t.ref, value: `#${shortReservationCode(p.bookingId)}` },
+          { icon: 'wallet', label: t.price, value: emailMoney(p.groupPrice, p.currency, loc), strong: true },
+        ]) +
+        gap(18) +
+        emailSmall(esc(t.priceNote)),
+      admin && emailHeading('Müşteri') + emailRows(customerRows(p.customer)),
+    ],
+  })
 }
 
 /** Özel tur talebi: müşteriye "talebiniz alındı", adminlere bildirim. Hata fırlatmaz. */
@@ -2206,7 +1570,7 @@ export async function sendPrivateTourRequestEmails(payload: PrivateTourRequestEm
     from,
     to: [payload.customer.email],
     subject: `${t.subject} – ${payload.tourTitle}`,
-    html: buildPrivateTourRequestHtml(payload, 'customer'),
+    html: buildPrivateTourRequestHtml(payload, 'customer', await fetchTourHeroImageUrl(payload.tourId)),
   })
   if (error) console.error('[email] Özel tur talebi müşteri e-postası gönderilemedi:', payload.bookingId, error)
   await sendToAdminRecipients(resend, {
@@ -2260,15 +1624,14 @@ function refundRequestEmailStrings(loc: SiteLocale) {
   if (loc === 'en') {
     return {
       pageTitle: 'Refund Request Received',
-      heading: 'Your Refund Request Has Been Received',
+      heading: 'We have received your refund request',
       greeting: (name: string) => `Dear ${name}, your refund request has been forwarded to our team.`,
       etaNote: 'It will be resolved within 24 hours.',
-      reservationNo: 'Booking Ref.',
+      reservationNo: 'Booking ref.',
       tour: 'Tour',
       date: 'Date',
       requestedAmount: 'Requested refund',
       reasonLabel: 'Reason',
-      helpTitle: 'Help & Contact',
     }
   }
   if (loc === 'de') {
@@ -2282,99 +1645,66 @@ function refundRequestEmailStrings(loc: SiteLocale) {
       date: 'Datum',
       requestedAmount: 'Beantragte Rückerstattung',
       reasonLabel: 'Grund',
-      helpTitle: 'Hilfe & Kontakt',
     }
   }
   return {
     pageTitle: 'İade Talebi Alındı',
-    heading: 'İade Talebiniz Alındı',
+    heading: 'İade talebiniz alındı',
     greeting: (name: string) => `Sayın ${name}, iade talebiniz yöneticilerimize iletildi.`,
     etaNote: '24 saat içinde sonuçlanacaktır.',
-    reservationNo: 'Rezervasyon No',
+    reservationNo: 'Rezervasyon no',
     tour: 'Tur',
     date: 'Tarih',
     requestedAmount: 'Talep edilen iade',
     reasonLabel: 'Talep nedeni',
-    helpTitle: 'Yardım ve İletişim',
   }
 }
 
 function refundRequestCustomerHtml(o: RefundRequestEmailOpts): string {
   const loc = normalizeBookingFlowLocale(o.siteLocale)
   const s = refundRequestEmailStrings(loc)
-  const siteName = getSiteName() || 'Booking'
-  const supportPhone = process.env.SUPPORT_PHONE?.trim() || '+90 533 417 36 56'
-  const supportEmail = process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com'
-  const customerName = `${o.customer.firstName} ${o.customer.lastName}`.trim() || '—'
-  const dateFormatted = formatEmailBookingDate(o.date, loc)
-  const numLocale = loc === 'en' ? 'en-US' : loc === 'de' ? 'de-DE' : 'tr-TR'
-  const pendingIcon = emailIconBadge('clock')
-  return `<!DOCTYPE html>
-<html lang="${loc}"><head><meta charset="utf-8"><title>${escapeHtml(s.pageTitle)}</title></head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};"><tr><td align="center" style="padding:36px 16px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
-  <tr><td style="background:${EMAIL_NAVY};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px 4px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${emailLogo(siteName)}
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:16px 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="width:56px;vertical-align:top;padding-right:14px;">${pendingIcon}</td>
-      <td style="vertical-align:top;">
-        <p style="margin:0;font-size:17px;font-weight:700;color:${EMAIL_NAVY};">${escapeHtml(s.heading)}</p>
-        <p style="margin:6px 0 0;font-size:14px;color:${EMAIL_MUTED};line-height:1.5;">${escapeHtml(s.greeting(customerName))} <strong style="color:${EMAIL_TEXT_BODY};font-weight:600;">${escapeHtml(s.etaNote)}</strong></p>
-      </td>
-    </tr></table>
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table width="100%" cellpadding="0" cellspacing="0">
-      ${emailDetailRow('hash', s.reservationNo, o.bookingId, { mono: true })}
-      ${emailDetailRow('boat', s.tour, o.tourTitle)}
-      ${emailDetailRow('calendar', s.date, `${dateFormatted}${o.time ? ` · ${o.time}` : ''}`)}
-      ${emailDetailRow('wallet', s.requestedAmount, `${o.amount.toLocaleString(numLocale)} ${o.currency}`, { large: true, last: true })}
-    </table>
-    ${o.reason?.trim() ? `<p style="margin:14px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};"><strong style="color:${EMAIL_NAVY};">${escapeHtml(s.reasonLabel)}:</strong> ${escapeHtml(o.reason.trim())}</p>` : ''}
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 26px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${EMAIL_MUTED};">${escapeHtml(s.helpTitle)}</p>
-    ${emailContactRows(supportPhone, supportEmail)}
-  </td></tr>
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;text-align:center;">
-    <p style="margin:0;font-size:12px;color:${EMAIL_MUTED};">&copy; ${new Date().getFullYear()} ${escapeHtml(siteName)}</p>
-  </td></tr>
-</table></td></tr></table></body></html>`
+  const date = formatEmailBookingDate(o.date, loc)
+  return renderEmail({
+    locale: stringLocale(loc),
+    title: s.pageTitle,
+    preheader: s.etaNote,
+    sections: [
+      emailIntro({
+        icon: 'clock',
+        title: s.heading,
+        text: `${s.greeting(`${o.customer.firstName} ${o.customer.lastName}`.trim() || '—')} ${s.etaNote}`,
+      }),
+      emailRows([
+        { icon: 'hash', label: s.reservationNo, value: `#${shortReservationCode(o.bookingId)}` },
+        { icon: 'boat', label: s.tour, value: o.tourTitle },
+        { icon: 'calendar', label: s.date, value: whenLine(date, o.time) },
+        { icon: 'edit', label: s.reasonLabel, value: o.reason ?? '' },
+        { icon: 'wallet', label: s.requestedAmount, value: emailMoney(o.amount, o.currency, loc), strong: true },
+      ]),
+    ],
+  })
 }
 
 function refundRequestAdminHtml(o: RefundRequestEmailOpts): string {
-  const dateFormatted = formatDate(o.date)
-  const reasonLine = o.reason?.trim()
-    ? `<p style="margin:0 0 8px;"><strong>Talep nedeni:</strong> ${escapeHtml(o.reason.trim())}</p>`
-    : ''
-  const manageLink = o.manageUrl?.trim()
-    ? `<p style="margin:18px 0 0;"><a href="${escapeHtml(o.manageUrl.trim())}" style="display:inline-block;background:${EMAIL_NAVY};color:#fff!important;padding:11px 20px;border-radius:10px;text-decoration:none;font-weight:600;font-size:13px;">Admin panelinde aç</a></p>`
-    : ''
-  return `<!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Yeni İade Talebi</title></head>
-<body style="font-family:'Inter',system-ui,sans-serif;line-height:1.55;color:${EMAIL_TEXT_BODY};max-width:560px;margin:0 auto;padding:28px 20px;background:${EMAIL_BG_PAGE};">
-  <div style="border-bottom:3px solid ${EMAIL_NAVY};padding-bottom:14px;margin-bottom:18px;">
-    <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.1em;color:${EMAIL_MUTED};text-transform:uppercase;">Admin</p>
-    <h1 style="margin:8px 0 0;font-size:22px;font-weight:700;color:${EMAIL_NAVY};">Yeni İade Talebi</h1>
-    <p style="margin:8px 0 0;font-size:14px;color:${EMAIL_MUTED};">Müşteri online ödenen rezervasyon için iade talebi oluşturdu.</p>
-  </div>
-  <div style="background:${EMAIL_SURFACE};border-radius:10px;padding:18px 20px;border:1px solid ${EMAIL_BORDER};">
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Rezervasyon No:</strong> ${escapeHtml(o.bookingId)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Tur:</strong> ${escapeHtml(o.tourTitle)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Tarih:</strong> ${escapeHtml(dateFormatted)}${o.time ? ` · ${escapeHtml(o.time)}` : ''}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Talep edilen tutar:</strong> ${o.amount.toLocaleString('tr-TR')} ${escapeHtml(o.currency)}</p>
-    <hr style="border:none;border-top:1px solid ${EMAIL_BORDER};margin:12px 0;">
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Müşteri:</strong> ${escapeHtml(o.customer.firstName)} ${escapeHtml(o.customer.lastName)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">E-posta:</strong> ${escapeHtml(o.customer.email)}</p>
-    <p style="margin:0 0 8px;"><strong style="color:${EMAIL_NAVY};">Telefon:</strong> ${escapeHtml(o.customer.phone || '—')}</p>
-    ${reasonLine}
-  </div>
-  ${manageLink}
-</body></html>`
+  return renderEmail({
+    locale: 'tr',
+    audience: 'admin',
+    title: 'Yeni iade talebi',
+    preheader: `${o.tourTitle} · ${emailMoney(o.amount, o.currency)}`,
+    sections: [
+      emailIntro({ title: 'Yeni iade talebi', text: 'Müşteri, online ödenen rezervasyonu için iade talebi oluşturdu.' }) +
+        (o.reason?.trim() ? gap(24) + emailNote('Talep nedeni', o.reason) : '') +
+        (o.manageUrl?.trim() ? gap(20) + emailButton('Yönetim panelinde aç', o.manageUrl.trim()) : ''),
+      emailHeading('Rezervasyon') +
+        emailRows([
+          { icon: 'boat', label: 'Tur', value: o.tourTitle },
+          { icon: 'calendar', label: 'Tarih', value: whenLine(formatDate(o.date), o.time) },
+          { icon: 'hash', label: 'Rezervasyon no', value: o.bookingId },
+          { icon: 'wallet', label: 'Talep edilen tutar', value: emailMoney(o.amount, o.currency), strong: true },
+        ]),
+      emailHeading('Müşteri') + emailRows(customerRows(o.customer)),
+    ],
+  })
 }
 
 export async function sendRefundRequestReceivedEmails(opts: RefundRequestEmailOpts): Promise<void> {
@@ -2433,11 +1763,11 @@ function refundApprovedEmailStrings(loc: SiteLocale) {
   if (loc === 'en') {
     return {
       pageTitle: 'Your Refund Has Been Approved',
-      heading: 'Your Refund Request Has Been Approved',
+      heading: 'Your refund request has been approved',
       greeting: (name: string) => `Dear ${name}, your refund request has been approved and your booking has been cancelled.`,
       speedVoid: 'The refund has been notified to your bank; the amount usually appears back on your card within a few hours.',
       speedCredit: 'The refund has been notified to your bank; depending on your bank, it may take 3–10 business days to appear on your card.',
-      reservationNo: 'Booking Ref.',
+      reservationNo: 'Booking ref.',
       tour: 'Tour',
       date: 'Date',
       refundAmount: 'Refund amount',
@@ -2457,12 +1787,12 @@ function refundApprovedEmailStrings(loc: SiteLocale) {
     }
   }
   return {
-    pageTitle: 'İade Talebiniz Onaylandı',
-    heading: 'İade Talebiniz Onaylandı',
+    pageTitle: 'İade talebiniz onaylandı',
+    heading: 'İade talebiniz onaylandı',
     greeting: (name: string) => `Sayın ${name}, iade talebiniz onaylandı ve rezervasyonunuz iptal edildi.`,
     speedVoid: 'İade bankaya bildirildi; tutar genellikle birkaç saat içinde kartınıza geri yansır.',
     speedCredit: 'İade bankaya bildirildi; banka süreçlerine göre tutarın kartınıza yansıması 3–10 iş günü sürebilir.',
-    reservationNo: 'Rezervasyon No',
+    reservationNo: 'Rezervasyon no',
     tour: 'Tur',
     date: 'Tarih',
     refundAmount: 'İade tutarı',
@@ -2473,11 +1803,10 @@ function refundRejectedEmailStrings(loc: SiteLocale) {
   if (loc === 'en') {
     return {
       pageTitle: 'About Your Refund Request',
-      heading: 'Your Refund Request Has Been Declined',
+      heading: 'Your refund request has been declined',
       greeting: (name: string) => `Dear ${name}, we reviewed your refund request but were unable to approve it at this time.`,
       reasonLabel: 'Reason',
-      contactPrefix: 'For more information, please contact us:',
-      reservationNo: 'Booking Ref.',
+      reservationNo: 'Booking ref.',
       tour: 'Tour',
       date: 'Date',
     }
@@ -2488,19 +1817,17 @@ function refundRejectedEmailStrings(loc: SiteLocale) {
       heading: 'Ihr Rückerstattungsantrag wurde abgelehnt',
       greeting: (name: string) => `Sehr geehrte(r) ${name}, wir haben Ihren Rückerstattungsantrag geprüft, konnten ihn derzeit jedoch nicht genehmigen.`,
       reasonLabel: 'Grund',
-      contactPrefix: 'Für weitere Informationen kontaktieren Sie uns bitte:',
       reservationNo: 'Buchungsnr.',
       tour: 'Tour',
       date: 'Datum',
     }
   }
   return {
-    pageTitle: 'İade Talebiniz Reddedildi',
-    heading: 'İade Talebiniz Reddedildi',
+    pageTitle: 'İade talebiniz reddedildi',
+    heading: 'İade talebiniz reddedildi',
     greeting: (name: string) => `Sayın ${name}, iade talebinizi inceledik ancak şu an için onaylayamadık.`,
     reasonLabel: 'Ret nedeni',
-    contactPrefix: 'Ek bilgi için bizimle iletişime geçebilirsiniz:',
-    reservationNo: 'Rezervasyon No',
+    reservationNo: 'Rezervasyon no',
     tour: 'Tur',
     date: 'Tarih',
   }
@@ -2509,86 +1836,49 @@ function refundRejectedEmailStrings(loc: SiteLocale) {
 function refundApprovedCustomerHtml(o: RefundDecisionEmailOpts): string {
   const loc = normalizeBookingFlowLocale(o.siteLocale)
   const s = refundApprovedEmailStrings(loc)
-  const siteName = getSiteName() || 'Booking'
-  const customerName = `${o.customer.firstName} ${o.customer.lastName}`.trim() || '—'
-  const dateFormatted = formatEmailBookingDate(o.date, loc)
-  const numLocale = loc === 'en' ? 'en-US' : loc === 'de' ? 'de-DE' : 'tr-TR'
-  const speedNote = o.refundType === 'void' ? s.speedVoid : s.speedCredit
-  const okIcon = emailIconBadge('check')
-  return `<!DOCTYPE html>
-<html lang="${loc}"><head><meta charset="utf-8"><title>${escapeHtml(s.pageTitle)}</title></head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};"><tr><td align="center" style="padding:36px 16px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
-  <tr><td style="background:${EMAIL_NAVY};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px 4px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${emailLogo(siteName)}
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:14px 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%"><tr>
-      <td style="width:56px;vertical-align:top;padding-right:14px;">${okIcon}</td>
-      <td style="vertical-align:top;">
-        <p style="margin:0;font-size:17px;font-weight:700;color:${EMAIL_NAVY};">${escapeHtml(s.heading)}</p>
-        <p style="margin:6px 0 0;font-size:14px;color:${EMAIL_MUTED};line-height:1.55;">${escapeHtml(s.greeting(customerName))} ${escapeHtml(speedNote)}</p>
-      </td>
-    </tr></table>
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table width="100%" cellpadding="0" cellspacing="0">
-      ${emailDetailRow('hash', s.reservationNo, o.bookingId, { mono: true })}
-      ${emailDetailRow('boat', s.tour, o.tourTitle)}
-      ${emailDetailRow('calendar', s.date, `${dateFormatted}${o.time ? ` · ${o.time}` : ''}`)}
-      ${emailDetailRow('wallet', s.refundAmount, `${o.amount.toLocaleString(numLocale)} ${o.currency}`, { large: true, last: true })}
-    </table>
-  </td></tr>
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;text-align:center;">
-    <p style="margin:0;font-size:12px;color:${EMAIL_MUTED};">&copy; ${new Date().getFullYear()} ${escapeHtml(siteName)}</p>
-  </td></tr>
-</table></td></tr></table></body></html>`
+  const date = formatEmailBookingDate(o.date, loc)
+  return renderEmail({
+    locale: stringLocale(loc),
+    title: s.pageTitle,
+    preheader: `${s.refundAmount}: ${emailMoney(o.amount, o.currency, loc)}`,
+    sections: [
+      emailIntro({
+        icon: 'check',
+        iconTone: 'green',
+        title: s.heading,
+        text: `${s.greeting(`${o.customer.firstName} ${o.customer.lastName}`.trim() || '—')} ${o.refundType === 'void' ? s.speedVoid : s.speedCredit}`,
+      }),
+      emailRows([
+        { icon: 'hash', label: s.reservationNo, value: `#${shortReservationCode(o.bookingId)}` },
+        { icon: 'boat', label: s.tour, value: o.tourTitle },
+        { icon: 'calendar', label: s.date, value: whenLine(date, o.time) },
+        { icon: 'wallet', label: s.refundAmount, value: emailMoney(o.amount, o.currency, loc), strong: true },
+      ]),
+    ],
+  })
 }
 
 function refundRejectedCustomerHtml(o: RefundDecisionEmailOpts): string {
   const loc = normalizeBookingFlowLocale(o.siteLocale)
   const s = refundRejectedEmailStrings(loc)
-  const siteName = getSiteName() || 'Booking'
-  const supportEmail = process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com'
-  const customerName = `${o.customer.firstName} ${o.customer.lastName}`.trim() || '—'
-  const dateFormatted = formatEmailBookingDate(o.date, loc)
-  const reasonBlock = o.reason?.trim()
-    ? `<p style="margin:14px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};"><strong style="color:${EMAIL_NAVY};">${escapeHtml(s.reasonLabel)}:</strong> ${escapeHtml(o.reason.trim())}</p>`
-    : ''
-  const xIcon = emailIconBadge('x')
-  return `<!DOCTYPE html>
-<html lang="${loc}"><head><meta charset="utf-8"><title>${escapeHtml(s.pageTitle)}</title></head>
-<body style="margin:0;padding:0;background:${EMAIL_BG_PAGE};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_BG_PAGE};"><tr><td align="center" style="padding:36px 16px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
-  <tr><td style="background:${EMAIL_NAVY};height:4px;border-radius:10px 10px 0 0;line-height:4px;font-size:0;">&nbsp;</td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:10px 28px 4px;text-align:center;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    ${emailLogo(siteName)}
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:14px 28px 20px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table role="presentation" width="100%"><tr>
-      <td style="width:56px;vertical-align:top;padding-right:14px;">${xIcon}</td>
-      <td style="vertical-align:top;">
-        <p style="margin:0;font-size:17px;font-weight:700;color:${EMAIL_NAVY};">${escapeHtml(s.heading)}</p>
-        <p style="margin:6px 0 0;font-size:14px;color:${EMAIL_MUTED};line-height:1.55;">${escapeHtml(s.greeting(customerName))}</p>
-      </td>
-    </tr></table>
-  </td></tr>
-  <tr><td style="background:${EMAIL_SURFACE};padding:0 28px 22px;border-left:1px solid ${EMAIL_BORDER};border-right:1px solid ${EMAIL_BORDER};">
-    <table width="100%" cellpadding="0" cellspacing="0">
-      ${emailDetailRow('hash', s.reservationNo, o.bookingId, { mono: true })}
-      ${emailDetailRow('boat', s.tour, o.tourTitle)}
-      ${emailDetailRow('calendar', s.date, `${dateFormatted}${o.time ? ` · ${o.time}` : ''}`)}
-    </table>
-    ${reasonBlock}
-    <p style="margin:14px 0 0;font-size:13px;color:${EMAIL_TEXT_BODY};">${escapeHtml(s.contactPrefix)} <a href="mailto:${escapeHtml(supportEmail)}" style="color:${EMAIL_NAVY};font-weight:600;text-decoration:underline;">${escapeHtml(supportEmail)}</a></p>
-  </td></tr>
-  <tr><td style="background:#eef1f5;padding:18px 28px;border-radius:0 0 10px 10px;border:1px solid ${EMAIL_BORDER};border-top:none;text-align:center;">
-    <p style="margin:0;font-size:12px;color:${EMAIL_MUTED};">&copy; ${new Date().getFullYear()} ${escapeHtml(siteName)}</p>
-  </td></tr>
-</table></td></tr></table></body></html>`
+  const date = formatEmailBookingDate(o.date, loc)
+  return renderEmail({
+    locale: stringLocale(loc),
+    title: s.pageTitle,
+    preheader: `${o.tourTitle} · ${whenLine(date, o.time)}`,
+    sections: [
+      emailIntro({
+        icon: 'x',
+        title: s.heading,
+        text: s.greeting(`${o.customer.firstName} ${o.customer.lastName}`.trim() || '—'),
+      }) + (o.reason?.trim() ? gap(24) + emailNote(s.reasonLabel, o.reason) : ''),
+      emailRows([
+        { icon: 'hash', label: s.reservationNo, value: `#${shortReservationCode(o.bookingId)}` },
+        { icon: 'boat', label: s.tour, value: o.tourTitle },
+        { icon: 'calendar', label: s.date, value: whenLine(date, o.time) },
+      ]),
+    ],
+  })
 }
 
 export async function sendRefundApprovedEmails(opts: RefundDecisionEmailOpts): Promise<void> {

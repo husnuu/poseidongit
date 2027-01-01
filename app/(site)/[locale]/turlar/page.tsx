@@ -158,7 +158,7 @@ export default async function TurlarPage({ params }: { params: Promise<{ locale:
       <JsonLd data={itemListSchema} />
       <StandardPageLd type="CollectionPage" locale={locale} path="/turlar" name={META_TITLE[locale]} description={META_DESCRIPTION[locale]} />
       <section className="w-full py-14 md:py-20" aria-labelledby="tours-heading">
-        <div className="mx-auto max-w-[1200px] px-4">
+        <div className="mx-auto max-w-[1200px] px-4 min-[1400px]:max-w-[1472px] min-[1400px]:px-20">
           <header className="mb-12">
             <h1 id="tours-heading" className="pageSectionHeading text-center">
               {[titleTop, titleBottom].filter(Boolean).join(' ')}

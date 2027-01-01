@@ -138,7 +138,7 @@ export async function getStaticHelpArticleDetail(
   const art = cat.articles.find((a) => a.slug === articleSlug)
   if (!art) return null
 
-  const others = cat.articles.filter((a) => a.slug !== articleSlug).slice(0, 3)
+  const others = cat.articles.filter((a) => a.slug !== articleSlug)
   const relatedArticles = await Promise.all(
     others.map(async (r) => ({
       _id: `static-art-${cat.slug}-${r.slug}`,

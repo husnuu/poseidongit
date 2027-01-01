@@ -1,59 +1,43 @@
-/* Yardım merkezi: tur ve yat sayfalarıyla aynı dil — koyu gri ince ikonlar,
-   ince çizgiler, tıklanan yerler mavi. */
+/* Yardım merkezi: beyaz zemin, hap biçimli arama, fotoğraflı rehberler ve sekmeli konular.
+   İkonlar koyu gri, tıklanan yerler mavi (tur ve yat sayfalarıyla aynı). */
 
-.hero {
-  background: linear-gradient(180deg, #eaf4fb 0%, #f5fafd 100%);
-  padding: 56px 20px 104px;
+.page {
+  max-width: 1168px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
 }
 
-.heroInner {
-  max-width: 680px;
+/* ── Arama ── */
+.hero {
+  max-width: 640px;
   margin: 0 auto;
+  padding: 72px 0 64px;
   text-align: center;
 }
 
-.heroText {
-  margin: 12px auto 0;
-  max-width: 520px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--text-color, #58595b);
-}
-
-.searchBox {
+.search {
   position: relative;
-  margin-top: 28px;
-}
-
-.searchIcon {
-  position: absolute;
-  left: 20px;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  transform: translateY(-50%);
-  color: #52565c;
-  pointer-events: none;
+  margin-top: 32px;
 }
 
 .searchInput {
   width: 100%;
-  height: 60px;
-  padding: 0 56px 0 56px;
-  border: 1px solid #d9e3ec;
-  border-radius: 12px;
+  height: 66px;
+  padding: 0 116px 0 30px;
+  border: 1px solid #dfe3e8;
+  border-radius: 999px;
   background: #fff;
-  box-shadow: 0 10px 30px -12px rgba(19, 60, 100, 0.22);
+  box-shadow: 0 1px 2px rgba(19, 23, 25, 0.06), 0 8px 24px rgba(19, 23, 25, 0.09);
   font-family: var(--font-family), sans-serif;
   font-size: 16px;
   font-weight: 500;
   color: var(--secondary, #131719);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .searchInput::placeholder {
-  color: #7b828b;
+  color: #6b7280;
   font-weight: 400;
 }
 
@@ -61,348 +45,443 @@
   display: none;
 }
 
-.searchInput:focus {
-  border-color: var(--primary, #2168b8);
-  box-shadow: 0 0 0 3px rgba(33, 104, 184, 0.14), 0 10px 30px -12px rgba(19, 60, 100, 0.22);
+.searchInput:hover {
+  box-shadow: 0 1px 2px rgba(19, 23, 25, 0.06), 0 10px 30px rgba(19, 23, 25, 0.14);
 }
 
+.searchInput:focus,
+.searchInput:focus-visible {
+  outline: none;
+  border-radius: 999px;
+  border-color: var(--primary, #2168b8);
+  box-shadow: 0 0 0 1px var(--primary, #2168b8), 0 10px 30px rgba(19, 23, 25, 0.12);
+}
+
+.searchSubmit,
 .searchClear {
   position: absolute;
-  right: 10px;
   top: 50%;
   display: inline-flex;
-  width: 40px;
-  height: 40px;
   align-items: center;
   justify-content: center;
   transform: translateY(-50%);
   border: 0;
   border-radius: 50%;
+  cursor: pointer;
+}
+
+.searchSubmit {
+  right: 9px;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(to right, var(--primary, #2168b8), #4f8dc7);
+  color: #fff;
+  transition: filter 0.18s ease;
+}
+
+.searchSubmit:hover {
+  filter: brightness(1.1);
+}
+
+.searchClear {
+  right: 64px;
+  width: 40px;
+  height: 40px;
   background: transparent;
   color: #52565c;
-  cursor: pointer;
 }
 
 .searchClear:hover {
   background: #f1f4f7;
 }
 
-.page {
-  max-width: 1168px;
-  margin: 0 auto;
-  padding: 0 20px 72px;
+.searchSubmit:focus-visible,
+.searchClear:focus-visible {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
 }
 
-/* ── Konu kartları: başlık bandının alt kenarına biner ── */
-.topics {
-  position: relative;
+/* ── Fotoğraflı rehber kartları ── */
+.guides {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: -56px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.topic {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 22px 20px;
-  border: 1px solid #e2e7ec;
-  border-radius: 12px;
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+.guide {
+  position: relative;
 }
 
-.topic:hover {
-  border-color: var(--primary, #2168b8);
-  box-shadow: 0 12px 28px -16px rgba(19, 60, 100, 0.35);
+.guidePhoto {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: #e8edf3;
 }
 
-.topic:hover .topicTitle {
-  color: var(--primary, #2168b8);
+.guidePhoto img {
+  object-fit: cover;
+  transition: transform 0.5s ease;
 }
 
-.topicIcon {
+.guide:hover .guidePhoto img {
+  transform: scale(1.04);
+}
+
+.guideTitle {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--secondary, #131719);
+}
+
+/* ── Konu sekmeleri: ikon üstte, seçilinin altında mavi çizgi ── */
+.topics {
+  margin-top: 72px;
+}
+
+.tabIcon {
   width: 26px;
   height: 26px;
   flex: 0 0 auto;
-  color: #52565c;
 }
 
-.topicBody {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
+.whatsapp {
+  color: #1fb85a;
 }
 
-.topicTitle {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--secondary, #131719);
+.panel {
+  padding-top: 44px;
+}
+
+.panelTitle {
+  margin-bottom: 0;
+}
+
+.panelTitle a {
+  color: inherit;
+  text-decoration: none;
   transition: color 0.18s ease;
 }
 
-.topicText {
+.panelTitle a:hover {
+  color: var(--primary, #2168b8);
+}
+
+.panelText {
+  max-width: 680px;
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-color, #58595b);
+}
+
+/* ── Sorular ── */
+.items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 48px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  padding: 24px 0;
+  border-bottom: 1px solid #e4e8ec;
+}
+
+.itemTopic {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.itemTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--secondary, #131719);
+}
+
+.itemTitle a,
+.guideTitle a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.itemTitle a::after,
+.guideTitle a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.item:hover .itemTitle a,
+.guide:hover .guideTitle a {
+  color: var(--primary, #2168b8);
+}
+
+.itemTitle a:focus-visible,
+.guideTitle a:focus-visible {
+  outline: none;
+}
+
+.itemTitle a:focus-visible::after,
+.guideTitle a:focus-visible::after {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
+}
+
+.itemText {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  margin-top: 6px;
-  font-size: 14px;
+  margin: 8px 0 0;
+  font-size: 15px;
   line-height: 1.55;
   color: var(--text-color, #58595b);
 }
 
-.topicCount {
-  margin-top: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-}
-
 .resultCount {
-  margin: 32px 0 0;
+  margin: 0;
   font-size: 15px;
   font-weight: 600;
   color: var(--text-color, #58595b);
 }
 
 .empty {
-  margin: 48px auto;
   max-width: 440px;
+  margin: 0 auto;
+  padding: 24px 0;
   text-align: center;
   font-size: 16px;
   line-height: 1.6;
   color: var(--text-color, #58595b);
 }
 
-/* ── Soru grupları: solda konu, sağda sorular ── */
-.group {
+/* ── Konu sayfası ── */
+.topicHead {
+  padding: 40px 0 36px;
+}
+
+.topicHead h1 {
+  margin: 28px 0 0;
+}
+
+/* ── Cevap sayfası: solda cevap, sağda aynı konunun diğer soruları ── */
+.article {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 56px;
-  margin-top: 64px;
-  scroll-margin-top: 112px;
+  grid-template-columns: minmax(0, 680px) 320px;
+  column-gap: 96px;
+  justify-content: space-between;
+  padding-top: 40px;
 }
 
-.resultCount + .group {
-  margin-top: 32px;
+.articleHead {
+  margin-top: 36px;
 }
 
-.groupHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  align-self: start;
-  position: sticky;
-  top: 112px;
-}
-
-.groupIcon {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  color: #52565c;
-}
-
-.groupTitle {
-  margin: 0;
-}
-
-.groupTitle a {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.18s ease;
-}
-
-.groupTitle a:hover {
-  color: var(--primary, #2168b8);
-}
-
-.groupCount {
-  margin: 6px 0 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: #6b7280;
-}
-
-.question:hover span {
-  color: var(--primary, #2168b8);
-}
-
-.textLink {
-  display: inline-block;
-  margin-top: 10px;
+.articleTopic {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 15px;
   font-weight: 700;
   color: var(--primary, #2168b8);
   text-decoration: none;
 }
 
-.textLink:hover {
-  text-decoration: underline;
-}
-
-.moreButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  font-family: var(--font-family), sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--primary, #2168b8);
-  cursor: pointer;
-}
-
-.moreButton:hover span {
-  text-decoration: underline;
-}
-
-.moreButton svg {
-  transition: transform 0.2s ease;
-}
-
-.moreButton svg[data-open='true'] {
-  transform: rotate(180deg);
-}
-
-/* ── Destek alanı ── */
-.support {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 28px;
-  border-radius: 12px;
-  background: #f5f6f8;
-}
-
-.supportText {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.supportIcon {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
+.articleTopic svg {
+  width: 22px;
+  height: 22px;
   color: #52565c;
 }
 
-.supportTitle {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+.articleTopic:hover span {
+  text-decoration: underline;
+}
+
+.articleBody {
+  padding-top: 24px;
+}
+
+.aside {
+  align-self: start;
+  position: sticky;
+  top: 112px;
+  margin-top: 64px;
+  padding: 28px 28px 12px;
+  border: 1px solid #e4e8ec;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(19, 23, 25, 0.07);
+}
+
+.asideTitle {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 800;
   line-height: 1.35;
   color: var(--secondary, #131719);
 }
 
-.supportBody {
-  margin: 6px 0 0;
-  max-width: 520px;
+.asideList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asideList li + li {
+  border-top: 1px solid #e4e8ec;
+}
+
+.asideList a {
+  display: block;
+  padding: 14px 0;
   font-size: 15px;
-  line-height: 1.6;
+  font-weight: 500;
+  line-height: 1.45;
   color: var(--text-color, #58595b);
+  text-decoration: none;
+  transition: color 0.18s ease;
 }
 
-.supportActions {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-@media (min-width: 900px) {
-  .supportRow {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 32px 36px;
-  }
+.asideList a:hover {
+  color: var(--primary, #2168b8);
 }
 
 @media (max-width: 1023px) {
-  .group {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    margin-top: 56px;
-  }
-
-  .groupHead {
-    position: static;
-  }
-
-  .groupTitle {
-    margin: 0;
-  }
-}
-
-@media (max-width: 860px) {
-  .topics {
+  .items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 640px) {
-  .hero {
-    padding: 36px 20px 84px;
+  .article {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .searchBox {
+  .aside {
+    position: static;
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 0 20px 64px;
+  }
+
+  .hero {
+    padding: 40px 0 44px;
+  }
+
+  .search {
     margin-top: 22px;
   }
 
   .searchInput {
-    height: 56px;
+    height: 60px;
+    padding: 0 104px 0 24px;
   }
 
-  .topics {
-    gap: 10px;
-    margin-top: -48px;
+  .searchSubmit {
+    right: 7px;
+    width: 46px;
+    height: 46px;
   }
 
-  .topic {
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 14px;
+  .searchClear {
+    right: 56px;
   }
 
-  .topicTitle {
-    font-size: 15px;
-    overflow-wrap: break-word;
+  /* Kartlar ve sekmeler ekran kenarına kadar kayar. */
+  .guides {
+    display: flex;
+    gap: 14px;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scroll-padding: 0 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
   }
 
-  /* Dar kartta açıklama kalabalık yapıyor. */
-  .topicText {
+  .guides::-webkit-scrollbar {
     display: none;
   }
 
-  .topicCount {
+  .guide {
+    flex: 0 0 64vw;
+    scroll-snap-align: start;
+  }
+
+  .guideTitle {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+
+  .topics {
+    margin-top: 52px;
+  }
+
+  .tabIcon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .panel {
+    padding-top: 32px;
+  }
+
+  .panelText {
+    font-size: 15px;
+  }
+
+  .items {
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 4px;
   }
 
-  .support {
-    padding: 24px 20px;
+  .item {
+    padding: 20px 0;
   }
 
-  .supportActions > * {
-    width: 100%;
+  .topicHead {
+    padding: 28px 0 28px;
+  }
+
+  .topicHead h1 {
+    margin-top: 22px;
+  }
+
+  .article {
+    padding-top: 28px;
+  }
+
+  .articleHead {
+    margin-top: 26px;
+  }
+
+  .aside {
+    padding: 24px 20px 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .topic,
-  .topicTitle,
-  .searchInput,
-  .moreButton svg {
+  .guidePhoto img,
+  .guide:hover .guidePhoto img {
+    transform: none;
     transition: none;
   }
 }

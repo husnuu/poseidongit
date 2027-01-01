@@ -46,6 +46,7 @@ import TourCard from '@/components/tours/TourCard'
 import type { TourListItem } from '@/components/tours/TourCard'
 import CoveGallery from '@/components/coves/CoveGallery'
 import CovesGrid from '@/components/coves/CovesGrid'
+import NextSteps from '@/components/ui/NextSteps'
 import { toTitleCase } from '@/lib/i18n/titleCase'
 
 const opts = { useCdn: false as const }
@@ -306,8 +307,6 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
   const coves = mergeCovesPageLocale(pageRaw, locale) as { title?: string | null } | null
   const covesTitle = coves?.title?.trim() || ui.pageTitleFallback
   const covesHref = withLocalePath(locale, '/koylar')
-  const toursHref = withLocalePath(locale, '/turlar')
-  const contactHref = withLocalePath(locale, '/iletisim')
   const pageHref = withLocalePath(locale, `/koylar/${localeSlug ?? slug}`)
 
   // Görseller: kapak + galeri (aynı görsel iki kez eklenmez).
@@ -393,7 +392,6 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
         description: m.description ?? null,
         imageUrl: m.image?.asset ? urlFor(m.image.asset).width(900).height(675).auto('format').url() : null,
         alt: m.image?.alt,
-        locationTag: m.locationTag,
         href: withLocalePath(locale, `/koylar/${s}`),
         ariaLabel: ui.cardAriaLabel(t),
       }
@@ -433,7 +431,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
 
       <article>
         {/* ── Başlık ── */}
-        <header className="mx-auto max-w-[1200px] px-4 pt-6 sm:pt-8 md:pt-10">
+        <header className="mx-auto max-w-[1168px] px-5 md:px-6 pt-6 sm:pt-8 md:pt-10">
           <nav aria-label="Breadcrumb" className="mb-5 md:mb-7">
             <ol className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-[var(--muted,#81848b)]">
               <li>
@@ -477,7 +475,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
 
         {/* ── Görseller ── */}
         {galleryImages.length > 0 && (
-          <div className="mx-auto mt-8 max-w-[1200px] px-4 md:mt-10">
+          <div className="mx-auto mt-8 max-w-[1168px] px-5 md:px-6 md:mt-10">
             <CoveGallery
               images={galleryImages}
               showAllLabel={ui.galleryShowAll(galleryImages.length)}
@@ -490,7 +488,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
 
         {/* ── Kısa bilgiler + aktiviteler ── */}
         {(facts.length > 0 || activities.length > 0) && (
-          <div className="mx-auto mt-8 max-w-[1200px] px-4 md:mt-10">
+          <div className="mx-auto mt-8 max-w-[1168px] px-5 md:px-6 md:mt-10">
             <div className="grid gap-6 border-y border-[#e8edf3] py-6 md:grid-cols-[auto_1fr] md:items-center md:gap-10">
               {facts.length > 0 && (
                 <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 md:flex md:gap-10">
@@ -530,127 +528,96 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
           </div>
         )}
 
-        {/* ── İçerik + yan kart ── */}
-        <div className="mx-auto mt-12 max-w-[1200px] px-4 md:mt-16">
-          <div className={`grid grid-cols-1 gap-12 ${hasMainColumn ? 'lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16' : ''}`}>
-            {hasMainColumn && (
-              <div className="min-w-0 space-y-14">
-                {hasContent && (
-                  <ScrollReveal>
-                    <section>
-                      <h2 className="tourSectionHeading">{upper(ui.aboutTitle(title))}</h2>
-                      <div className="max-w-[68ch]">
-                        <PortableText value={cove.content as PortableTextBlock[]} components={blockComponents} />
-                      </div>
-                    </section>
-                  </ScrollReveal>
-                )}
+        {/* ── İçerik ── */}
+        {hasMainColumn && (
+          <div className="mx-auto mt-12 max-w-[1168px] px-5 md:px-6 md:mt-16">
+            <div className="max-w-[760px] space-y-14">
+              {hasContent && (
+                <ScrollReveal>
+                  <section>
+                    <h2 className="tourSectionHeading">{upper(ui.aboutTitle(title))}</h2>
+                    <div className="max-w-[68ch]">
+                      <PortableText value={cove.content as PortableTextBlock[]} components={blockComponents} />
+                    </div>
+                  </section>
+                </ScrollReveal>
+              )}
 
-                {highlights.length > 0 && (
-                  <ScrollReveal>
-                    <section>
-                      <h2 className="tourSectionHeading">{upper(ui.highlightsTitle)}</h2>
-                      <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-3 p-0 sm:grid-cols-2">
-                        {highlights.map((h, i) => (
-                          <li key={i} className="flex items-start gap-3 text-[15px] leading-relaxed text-[var(--secondary,#131719)]">
-                            <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#16a34a]" strokeWidth={2.6} aria-hidden />
-                            {h}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  </ScrollReveal>
-                )}
+              {highlights.length > 0 && (
+                <ScrollReveal>
+                  <section>
+                    <h2 className="tourSectionHeading">{upper(ui.highlightsTitle)}</h2>
+                    <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-3 p-0 sm:grid-cols-2">
+                      {highlights.map((h, i) => (
+                        <li key={i} className="flex items-start gap-3 text-[15px] leading-relaxed text-[var(--secondary,#131719)]">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#16a34a]" strokeWidth={2.6} aria-hidden />
+                          {h}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </ScrollReveal>
+              )}
 
-                {hasGeo && (
-                  <ScrollReveal>
-                    <section>
-                      <h2 className="tourSectionHeading">{upper(ui.mapTitle)}</h2>
-                      <div className="overflow-hidden rounded-2xl border border-[#d3dce6]">
-                        <iframe
-                          title={`${title} — ${ui.mapTitle}`}
-                          src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.04}%2C${lat - 0.025}%2C${lng + 0.04}%2C${lat + 0.025}&layer=mapnik&marker=${lat}%2C${lng}`}
-                          className="block h-[320px] w-full sm:h-[380px]"
-                          loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                        />
-                      </div>
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 text-[16px] font-bold text-[var(--primary,#2168b8)] hover:underline"
-                      >
-                        {ui.openInMaps}
-                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
-                      </a>
-                    </section>
-                  </ScrollReveal>
-                )}
+              {hasGeo && (
+                <ScrollReveal>
+                  <section>
+                    <h2 className="tourSectionHeading">{upper(ui.mapTitle)}</h2>
+                    <div className="overflow-hidden rounded-2xl border border-[#d3dce6]">
+                      <iframe
+                        title={`${title} — ${ui.mapTitle}`}
+                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.04}%2C${lat - 0.025}%2C${lng + 0.04}%2C${lat + 0.025}&layer=mapnik&marker=${lat}%2C${lng}`}
+                        className="block h-[320px] w-full sm:h-[380px]"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                      />
+                    </div>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 text-[16px] font-bold text-[var(--primary,#2168b8)] hover:underline"
+                    >
+                      {ui.openInMaps}
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+                    </a>
+                  </section>
+                </ScrollReveal>
+              )}
 
-                {faqs.length > 0 && (
-                  <ScrollReveal>
-                    <section>
-                      <h2 className="tourSectionHeading">{upper(ui.faqTitle)}</h2>
-                      <div className="border-t border-[#e8edf3]">
-                        {faqs.map((f, i) => (
-                          <details key={i} className="group border-b border-[#e8edf3]">
-                            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-extrabold text-[var(--secondary,#131719)] [&::-webkit-details-marker]:hidden">
-                              {f.question}
-                              <Plus
-                                className="h-5 w-5 shrink-0 transition-transform duration-300 group-open:rotate-45"
-                                strokeWidth={2.4}
-                                aria-hidden
-                              />
-                            </summary>
-                            <p className="m-0 whitespace-pre-line pb-5 pr-8 text-[15px] leading-relaxed text-[var(--text-color,#58595b)]">
-                              {f.answer}
-                            </p>
-                          </details>
-                        ))}
-                      </div>
-                    </section>
-                  </ScrollReveal>
-                )}
-              </div>
-            )}
-
-            {/* Yan kart: masaüstünde yapışkan. */}
-            {/* Detay içerik yoksa yan kart yerine tam genişlikte yatay bant. */}
-            <aside className={hasMainColumn ? 'lg:sticky lg:top-28 lg:self-start' : ''}>
-              <div
-                className={`rounded-2xl bg-[#eef6fb] p-6 ${hasMainColumn ? '' : 'md:flex md:items-center md:justify-between md:gap-10 md:px-8 md:py-7'}`}
-              >
-                <div>
-                  <h2 className="m-0 text-[19px] font-extrabold uppercase leading-snug text-[var(--secondary,#131719)]" style={headingFont}>
-                    {ui.asideTitle}
-                  </h2>
-                  <p className={`mt-2 text-[14px] leading-relaxed text-[var(--text-color,#58595b)] ${hasMainColumn ? 'mb-5' : 'mb-5 md:mb-0'}`}>{ui.asideBody}</p>
-                </div>
-                <div className={`flex gap-2.5 ${hasMainColumn ? 'flex-col' : 'flex-col sm:flex-row md:shrink-0 [&>a]:sm:px-6'}`}>
-                  <Link
-                    href={toursHref}
-                    className="inline-flex h-11 items-center justify-center rounded-lg bg-[linear-gradient(to_right,var(--primary,#2168b8),#4f8dc7)] text-[13px] font-extrabold uppercase tracking-[0.04em] text-white transition hover:brightness-110"
-                  >
-                    {ui.toursCta}
-                  </Link>
-                  <Link
-                    href={contactHref}
-                    className="inline-flex h-11 items-center justify-center rounded-lg border border-[var(--primary,#2168b8)] bg-white text-[13px] font-extrabold uppercase tracking-[0.04em] text-[var(--primary,#2168b8)] transition hover:bg-[var(--primary,#2168b8)]/[0.06]"
-                  >
-                    {ui.contactCta}
-                  </Link>
-                </div>
-              </div>
-            </aside>
+              {faqs.length > 0 && (
+                <ScrollReveal>
+                  <section>
+                    <h2 className="tourSectionHeading">{upper(ui.faqTitle)}</h2>
+                    <div className="border-t border-[#e8edf3]">
+                      {faqs.map((f, i) => (
+                        <details key={i} className="group border-b border-[#e8edf3]">
+                          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-extrabold text-[var(--secondary,#131719)] [&::-webkit-details-marker]:hidden">
+                            {f.question}
+                            <Plus
+                              className="h-5 w-5 shrink-0 transition-transform duration-300 group-open:rotate-45"
+                              strokeWidth={2.4}
+                              aria-hidden
+                            />
+                          </summary>
+                          <p className="m-0 whitespace-pre-line pb-5 pr-8 text-[15px] leading-relaxed text-[var(--text-color,#58595b)]">
+                            {f.answer}
+                          </p>
+                        </details>
+                      ))}
+                    </div>
+                  </section>
+                </ScrollReveal>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </article>
 
       {/* ── Bu koya uğrayan turlar ── */}
       {relatedTours.length > 0 && (
         <section className="mt-16 w-full bg-[#f4f7fb] py-14 md:mt-24 md:py-16">
-          <div className="mx-auto max-w-[1200px] px-4">
+          <div className="mx-auto max-w-[1168px] px-5 md:px-6">
             <h2 className="tourSectionHeading">{upper(ui.relatedToursTitle)}</h2>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {relatedTours.map((tour) => (
@@ -663,8 +630,8 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
 
       {/* ── Diğer koylar ── */}
       {others.length > 0 && (
-        <section className={`w-full pb-16 md:pb-24 ${relatedTours.length > 0 ? 'pt-14 md:pt-16' : 'mt-16 md:mt-24'}`}>
-          <div className="mx-auto max-w-[1200px] px-4">
+        <section className={`w-full ${relatedTours.length > 0 ? 'pt-14 md:pt-16' : 'mt-16 md:mt-24'}`}>
+          <div className="mx-auto max-w-[1168px] px-5 md:px-6">
             <div className="flex items-end justify-between gap-4">
               <h2 className="tourSectionHeading">{upper(ui.otherCovesTitle)}</h2>
               <Link
@@ -679,6 +646,10 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
           </div>
         </section>
       )}
+
+      <div className="mx-auto max-w-[1168px] px-5 md:px-6 pb-16 md:pb-24">
+        <NextSteps locale={locale} heading={ui.asideTitle} text={ui.asideBody} />
+      </div>
     </div>
   )
 }

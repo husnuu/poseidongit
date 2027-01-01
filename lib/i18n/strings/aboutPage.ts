@@ -6,10 +6,6 @@ export type AboutPageUiStrings = {
   loadError: string
   noImage: string
   defaultBoatImageAlt: string
-  trustYearsLabel: string
-  trustFleetLabel: string
-  trustReviewsLabel: (count: string) => string
-  heroCtaTours: string
   heroCtaContact: string
   /** Hikaye metninin üstündeki küçük eyebrow etiketi — metin "direkt" başlamasın diye. */
   introEyebrow: string
@@ -32,11 +28,16 @@ export type AboutPageUiStrings = {
   trustGridWeatherBody: string
   trustGridFleetTitle: string
   trustGridFleetBody: (fleetCount: string) => string
-  /** Kapanış CTA bandı. */
+  /** Sayfa sonundaki seçenek kutuları. */
   ctaTitle: string
-  ctaButton: string
+  optionToursTitle: string
+  optionToursText: string
+  optionYachtsTitle: string
+  optionYachtsText: string
+  optionContactText: string
   pairTodayLabel: string
-  pairYearsLabel: (years: number) => string
+  /** Kapak fotoğrafının yazısı (Sanity'de boşsa). */
+  coverCaption: string
   ctaEyebrow: (year: number) => string
   ctaLead: string
 }
@@ -47,10 +48,6 @@ const TR: AboutPageUiStrings = {
   loadError: 'Hakkımızda içeriği yüklenemedi.',
   noImage: 'Görsel yok',
   defaultBoatImageAlt: 'Tekne',
-  trustYearsLabel: 'Yıllık Deneyim',
-  trustFleetLabel: 'Farklı Teknede Hizmet',
-  trustReviewsLabel: (count) => `${count} Misafir Yorumu`,
-  heroCtaTours: 'Turlarımızı Keşfet',
   heroCtaContact: 'Bize Ulaşın',
   introEyebrow: 'Hikayemiz',
   statFoundingYearLabel: 'Kuruluş Yılı',
@@ -59,7 +56,7 @@ const TR: AboutPageUiStrings = {
   statCoveLabel: 'Koy',
   readMore: 'Devamını oku',
   readLess: 'Daha az göster',
-  trustGridTitle: 'Bize güvenebilirsiniz, çünkü...',
+  trustGridTitle: 'Neden Poseidon?',
   trustGridLicensedTitle: 'Lisanslı ve Üye',
   trustGridLicensedBody: 'TÜRSAB ve İMEAK Deniz Ticaret Odası üyesiyiz; HANTAL Turizm güvencesiyle hizmet veriyoruz.',
   trustGridCancelTitle: '24 Saat Ücretsiz İptal',
@@ -69,9 +66,13 @@ const TR: AboutPageUiStrings = {
   trustGridFleetTitle: 'Geniş Filo',
   trustGridFleetBody: (fleetCount) => `${fleetCount} tekneyle gruplara, ailelere ve çiftlere uygun seçenekler sunuyoruz.`,
   ctaTitle: 'Denize açılmaya hazır mısınız?',
-  ctaButton: 'Turları Gör',
+  optionToursTitle: 'Tekne turları',
+  optionToursText: 'Günlük ve özel turlar',
+  optionYachtsTitle: 'Yat kiralama',
+  optionYachtsText: 'Size özel tekneler',
+  optionContactText: 'WhatsApp, telefon veya form',
   pairTodayLabel: 'Bugün',
-  pairYearsLabel: (n) => `${n} yıl`,
+  coverCaption: 'Çeşme İskelesi, 1975 yazı · Hantal kum gemisi',
   ctaEyebrow: (y) => `${y} yılından beri Çeşme'de`,
   ctaLead: "Çeşme'nin koylarını Poseidon filosuyla keşfedin; yerinizi birkaç adımda ayırtın.",
 }
@@ -82,10 +83,6 @@ const EN: AboutPageUiStrings = {
   loadError: 'About page could not be loaded.',
   noImage: 'No image',
   defaultBoatImageAlt: 'Boat',
-  trustYearsLabel: 'Years of Experience',
-  trustFleetLabel: 'Boats in Our Fleet',
-  trustReviewsLabel: (count) => `${count} Guest Reviews`,
-  heroCtaTours: 'Explore Our Tours',
   heroCtaContact: 'Contact Us',
   introEyebrow: 'Our Story',
   statFoundingYearLabel: 'Founded',
@@ -94,7 +91,7 @@ const EN: AboutPageUiStrings = {
   statCoveLabel: 'Coves',
   readMore: 'Read more',
   readLess: 'Show less',
-  trustGridTitle: 'You can trust us, because...',
+  trustGridTitle: 'Why Poseidon?',
   trustGridLicensedTitle: 'Licensed & Certified',
   trustGridLicensedBody: 'We are members of TÜRSAB and the İMEAK Chamber of Shipping, operating under HANTAL Turizm.',
   trustGridCancelTitle: '24-Hour Free Cancellation',
@@ -104,9 +101,13 @@ const EN: AboutPageUiStrings = {
   trustGridFleetTitle: 'A Large Fleet',
   trustGridFleetBody: (fleetCount) => `${fleetCount} boats, with options for groups, families and couples.`,
   ctaTitle: 'Ready to set sail?',
-  ctaButton: 'See Tours',
+  optionToursTitle: 'Boat tours',
+  optionToursText: 'Daily and private tours',
+  optionYachtsTitle: 'Yacht charter',
+  optionYachtsText: 'A boat just for you',
+  optionContactText: 'WhatsApp, phone or form',
   pairTodayLabel: 'Today',
-  pairYearsLabel: (n) => `${n} years`,
+  coverCaption: 'Çeşme Pier, summer 1975 · Hantal sand carrier',
   ctaEyebrow: (y) => `In Çeşme since ${y}`,
   ctaLead: 'Explore the coves of Çeşme with the Poseidon fleet and book your spot in a few steps.',
 }
@@ -117,10 +118,6 @@ const DE: AboutPageUiStrings = {
   loadError: 'Die Seite „Über uns“ konnte nicht geladen werden.',
   noImage: 'Kein Bild',
   defaultBoatImageAlt: 'Boot',
-  trustYearsLabel: 'Jahre Erfahrung',
-  trustFleetLabel: 'Boote in Unserer Flotte',
-  trustReviewsLabel: (count) => `${count} Gästebewertungen`,
-  heroCtaTours: 'Unsere Touren entdecken',
   heroCtaContact: 'Kontaktieren Sie uns',
   introEyebrow: 'Unsere Geschichte',
   statFoundingYearLabel: 'Gegründet',
@@ -129,7 +126,7 @@ const DE: AboutPageUiStrings = {
   statCoveLabel: 'Buchten',
   readMore: 'Mehr lesen',
   readLess: 'Weniger anzeigen',
-  trustGridTitle: 'Sie können uns vertrauen, weil...',
+  trustGridTitle: 'Warum Poseidon?',
   trustGridLicensedTitle: 'Lizenziert & Mitglied',
   trustGridLicensedBody: 'Wir sind Mitglied bei TÜRSAB und der İMEAK Handelskammer für Seefahrt und arbeiten unter der Marke HANTAL Turizm.',
   trustGridCancelTitle: '24 Stunden kostenlos stornieren',
@@ -139,9 +136,13 @@ const DE: AboutPageUiStrings = {
   trustGridFleetTitle: 'Große Flotte',
   trustGridFleetBody: (fleetCount) => `${fleetCount} Boote, passend für Gruppen, Familien und Paare.`,
   ctaTitle: 'Bereit, in See zu stechen?',
-  ctaButton: 'Touren ansehen',
+  optionToursTitle: 'Bootstouren',
+  optionToursText: 'Tägliche und private Touren',
+  optionYachtsTitle: 'Yachtcharter',
+  optionYachtsText: 'Ein Boot nur für Sie',
+  optionContactText: 'WhatsApp, Telefon oder Formular',
   pairTodayLabel: 'Heute',
-  pairYearsLabel: (n) => `${n} Jahre`,
+  coverCaption: 'Pier von Çeşme, Sommer 1975 · Hantal-Sandfrachter',
   ctaEyebrow: (y) => `Seit ${y} in Çeşme`,
   ctaLead: 'Entdecken Sie die Buchten von Çeşme mit der Poseidon-Flotte und buchen Sie in wenigen Schritten.',
 }
@@ -152,10 +153,6 @@ const RU: AboutPageUiStrings = {
   loadError: 'Не удалось загрузить страницу «О нас».',
   noImage: 'Нет фото',
   defaultBoatImageAlt: 'Катер',
-  trustYearsLabel: 'Лет опыта',
-  trustFleetLabel: 'Катеров в нашем флоте',
-  trustReviewsLabel: (count) => `${count} отзывов гостей`,
-  heroCtaTours: 'Смотреть наши туры',
   heroCtaContact: 'Связаться с нами',
   introEyebrow: 'Наша история',
   statFoundingYearLabel: 'Год основания',
@@ -164,7 +161,7 @@ const RU: AboutPageUiStrings = {
   statCoveLabel: 'Бухт',
   readMore: 'Читать далее',
   readLess: 'Свернуть',
-  trustGridTitle: 'Нам можно доверять, потому что...',
+  trustGridTitle: 'Почему Poseidon?',
   trustGridLicensedTitle: 'Лицензия и членство',
   trustGridLicensedBody: 'Мы являемся членами TÜRSAB и İMEAK (Палата судоходства), работаем под брендом HANTAL Turizm.',
   trustGridCancelTitle: 'Бесплатная отмена за 24 часа',
@@ -174,9 +171,13 @@ const RU: AboutPageUiStrings = {
   trustGridFleetTitle: 'Большой флот',
   trustGridFleetBody: (fleetCount) => `${fleetCount} катеров — варианты для групп, семей и пар.`,
   ctaTitle: 'Готовы выйти в море?',
-  ctaButton: 'Смотреть туры',
+  optionToursTitle: 'Морские прогулки',
+  optionToursText: 'Ежедневные и частные туры',
+  optionYachtsTitle: 'Аренда яхт',
+  optionYachtsText: 'Судно только для вас',
+  optionContactText: 'WhatsApp, телефон или форма',
   pairTodayLabel: 'Сегодня',
-  pairYearsLabel: (n) => `${n} лет`,
+  coverCaption: 'Причал Чешме, лето 1975 · песковоз Hantal',
   ctaEyebrow: (y) => `В Чешме с ${y} года`,
   ctaLead: 'Откройте бухты Чешме вместе с флотом Poseidon и забронируйте место за пару шагов.',
 }

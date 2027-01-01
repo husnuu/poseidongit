@@ -1,13 +1,22 @@
 /**
  * Ödeme linki e-postası (müşteriye). Saf modül: verilen bilgiden konu + HTML üretir,
- * hiçbir yere bağlanmaz; gönderim lib/email.ts içindedir.
- *
- * E-posta istemcileri için: tablo düzeni, satır içi stil, PNG logo (Gmail SVG göstermez),
- * buton tablo hücresiyle (Outlook), küçük ekranda tek sütun.
+ * hiçbir yere bağlanmaz; gönderim lib/email.ts, düzen lib/emailLayout.ts içindedir.
  */
-import { emailIcon, type EmailIconName } from '@/lib/emailIcons'
+import {
+  emailAmount,
+  emailFeatures,
+  emailHeading,
+  emailIntro,
+  emailMoney,
+  emailPhoto,
+  emailRows,
+  emailSmall,
+  esc,
+  gap,
+  renderEmail,
+} from '@/lib/emailLayout'
 import type { SiteLocale } from '@/lib/i18n/config'
-import { formatLinkDate, formatLinkDateTime, formatLinkMoney } from '@/lib/paymentLinks/format'
+import { formatLinkDate, formatLinkDateTime } from '@/lib/paymentLinks/format'
 
 export type PaymentLinkEmailInput = {
   locale: SiteLocale
@@ -25,14 +34,6 @@ export type PaymentLinkEmailInput = {
   amountDue: number
   currency: string
   heroImageUrl?: string | null
-  logoUrl?: string | null
-  siteName: string
-  supportPhone: string
-  supportEmail: string
-  address?: string | null
-  privacyUrl: string
-  refundUrl: string
-  year: number
 }
 
 type Copy = {
@@ -59,10 +60,6 @@ type Copy = {
   noteSeat: string
   noteTicket: string
   fallback: string
-  helpTitle: string
-  helpBody: string
-  privacy: string
-  refund: string
   footerWhy: string
 }
 
@@ -91,10 +88,6 @@ const COPY: Record<SiteLocale, Copy> = {
     noteSeat: 'Yeriniz, ödeme tamamlandığında kesinleşir.',
     noteTicket: 'Ödemeniz onaylanınca biletiniz bu e-posta adresine gönderilir.',
     fallback: 'Buton açılmıyorsa bu bağlantıyı tarayıcınıza yapıştırın:',
-    helpTitle: 'Sorunuz mu var?',
-    helpBody: 'Bize telefon, WhatsApp veya e-posta ile ulaşabilirsiniz.',
-    privacy: 'Gizlilik',
-    refund: 'İptal ve iade',
     footerWhy: 'Bu e-posta, adınıza oluşturulan rezervasyonun ödemesi için gönderildi. Rezervasyon size ait değilse bu e-postayı dikkate almayın.',
   },
   en: {
@@ -121,10 +114,6 @@ const COPY: Record<SiteLocale, Copy> = {
     noteSeat: 'Your place is confirmed once the payment is completed.',
     noteTicket: 'Your ticket is sent to this email address as soon as the payment is approved.',
     fallback: 'If the button does not work, paste this link into your browser:',
-    helpTitle: 'Any questions?',
-    helpBody: 'You can reach us by phone, WhatsApp or email.',
-    privacy: 'Privacy',
-    refund: 'Cancellation and refunds',
     footerWhy: 'This email was sent for the payment of a booking made in your name. If the booking is not yours, please ignore this email.',
   },
   de: {
@@ -151,10 +140,6 @@ const COPY: Record<SiteLocale, Copy> = {
     noteSeat: 'Ihr Platz ist bestätigt, sobald die Zahlung abgeschlossen ist.',
     noteTicket: 'Ihr Ticket wird an diese E-Mail-Adresse gesendet, sobald die Zahlung bestätigt ist.',
     fallback: 'Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:',
-    helpTitle: 'Haben Sie Fragen?',
-    helpBody: 'Sie erreichen uns per Telefon, WhatsApp oder E-Mail.',
-    privacy: 'Datenschutz',
-    refund: 'Stornierung und Erstattung',
     footerWhy: 'Diese E-Mail wurde für die Zahlung einer auf Ihren Namen erstellten Buchung gesendet. Falls die Buchung nicht von Ihnen stammt, ignorieren Sie diese E-Mail bitte.',
   },
   ru: {
@@ -181,29 +166,9 @@ const COPY: Record<SiteLocale, Copy> = {
     noteSeat: 'Место закрепляется за вами после завершения оплаты.',
     noteTicket: 'Билет будет отправлен на этот адрес электронной почты сразу после подтверждения оплаты.',
     fallback: 'Если кнопка не работает, скопируйте эту ссылку в браузер:',
-    helpTitle: 'Остались вопросы?',
-    helpBody: 'Свяжитесь с нами по телефону, в WhatsApp или по электронной почте.',
-    privacy: 'Конфиденциальность',
-    refund: 'Отмена и возврат',
     footerWhy: 'Это письмо отправлено для оплаты бронирования, оформленного на ваше имя. Если бронирование не ваше, просто проигнорируйте это письмо.',
   },
 }
-
-function esc(s: unknown): string {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
-const BRAND = '#2168b8'
-const INK = '#131719'
-const BODY = '#475569'
-const MUTED = '#64748b'
-const LINE = '#e8ecf1'
-const PAGE = '#f2f4f7'
 
 export function buildPaymentLinkEmail(input: PaymentLinkEmailInput): { subject: string; html: string; preheader: string } {
   const loc = input.locale
@@ -214,165 +179,56 @@ export function buildPaymentLinkEmail(input: PaymentLinkEmailInput): { subject: 
   const dayMonth = input.date ? formatLinkDate(input.date, loc, { weekday: false, year: false }) : ''
   const remainingRaw = Math.round((input.totalPrice - input.amountDue) * 100) / 100
   const hasRemaining = remainingRaw > 0
-  const due = formatLinkMoney(input.amountDue, loc, currency)
-  const total = formatLinkMoney(input.totalPrice, loc, currency)
-  const remaining = hasRemaining ? formatLinkMoney(remainingRaw, loc, currency) : ''
+  const due = emailMoney(input.amountDue, currency, loc)
+  const total = emailMoney(input.totalPrice, currency, loc)
+  const remaining = hasRemaining ? emailMoney(remainingRaw, currency, loc) : ''
   const className = String(input.className ?? '').replace(/\s+/g, ' ').trim()
   const locas = (input.locas ?? []).map((l) => String(l).trim()).filter(Boolean)
   const guests = String(input.guestsLine ?? '').trim()
-  const url = input.url
-  const siteName = input.siteName.trim() || 'Poseidon'
-  const phoneDigits = input.supportPhone.replace(/[^\d+]/g, '')
-  const whatsappDigits = phoneDigits.replace(/\D/g, '')
 
   const subject = t.subject(tourTitle, dayMonth)
   const preheader = t.preheader(due, when)
-
-  const row = (icon: EmailIconName, label: string, value: string, opts: { first?: boolean; strong?: boolean } = {}) => `
-          <tr>
-            <td width="30" style="width:30px;padding:12px 0;${opts.first ? '' : `border-top:1px solid ${LINE};`}line-height:21px;font-size:14px;vertical-align:top;">${emailIcon(icon, 18)}</td>
-            <td style="padding:12px 0;${opts.first ? '' : `border-top:1px solid ${LINE};`}font-family:${FONT};font-size:14px;line-height:1.5;color:${MUTED};vertical-align:top;width:34%;">${esc(label)}</td>
-            <td style="padding:12px 0 12px 12px;${opts.first ? '' : `border-top:1px solid ${LINE};`}font-family:${FONT};font-size:14px;line-height:1.5;color:${INK};font-weight:${opts.strong ? '700' : '600'};text-align:right;vertical-align:top;">${esc(value)}</td>
-          </tr>`
-
-  const summaryRows = [
-    tourTitle ? ['boat', t.tour, tourTitle] : null,
-    when ? ['calendar', t.date, when] : null,
-    className ? ['class', t.classLabel, className] : null,
-    locas.length > 0 ? ['ticket', t.locas, locas.join(', ')] : null,
-    guests ? ['users', t.guests, guests] : null,
-    ['wallet', t.total, total],
-    hasRemaining ? ['receipt', t.remaining, remaining] : null,
-  ].filter(Boolean) as Array<[EmailIconName, string, string]>
-
-  // Kalan tutar üstteki tutar kutusunda ve özet tablosunda yazıyor; burada tekrar edilmez.
-  const notes: Array<[EmailIconName, string]> = [
-    ['shield', t.noteSeat],
-    ['mail', t.noteTicket],
-  ]
-  const note = ([icon, text]: [EmailIconName, string]) => `
-          <tr>
-            <td width="30" style="width:30px;padding:5px 0;font-size:14px;line-height:22px;vertical-align:top;">${emailIcon(icon, 18)}</td>
-            <td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${BODY};vertical-align:top;">${esc(text)}</td>
-          </tr>`
-
-  const contact = (icon: EmailIconName, href: string, text: string) =>
-    `<td class="pl-contact" style="padding:0 22px 0 0;font-family:${FONT};font-size:14px;line-height:22px;font-weight:600;white-space:nowrap;"><a href="${esc(href)}" target="_blank" style="color:${INK};text-decoration:none;">${emailIcon(icon, 18)}&nbsp; ${esc(text)}</a></td>`
-
-  // Logo PNG'si beyaz zeminlidir: Gmail koyu modda zemini karartsa da logo okunur kalır.
-  const logo = input.logoUrl?.trim()
-    ? `<img src="${esc(input.logoUrl.trim())}" width="164" alt="${esc(siteName)}" style="display:inline-block;width:164px;max-width:164px;height:auto;border:0;outline:none;text-decoration:none;" />`
-    : `<span style="font-family:${FONT};font-size:20px;line-height:1.3;font-weight:800;letter-spacing:-0.01em;color:${INK};">${esc(siteName)}</span>`
-
   const hero = input.heroImageUrl?.trim()
-    ? `
-      <tr><td style="padding:0;font-size:0;line-height:0;">
-        <img src="${esc(input.heroImageUrl.trim())}" width="600" alt="${esc(tourTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;" />
-      </td></tr>`
-    : ''
 
-  const html = `<!DOCTYPE html>
-<html lang="${loc}" xmlns="http://www.w3.org/1999/xhtml">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="supported-color-schemes" content="light">
-  <title>${esc(subject)}</title>
-  <style>
-    @media only screen and (max-width:620px) {
-      .pl-pad { padding-left:22px !important; padding-right:22px !important; }
-      .pl-title { font-size:22px !important; }
-      .pl-amount { font-size:30px !important; }
-      .pl-panel { padding:20px 18px !important; }
-      .pl-contact { display:block !important; padding:5px 0 !important; }
-    }
-  </style>
-</head>
-<body style="margin:0;padding:0;background:${PAGE};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:${PAGE};mso-hide:all;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}" style="background:${PAGE};">
-<tr><td align="center" style="padding:32px 12px 40px;">
-  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
-
-    <tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e3e8ef;border-radius:14px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr><td align="center" style="padding:${input.logoUrl?.trim() ? '10px 24px' : '22px 24px'};${input.heroImageUrl?.trim() ? '' : `border-bottom:1px solid ${LINE};`}">${logo}</td></tr>
-${hero}
-      <tr><td class="pl-pad" style="padding:30px 36px 0;">
-        <span style="display:inline-block;background:#fff4e2;color:#8a5300;font-family:${FONT};font-size:12px;font-weight:700;line-height:1;padding:7px 11px;border-radius:999px;">${esc(t.status)}</span>
-        <h1 class="pl-title" style="margin:16px 0 0;font-family:${FONT};font-size:25px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};">${esc(t.title)}</h1>
-        <p style="margin:14px 0 0;font-family:${FONT};font-size:15px;line-height:1.65;color:${BODY};"><strong style="color:${INK};font-weight:700;">${esc(t.hello(input.firstName.trim()))}</strong><br>${esc(t.intro)}</p>
-      </td></tr>
-
-      <tr><td class="pl-pad" style="padding:24px 36px 0;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f8fd" style="background:#f4f8fd;border:1px solid #dbe7f5;border-radius:12px;">
-          <tr><td class="pl-panel" align="center" style="padding:24px 26px;">
-            <p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.4;font-weight:600;color:${MUTED};">${esc(hasRemaining ? t.dueNow : t.due)}</p>
-            <p class="pl-amount" style="margin:6px 0 0;font-family:${FONT};font-size:36px;line-height:1.15;font-weight:800;letter-spacing:-0.02em;color:${INK};">${esc(due)}</p>
-            ${hasRemaining ? `<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED};">${esc(t.dueSub(total, remaining))}</p>` : ''}
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
-              <tr><td align="center" bgcolor="${BRAND}" style="background:${BRAND};border-radius:10px;">
-                <a href="${esc(url)}" target="_blank" style="display:block;padding:15px 24px;font-family:${FONT};font-size:16px;line-height:1.25;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${esc(t.cta)}</a>
-              </td></tr>
-            </table>
-            <p style="margin:14px 0 0;font-family:${FONT};font-size:12px;line-height:1.55;color:${MUTED};">${emailIcon('lock', 13)}&nbsp; ${esc(t.secure)}</p>
-          </td></tr>
-        </table>
-      </td></tr>
-
-      <tr><td class="pl-pad" style="padding:30px 36px 0;">
-        <p style="margin:0 0 6px;font-family:${FONT};font-size:15px;line-height:1.4;font-weight:700;color:${INK};">${esc(t.summaryTitle)}</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${summaryRows
-          .map(([icon, label, value], i) => row(icon, label, value, { first: i === 0, strong: label === t.total }))
-          .join('')}
-        </table>
-      </td></tr>
-
-      <tr><td class="pl-pad" style="padding:26px 36px 0;">
-        <p style="margin:0 0 8px;font-family:${FONT};font-size:15px;line-height:1.4;font-weight:700;color:${INK};">${esc(t.notesTitle)}</p>
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0">${notes.map(note).join('')}
-        </table>
-      </td></tr>
-
-      <tr><td class="pl-pad" style="padding:22px 36px 0;">
-        <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};">${esc(t.fallback)}<br><a href="${esc(url)}" target="_blank" style="color:${BRAND};text-decoration:underline;word-break:break-all;">${esc(url)}</a></p>
-      </td></tr>
-
-      <tr><td class="pl-pad" style="padding:28px 36px 30px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${LINE};">
-          <tr><td style="padding:22px 0 0;">
-            <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.4;font-weight:700;color:${INK};">${esc(t.helpTitle)}</p>
-            <p style="margin:6px 0 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${BODY};">${esc(t.helpBody)}</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;"><tr>
-              ${contact('phone', `tel:${phoneDigits}`, input.supportPhone)}
-              ${contact('whatsapp', `https://wa.me/${whatsappDigits}`, 'WhatsApp')}
-              ${contact('mail', `mailto:${input.supportEmail}`, input.supportEmail)}
-            </tr></table>
-          </td></tr>
-        </table>
-      </td></tr>
-
-      </table>
-    </td></tr>
-
-    <tr><td align="center" class="pl-pad" style="padding:22px 24px 0;">
-      <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};">${esc(t.footerWhy)}</p>
-      <p style="margin:12px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};">
-        &copy; ${input.year} ${esc(siteName)}${input.address?.trim() ? ` &nbsp;·&nbsp; ${esc(input.address.trim())}` : ''}
-      </p>
-      <p style="margin:6px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${MUTED};">
-        <a href="${esc(input.privacyUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline;">${esc(t.privacy)}</a>
-        &nbsp;·&nbsp;
-        <a href="${esc(input.refundUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline;">${esc(t.refund)}</a>
-      </p>
-    </td></tr>
-
-  </table>
-</td></tr>
-</table>
-</body>
-</html>`
+  const html = renderEmail({
+    locale: loc,
+    title: subject,
+    preheader,
+    footNote: t.footerWhy,
+    sections: [
+      emailIntro({ status: t.status, title: t.title, hello: t.hello(input.firstName.trim()), text: t.intro }) +
+        gap(24) +
+        emailAmount({
+          label: hasRemaining ? t.dueNow : t.due,
+          amount: due,
+          sub: hasRemaining ? t.dueSub(total, remaining) : undefined,
+          buttonLabel: t.cta,
+          href: input.url,
+          secure: t.secure,
+        }),
+      (hero ? emailPhoto(hero, tourTitle) + gap(28) : '') +
+        emailHeading(t.summaryTitle, loc) +
+        emailRows([
+          { icon: 'boat', label: t.tour, value: tourTitle },
+          { icon: 'calendar', label: t.date, value: when },
+          { icon: 'class', label: t.classLabel, value: className },
+          { icon: 'ticket', label: t.locas, value: locas.join(', ') },
+          { icon: 'users', label: t.guests, value: guests },
+          hasRemaining && { icon: 'receipt', label: t.remaining, value: remaining },
+          { icon: 'wallet', label: t.total, value: total, strong: true },
+        ]),
+      // Kalan tutar üstteki kutuda ve özette yazıyor; burada tekrar edilmez.
+      emailHeading(t.notesTitle, loc) +
+        emailFeatures([
+          { icon: 'shield', text: t.noteSeat },
+          { icon: 'mail', text: t.noteTicket },
+        ]) +
+        gap(20) +
+        emailSmall(
+          `${esc(t.fallback)}<br><a href="${esc(input.url)}" target="_blank" style="color:#2168b8;text-decoration:underline;word-break:break-all;">${esc(input.url)}</a>`
+        ),
+    ],
+  })
 
   return { subject, html, preheader }
 }

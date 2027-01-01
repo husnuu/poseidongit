@@ -1,10 +1,9 @@
 import { client, urlFor } from '@/lib/sanity'
 import { covesPageQuery, covesListQuery } from '@/lib/queries'
-import CovesHero from '@/components/coves/CovesHero'
-import CovesMosaic from '@/components/coves/CovesMosaic'
-import PhotoCta from '@/components/ui/PhotoCta'
+import CovesGrid from '@/components/coves/CovesGrid'
+import styles from '@/components/coves/Coves.module.css'
+import NextSteps from '@/components/ui/NextSteps'
 import { toTitleCase } from '@/lib/i18n/titleCase'
-import { POSEIDON_BOAT_NAME } from '@/lib/poseidonBoat'
 import { withLocalePath } from '@/lib/i18n/paths'
 import { buildItemListSchema, getSiteName } from '@/lib/seo'
 import JsonLd from '@/components/seo/JsonLd'
@@ -150,7 +149,6 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
   )
 
   const emptyMsg = pageData?.emptyListMessage?.trim() || ui.emptyList
-  const toursHref = withLocalePath(locale, '/turlar')
   const numberLocale =
     locale === 'tr' ? 'tr-TR' : locale === 'de' ? 'de-DE' : locale === 'ru' ? 'ru-RU' : 'en-US'
 
@@ -170,15 +168,15 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
           )}
         />
       )}
-      <div className="mx-auto max-w-[1200px] px-4 py-14 sm:py-16 md:py-20">
-        <CovesHero
-          title={title}
-          description={description}
-          numberLocale={numberLocale}
-        />
+      <div className={styles.page}>
+        <header className={styles.hero}>
+          <h1 className="pageSectionHeading">{title.trim().toLocaleUpperCase(numberLocale)}</h1>
+          {description?.trim() && <p className={styles.lead}>{description}</p>}
+        </header>
 
         <h2 className="sr-only">{LISTING_HEADINGS.coves[locale]}</h2>
-        <CovesMosaic
+        <CovesGrid
+          priorityCount={3}
           items={items.filter((cove) => cove.slug).map((cove) => {
             const resolvedTitle = toTitleCase(cove.title ?? ui.defaultCoveTitle, numberLocale)
             return {
@@ -186,10 +184,9 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
               title: resolvedTitle,
               description: cove.description,
               imageUrl: cove.image?.asset
-                ? urlFor(cove.image.asset).width(1400).height(900).auto('format').url()
+                ? urlFor(cove.image.asset).width(900).height(675).auto('format').url()
                 : null,
               alt: cove.image?.alt,
-              locationTag: cove.locationTag,
               href: withLocalePath(locale, `/koylar/${cove.slug}`),
               ariaLabel: ui.cardAriaLabel(resolvedTitle),
             }
@@ -198,22 +195,10 @@ export default async function KoylarPage({ params }: { params: Promise<{ locale:
           detailHint={ui.exploreLabel}
         />
 
-        {items.length === 0 && (
-          <p className="mt-10 text-center text-zinc-500" style={{ fontFamily: 'var(--font-family)' }}>
-            {emptyMsg}
-          </p>
-        )}
-
-        {items.length > 0 && (
-          <div className="mt-14 md:mt-20">
-            <PhotoCta
-              heading={ui.ctaTitle}
-              body={ui.ctaLead}
-              photoAlt={POSEIDON_BOAT_NAME}
-              primary={{ href: toursHref, label: ui.toursCta }}
-              secondary={{ href: withLocalePath(locale, '/iletisim'), label: ui.contactCta }}
-            />
-          </div>
+        {items.length > 0 ? (
+          <NextSteps locale={locale} heading={ui.ctaTitle} text={ui.ctaLead} />
+        ) : (
+          <p className={styles.empty}>{emptyMsg}</p>
         )}
       </div>
     </div>

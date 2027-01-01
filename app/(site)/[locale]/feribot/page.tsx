@@ -47,7 +47,7 @@ export default async function FeribotListPage({ params }: { params: Promise<{ lo
         )}
       />
       <section className="w-full py-14 md:py-20" aria-labelledby="ferry-routes-heading">
-        <div className="mx-auto max-w-[1200px] px-4">
+        <div className="mx-auto max-w-[1200px] px-4 min-[1400px]:max-w-[1472px] min-[1400px]:px-20">
           <header className="mb-12">
             <h1 id="ferry-routes-heading" className="pageSectionHeading text-center">
               {ui.listHeadingTop} {ui.listHeadingBottom}

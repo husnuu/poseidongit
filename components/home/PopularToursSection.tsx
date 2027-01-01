@@ -61,7 +61,7 @@ export default function PopularToursSection({
       }}
       aria-labelledby="popular-tours-heading"
     >
-      <div className="mx-auto max-w-[1200px] px-4">
+      <div className="mx-auto max-w-[1200px] px-4 min-[1400px]:max-w-[1472px] min-[1400px]:px-20">
         <header className="mb-10 text-center md:mb-12">
           <h2
             id="popular-tours-heading"

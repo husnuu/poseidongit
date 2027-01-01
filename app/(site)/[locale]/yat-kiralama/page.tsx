@@ -156,7 +156,7 @@ export default async function YatKiralamaPage({
       <JsonLd data={itemListSchema} />
       <StandardPageLd type="CollectionPage" locale={locale} path="/yat-kiralama" name={LISTING_HEADINGS.yachts[locale]} description={intro || undefined} />
       <section className="w-full py-14 md:py-20" aria-labelledby="yachts-heading">
-        <div className="mx-auto max-w-[1200px] px-4">
+        <div className="mx-auto max-w-[1200px] px-4 min-[1400px]:max-w-[1472px] min-[1400px]:px-20">
           <header className="mb-12 text-center">
             <h1 id="yachts-heading" className="pageSectionHeading text-center">
               {[titleTop, titleBottom].filter(Boolean).join(' ')}

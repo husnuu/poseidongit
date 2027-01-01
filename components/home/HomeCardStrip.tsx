@@ -9,6 +9,8 @@ type HomeCardStripProps = {
   nextLabel: string
   /** Bölüm ekrana girdi mi — kartlar sırayla belirir. */
   visible?: boolean
+  /** Üç kart masaüstünde ortalansın mı (başlığı solda olan bölümlerde kapalı). */
+  centered?: boolean
   /** Her çocuk bir kart. */
   children: ReactNode
 }
@@ -17,7 +19,7 @@ const ARROW_CLASS =
   'absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#131719] shadow-[0_4px_16px_rgba(19,23,25,0.16)] transition hover:text-[var(--primary,#2168b8)]'
 
 /** Ana sayfadaki kart şeritleri (tur, yat, feribot): yana kayan kartlar, masaüstünde oklar, telefonda noktalar. */
-export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = true, children }: HomeCardStripProps) {
+export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = true, centered = true, children }: HomeCardStripProps) {
   const slides = Children.toArray(children)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -62,15 +64,17 @@ export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = t
           aria-label={label}
           tabIndex={0}
           /* Telefonda kartlar ekran kenarına kadar kayar; masaüstünde sağdaki kart yarım görünür. */
-          className="-mx-4 flex snap-x snap-mandatory scroll-px-[var(--strip-gutter,5vw)] gap-[16px] overflow-x-auto px-[var(--strip-gutter,5vw)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-8 sm:px-0 [&::-webkit-scrollbar]:hidden"
+          className={`-mx-4 flex snap-x snap-mandatory scroll-px-[var(--strip-gutter,5vw)] gap-[16px] overflow-x-auto px-[var(--strip-gutter,5vw)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-8 sm:px-0 lg:gap-10 [&::-webkit-scrollbar]:hidden ${
+            centered && slides.length === 3 ? 'lg:justify-center' : ''
+          }`}
         >
           {slides.map((slide, i) => (
             <div
               key={i}
               data-card-slide
-              /* Üç kart masaüstünde satırı tam doldurur; fazlasında dördüncüsü yandan görünür. */
+              /* Üç kart masaüstünde ortalı ve tam sığar; fazlasında dördüncüsü yandan görünür. */
               className={`relative w-[76.5vw] shrink-0 snap-start transition-[opacity,transform] duration-500 ease-out sm:w-[332px] ${
-                slides.length === 3 ? 'lg:w-[calc((100%-64px)/3)]' : ''
+                slides.length === 3 ? 'lg:w-[min(356px,calc((100%-80px)/3))]' : 'lg:w-[356px]'
               }`}
               style={{
                 opacity: visible ? 1 : 0,

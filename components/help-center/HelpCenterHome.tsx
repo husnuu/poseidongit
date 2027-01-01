@@ -1,138 +1,127 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { ChevronDown, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
+import HelpArticleItem from '@/components/help-center/HelpArticleItem'
 import { HelpIcon } from '@/components/help-center/helpIcons'
+import TabBar from '@/components/ui/TabBar'
 import { withLocalePath } from '@/lib/i18n/paths'
-import HelpSupportCTA from '@/components/help-center/HelpSupportCTA'
-import type { HelpArticleListItem, HelpCategoryWithArticles } from '@/lib/sanity/types/helpCenter'
+import type { HelpCategoryWithArticles } from '@/lib/sanity/types/helpCenter'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getHelpCenterUiStrings, helpSearchLocaleTag } from '@/lib/i18n/strings/helpCenter'
-import faqStyles from '@/components/FAQAccordion.module.css'
 import styles from './HelpCenter.module.css'
 
-/** Uzun konularda ilk açılışta görünen soru sayısı; geriye tek soru kalacaksa hepsi gösterilir. */
-const VISIBLE_QUESTIONS = 5
+/** Fotoğraflı rehber kartları: misafirin tur gününden önce en çok baktığı sorular. */
+const GUIDES = [
+  { topic: 'tur-detaylari-program', article: 'tekne-nereden-kalkiyor-adres-nedir', photo: '/images/yardim/marina.jpg' },
+  { topic: 'tur-detaylari-program', article: 'hangi-koylara-adalara-gidiyoruz', photo: '/images/yardim/turkuaz-koy.jpg' },
+  { topic: 'tur-detaylari-program', article: 'ogle-yemegi-dahil-mi', photo: '/images/yardim/izgara-tabak.jpg' },
+  { topic: 'pratik-bilgiler', article: 'yanimda-ne-getirmeliyim', photo: '/images/yardim/plaj-cantasi.jpg' },
+]
 
-function normalizeSearch(s: string, locale: SiteLocale) {
-  return s.toLocaleLowerCase(helpSearchLocaleTag(locale)).trim()
-}
-
-function articleMatches(q: string, locale: SiteLocale, title?: string | null, answer?: string | null) {
-  if (!q) return true
-  const n = normalizeSearch(q, locale)
-  return normalizeSearch(title ?? '', locale).includes(n) || normalizeSearch(answer ?? '', locale).includes(n)
+/** Aksansız ve ek almış yazımlar da bulunsun: "cocuk" → çocuk, "yemek" → yemeği (k/ğ). */
+function searchKey(text: string, locale: SiteLocale) {
+  return text
+    .toLocaleLowerCase(helpSearchLocaleTag(locale))
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/ı/g, 'i')
+    .replace(/g/g, 'k')
 }
 
 type Props = {
   categories: HelpCategoryWithArticles[]
-  whatsappHref: string | null
   locale: SiteLocale
-  contactHref: string
+  /** Sayfa sonundaki iletişim seçenekleri (sunucuda hazırlanır). */
+  contact: ReactNode
 }
 
-export default function HelpCenterHome({ categories, whatsappHref, locale, contactHref }: Props) {
+export default function HelpCenterHome({ categories, locale, contact }: Props) {
   const ui = useMemo(() => getHelpCenterUiStrings(locale), [locale])
   const [search, setSearch] = useState('')
-  const [openArticleId, setOpenArticleId] = useState<string | null>(null)
-  const [expandedTopics, setExpandedTopics] = useState<string[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
 
-  const query = search.trim()
+  const words = searchKey(search, locale).split(/\s+/).filter(Boolean)
+  const query = words.length > 0
+  const matches = (text: string) => words.every((w) => searchKey(text, locale).includes(w))
 
   const topics = useMemo(
     () =>
       categories
+        .filter((c) => c.slug && (c.articles?.length ?? 0) > 0)
         .map((c) => ({
-          id: c._id,
-          anchor: `konu-${c.slug ?? c._id}`,
-          slug: c.slug ?? null,
+          slug: c.slug!,
           iconName: c.iconName ?? null,
           title: c.title ?? ui.categoryFallbackTitle,
           description: c.shortDescription?.trim() || null,
-          articles: c.articles ?? [],
-        }))
-        .filter((t) => t.articles.length > 0),
-    [categories, ui.categoryFallbackTitle],
+          articles: (c.articles ?? [])
+            .filter((a) => a.slug)
+            .map((a) => ({
+              id: a._id,
+              slug: a.slug!,
+              title: a.title ?? ui.articleFallbackTitle,
+              answer: a.answer?.trim() || null,
+              href: withLocalePath(locale, `/yardim-merkezi/${c.slug}/${a.slug}`),
+            })),
+        })),
+    [categories, locale, ui],
   )
 
-  const groups = useMemo(
-    () =>
-      topics
-        .map((t) => ({
-          ...t,
-          articles: t.articles.filter((a) => articleMatches(query, locale, a.title, a.answer)),
-        }))
-        .filter((t) => t.articles.length > 0),
-    [topics, query, locale],
-  )
-  const resultCount = groups.reduce((n, g) => n + g.articles.length, 0)
+  const guides = GUIDES.flatMap((g) => {
+    const article = topics.find((t) => t.slug === g.topic)?.articles.find((a) => a.slug === g.article)
+    return article ? [{ ...article, photo: g.photo }] : []
+  })
 
-  const toggleTopic = (id: string) =>
-    setExpandedTopics((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+  const results = query
+    ? topics.flatMap((t) =>
+        t.articles
+          .filter((a) => matches(`${a.title} ${a.answer ?? ''}`))
+          .map((a) => ({ ...a, topic: t.title, inTitle: matches(a.title) })),
+      ).sort((a, b) => Number(b.inTitle) - Number(a.inTitle)) // başlığı eşleşenler önce
+    : []
 
-  const renderArticle = (a: HelpArticleListItem, categorySlug: string | null, hidden: boolean) => {
-    const isOpen = openArticleId === a._id
-    const panelId = `help-answer-${a._id}`
-    const buttonId = `help-question-${a._id}`
-    const articleHref =
-      categorySlug && a.slug ? withLocalePath(locale, `/yardim-merkezi/${categorySlug}/${a.slug}`) : null
-    return (
-      <div key={a._id} className={faqStyles.accordionItem} hidden={hidden}>
-        <h3 className="m-0">
-          <button
-            type="button"
-            id={buttonId}
-            className={`${faqStyles.accordionItemLine} ${styles.question}`}
-            aria-expanded={isOpen}
-            aria-controls={panelId}
-            onClick={() => setOpenArticleId(isOpen ? null : a._id)}
-          >
-            <ChevronDown
-              className={faqStyles.accordionItemIcon}
-              data-open={isOpen ? 'true' : 'false'}
-              strokeWidth={2}
-              aria-hidden
-            />
-            <span className={faqStyles.accordionItemTitle}>{a.title ?? ui.articleFallbackTitle}</span>
-          </button>
-        </h3>
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={buttonId}
-          className={faqStyles.accordionItemContent}
-          data-open={isOpen ? 'true' : 'false'}
-          aria-hidden={!isOpen}
-        >
-          <div className={faqStyles.accordionItemContentInner}>
-            <p className={faqStyles.accordionItemParagraph}>{a.answer?.trim() || ui.articleBodyEmpty}</p>
-            {articleHref ? (
-              <Link href={articleHref} tabIndex={isOpen ? 0 : -1} className={styles.textLink}>
-                {ui.openArticle}
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    )
+  // Adresteki #konu-… o konunun sekmesini açar (paylaşılan bağlantı, geri tuşu).
+  useEffect(() => {
+    const openFromHash = () => {
+      const index = topics.findIndex((t) => window.location.hash === `#konu-${t.slug}`)
+      if (index >= 0) setActiveIndex(index)
+    }
+    openFromHash()
+    window.addEventListener('hashchange', openFromHash)
+    return () => window.removeEventListener('hashchange', openFromHash)
+  }, [topics])
+
+  const selectTopic = (index: number) => {
+    setActiveIndex(index)
+    window.history.replaceState(window.history.state, '', `#konu-${topics[index].slug}`)
   }
 
   return (
     <div className="bg-white">
-      <section className={styles.hero}>
-        <div className={styles.heroInner}>
-          <h1 className="pageSectionHeading">{ui.metaHelpTitleFallback}</h1>
-          <p className={styles.heroText}>{ui.metaHelpDescriptionFallback}</p>
-
-          <div className={styles.searchBox}>
+      <div className={styles.page}>
+        <section className={styles.hero}>
+          <h1 className="pageSectionHeading">{ui.heroHeading}</h1>
+          <form
+            role="search"
+            className={styles.search}
+            onSubmit={(e) => {
+              e.preventDefault()
+              // Sonuçlar yazarken çıkar; düğme telefonda klavyeyi kapatır, boşken kutuya odaklanır.
+              if (query) inputRef.current?.blur()
+              else inputRef.current?.focus()
+            }}
+          >
             <label htmlFor="help-center-search" className="sr-only">
               {ui.searchLabelSrOnly}
             </label>
-            <Search className={styles.searchIcon} strokeWidth={1.75} aria-hidden />
             <input
+              ref={inputRef}
               id="help-center-search"
               type="search"
+              enterKeyHint="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={ui.searchPlaceholder}
@@ -141,89 +130,110 @@ export default function HelpCenterHome({ categories, whatsappHref, locale, conta
               className={styles.searchInput}
             />
             {search ? (
-              <button type="button" onClick={() => setSearch('')} aria-label={ui.clearSearch} className={styles.searchClear}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  inputRef.current?.focus()
+                }}
+                aria-label={ui.clearSearch}
+                className={styles.searchClear}
+              >
                 <X size={18} strokeWidth={2} aria-hidden />
               </button>
             ) : null}
-          </div>
+            <button type="submit" aria-label={ui.searchButton} className={styles.searchSubmit}>
+              <Search size={20} strokeWidth={2.5} aria-hidden />
+            </button>
+          </form>
+        </section>
+
+        {topics.length === 0 ? <p className={styles.empty}>{ui.homeEmptyNoArticles}</p> : null}
+
+        <div hidden={!query}>
+          <p role="status" className={results.length > 0 ? styles.resultCount : styles.empty}>
+            {!query ? '' : results.length > 0 ? ui.searchCountListed(results.length) : ui.homeEmptySearch}
+          </p>
+          {results.length > 0 ? (
+            <ul className={styles.items}>
+              {results.map((a) => (
+                <HelpArticleItem
+                  key={a.id}
+                  href={a.href}
+                  title={a.title}
+                  shortDescription={a.answer}
+                  topic={a.topic}
+                  headingLevel="h2"
+                />
+              ))}
+            </ul>
+          ) : null}
         </div>
-      </section>
 
-      <div className={styles.page}>
-        {/* Arama sırasında konu kartları yerini sonuçlara bırakır. */}
-        {!query && topics.length > 0 ? (
-          <nav aria-label={ui.topicsTitle} className={styles.topics}>
-            {topics.map((t) => (
-              <a key={t.id} href={`#${t.anchor}`} className={styles.topic}>
-                <HelpIcon topic={t.slug} name={t.iconName} className={styles.topicIcon} />
-                <span className={styles.topicBody}>
-                  <span className={styles.topicTitle}>{t.title}</span>
-                  {t.description ? <span className={styles.topicText}>{t.description}</span> : null}
-                  <span className={styles.topicCount}>{ui.questionCount(t.articles.length)}</span>
-                </span>
-              </a>
-            ))}
-          </nav>
-        ) : null}
+        <div hidden={query}>
+          {guides.length > 0 ? (
+            <section aria-labelledby="help-guides">
+              <h2 id="help-guides" className="tourSectionHeading">
+                {ui.guidesHeading}
+              </h2>
+              <ul className={styles.guides}>
+                {guides.map((g) => (
+                  <li key={g.id} className={styles.guide}>
+                    <div className={styles.guidePhoto}>
+                      <Image src={g.photo} alt="" fill sizes="(max-width: 767px) 66vw, 280px" />
+                    </div>
+                    <h3 className={styles.guideTitle}>
+                      <Link href={g.href}>{g.title}</Link>
+                    </h3>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-        <p className={query ? styles.resultCount : 'sr-only'} role="status">
-          {query && resultCount > 0 ? ui.searchCountListed(resultCount) : ''}
-        </p>
+          {topics.length > 0 ? (
+            <section className={styles.topics} aria-label={ui.topicsTitle}>
+              <TabBar
+                label={ui.topicsTitle}
+                active={activeIndex}
+                onSelect={selectTopic}
+                tabs={topics.map((t) => ({
+                  id: t.slug,
+                  content: (
+                    <>
+                      <HelpIcon topic={t.slug} name={t.iconName} className={styles.tabIcon} />
+                      {t.title}
+                    </>
+                  ),
+                }))}
+              />
 
-        {groups.length === 0 ? (
-          <p className={styles.empty}>{query ? ui.homeEmptySearch : ui.homeEmptyNoArticles}</p>
-        ) : (
-          groups.map((group) => {
-            const hasMore = !query && group.articles.length > VISIBLE_QUESTIONS + 1
-            const expanded = !hasMore || expandedTopics.includes(group.id)
-            return (
-              <section key={group.id} id={group.anchor} className={styles.group} aria-labelledby={`${group.anchor}-baslik`}>
-                <div className={styles.groupHead}>
-                  <HelpIcon topic={group.slug} name={group.iconName} className={styles.groupIcon} />
-                  <div className="min-w-0">
-                    <h2 id={`${group.anchor}-baslik`} className={`tourSectionHeading ${styles.groupTitle}`}>
-                      {group.slug ? (
-                        <Link href={withLocalePath(locale, `/yardim-merkezi/kategori/${group.slug}`)}>{group.title}</Link>
-                      ) : (
-                        group.title
-                      )}
-                    </h2>
-                    <p className={styles.groupCount}>{ui.questionCount(group.articles.length)}</p>
-                  </div>
+              {/* Bütün konular sayfada durur, yalnızca seçili olan görünür (arama motorları hepsini okur). */}
+              {topics.map((t, i) => (
+                <div
+                  key={t.slug}
+                  role="tabpanel"
+                  id={`panel-${t.slug}`}
+                  aria-labelledby={`sekme-${t.slug}`}
+                  hidden={i !== activeIndex}
+                  className={styles.panel}
+                >
+                  <h2 className={`tourSectionHeading ${styles.panelTitle}`}>
+                    <Link href={withLocalePath(locale, `/yardim-merkezi/kategori/${t.slug}`)}>{t.title}</Link>
+                  </h2>
+                  {t.description ? <p className={styles.panelText}>{t.description}</p> : null}
+                  <ul className={styles.items}>
+                    {t.articles.map((a) => (
+                      <HelpArticleItem key={a.id} href={a.href} title={a.title} shortDescription={a.answer} />
+                    ))}
+                  </ul>
                 </div>
+              ))}
+            </section>
+          ) : null}
+        </div>
 
-                <div className={`${faqStyles.tour} min-w-0`}>
-                  <div className={faqStyles.faqList}>
-                    {group.articles.map((a, i) => renderArticle(a, group.slug, !expanded && i >= VISIBLE_QUESTIONS))}
-                  </div>
-                  {hasMore ? (
-                    <button
-                      type="button"
-                      className={styles.moreButton}
-                      aria-expanded={expanded}
-                      onClick={() => toggleTopic(group.id)}
-                    >
-                      <span>{expanded ? ui.showFewerQuestions : ui.showAllQuestions(group.articles.length)}</span>
-                      <ChevronDown size={18} strokeWidth={2} data-open={expanded ? 'true' : 'false'} aria-hidden />
-                    </button>
-                  ) : null}
-                </div>
-              </section>
-            )
-          })
-        )}
-
-        <HelpSupportCTA
-          whatsappHref={whatsappHref}
-          className="mt-14 lg:mt-20"
-          heading={ui.supportHeading}
-          description={ui.supportBody}
-          whatsappCta={ui.supportWhatsappCta}
-          whatsappUnavailable={ui.supportWhatsappMissing}
-          contactLabel={ui.supportContactCta}
-          contactHref={contactHref}
-          layout="row"
-        />
+        {contact}
       </div>
     </div>
   )

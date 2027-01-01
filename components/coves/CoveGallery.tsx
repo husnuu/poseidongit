@@ -72,7 +72,7 @@ export default function CoveGallery({ images, showAllLabel, prevLabel, nextLabel
   // 5+ → kapak + 4.
   const desktop =
     count === 1 ? (
-      <div className="grid h-[480px] grid-cols-1 overflow-hidden rounded-2xl">
+      <div className="grid h-[540px] grid-cols-1 overflow-hidden rounded-2xl [&_img]:object-[center_80%]">
         {tile(images[0], 0, 'h-full', '1200px', true)}
       </div>
     ) : count === 2 ? (
@@ -108,7 +108,7 @@ export default function CoveGallery({ images, showAllLabel, prevLabel, nextLabel
       </div>
 
       {/* Mobil: kenardan kenara yatay şerit, kaydırma noktalarına oturur. */}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         {images.map((img, i) =>
           tile(
             img,

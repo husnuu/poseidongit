@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { todayStrIstanbul } from '@/lib/istanbulTime'
 import { isSiteLocale, type SiteLocale } from '@/lib/i18n/config'
 import { normalizeBookingFlowLocale } from '@/lib/i18n/bookingFlowLocale'
-import { sendCustomerEmailBatch } from '@/lib/email'
+import { fetchTourHeroImageUrl, sendCustomerEmailBatch } from '@/lib/email'
 import {
   createRequest,
   existingRequestBookingIds,
@@ -95,8 +95,11 @@ function requestInput(b: BookingLite, createdBy: string) {
 /** Davetleri gönderir ve sonuçlarını kaydeder. */
 async function deliver(requests: ReviewRequest[]): Promise<{ sent: number; failed: number }> {
   if (requests.length === 0) return { sent: 0, failed: 0 }
+  // Aynı turun fotoğrafı bir kez sorulur.
+  const tourIds = [...new Set(requests.flatMap((r) => (r.tourId ? [r.tourId] : [])))]
+  const photos = new Map(await Promise.all(tourIds.map(async (id) => [id, await fetchTourHeroImageUrl(id)] as const)))
   const mails = requests.map((r) => {
-    const m = buildReviewRequestEmail(r)
+    const m = buildReviewRequestEmail(r, r.tourId ? photos.get(r.tourId) : undefined)
     return { to: r.email ?? '', subject: m.subject, html: m.html, text: m.text }
   })
   const results = await sendCustomerEmailBatch(mails)

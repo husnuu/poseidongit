@@ -1,10 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { client } from '@/lib/sanity'
-import { siteSettingsWhatsappQuery } from '@/lib/queries'
-import { buildWhatsAppHref } from '@/lib/buildWhatsAppHref'
 import { fetchHelpCategoriesWithArticles, fetchHelpCenterPage } from '@/lib/sanity/fetchers/helpCenter'
 import HelpCenterHome from '@/components/help-center/HelpCenterHome'
+import HelpContact from '@/components/help-center/HelpContact'
 import { getSiteName, buildItemListSchema } from '@/lib/seo'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
 import JsonLd from '@/components/seo/JsonLd'
@@ -45,13 +43,8 @@ export default async function YardimMerkeziPage({ params }: { params: Promise<{ 
   const { locale: loc } = await params
   if (!isSiteLocale(loc)) notFound()
   const locale = loc as SiteLocale
-  const contactHref = withLocalePath(locale, '/iletisim')
 
-  const [categories, whatsRow] = await Promise.all([
-    fetchHelpCategoriesWithArticles(locale),
-    client.fetch<{ whatsapp?: string | null } | null>(siteSettingsWhatsappQuery),
-  ])
-  const whatsappHref = buildWhatsAppHref(whatsRow?.whatsapp ?? null)
+  const categories = await fetchHelpCategoriesWithArticles(locale)
 
   const itemListSchema = buildItemListSchema(
     categories
@@ -68,9 +61,8 @@ export default async function YardimMerkeziPage({ params }: { params: Promise<{ 
       <StandardPageLd type="CollectionPage" locale={locale} path="/yardim-merkezi" name={getHelpCenterUiStrings(locale).breadcrumbHelp} />
       <HelpCenterHome
         categories={categories}
-        whatsappHref={whatsappHref}
         locale={locale}
-        contactHref={contactHref}
+        contact={<HelpContact locale={locale} />}
       />
     </>
   )

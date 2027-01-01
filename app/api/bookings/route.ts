@@ -343,6 +343,7 @@ export async function POST(request: Request) {
         const { sendPrivateTourRequestEmails } = await import('@/lib/email')
         await sendPrivateTourRequestEmails({
           bookingId: insertedRow.id,
+          tourId: firestoreTourId,
           tourTitle: payload.tourTitle,
           date: /^\d{4}-\d{2}-\d{2}$/.test(dateNorm) ? dateNorm : payload.date,
           ...(timeToSave && { time: timeToSave }),

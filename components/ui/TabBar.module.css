@@ -1,0 +1,98 @@
+/* Altı çizgili sekmeler: ikon ya da yıl üstte, seçilinin altında mavi çizgi. */
+.tabs {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  overflow-x: auto;
+  border-bottom: 1px solid #e4e8ec;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px 16px;
+  border: 0;
+  background: none;
+  font-family: var(--font-family), sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #6b7280;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.tab::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.tab:hover {
+  color: var(--secondary, #131719);
+}
+
+.tab:hover::after {
+  background: #d3d9df;
+}
+
+.tab[aria-selected='true'],
+.tab[aria-current='page'] {
+  color: var(--secondary, #131719);
+}
+
+.tab[aria-selected='true']::after,
+.tab[aria-current='page']::after {
+  background: var(--primary, #2168b8);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.large .tab {
+  flex: 1 0 auto;
+  padding: 6px 12px 14px;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .tabs {
+    gap: 28px;
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+
+  .tab {
+    font-size: 13px;
+  }
+
+  .large {
+    gap: 12px;
+  }
+
+  .large .tab {
+    font-size: 18px;
+  }
+}

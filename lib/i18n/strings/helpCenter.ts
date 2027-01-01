@@ -21,9 +21,12 @@ export type HelpCenterUiStrings = {
   relatedArticlesHeading: string
   supportHeading: string
   supportBody: string
-  supportWhatsappCta: string
-  supportWhatsappMissing: string
-  supportContactCta: string
+  supportHours: (hours: string) => string
+  contactWhatsappTitle: string
+  contactWhatsappText: string
+  contactPhoneTitle: string
+  contactFormTitle: string
+  contactFormText: string
   searchPlaceholder: string
   searchLabelSrOnly: string
   searchCountNone: string
@@ -36,10 +39,11 @@ export type HelpCenterUiStrings = {
   filterAllLabel: string
   topicsTitle: string
   questionCount: (n: number) => string
-  openArticle: string
   clearSearch: string
-  showAllQuestions: (n: number) => string
-  showFewerQuestions: string
+  heroHeading: string
+  searchButton: string
+  guidesHeading: string
+  siblingsHeading: string
 }
 
 const TR: HelpCenterUiStrings = {
@@ -66,26 +70,29 @@ const TR: HelpCenterUiStrings = {
   supportHeading: 'Aradığınız cevabı bulamadınız mı?',
   supportBody:
     'Ekibimiz tekne turu, rezervasyon ve tur günü sorularınız için mesajınızı bekliyor.',
-  supportWhatsappCta: 'WhatsApp’tan ulaşın',
-  supportWhatsappMissing:
-    'WhatsApp numarası yapılandırılmamış. İletişim sayfamızdan bize ulaşabilirsiniz.',
-  supportContactCta: 'İletişim',
+  supportHours: (hours) => `Ekibimize her gün ${hours} arası ulaşabilirsiniz.`,
+  contactWhatsappTitle: 'WhatsApp’tan yazın',
+  contactWhatsappText: 'Sohbeti başlatın',
+  contactPhoneTitle: 'Bizi arayın',
+  contactFormTitle: 'Mesaj bırakın',
+  contactFormText: 'İletişim formunu açın',
   searchPlaceholder: 'Soru ara…',
   searchLabelSrOnly: 'Yardım makalelerinde ara',
   searchCountNone: 'Eşleşen makale bulunamadı',
-  searchCountListed: (n: number) => `${n} makale listeleniyor`,
+  searchCountListed: (n: number) => `${n} sonuç bulundu`,
   homeSectionEyebrow: 'Rehber',
   homeTopicsHeadingPrimary: 'Konulara',
   homeTopicsHeadingSecondary: ' göz atın',
-  homeEmptySearch: 'Aramanızla eşleşen makale bulunamadı. Farklı bir kelime deneyin.',
+  homeEmptySearch: 'Aramanızla eşleşen soru bulunamadı. Farklı bir kelime deneyin ya da bize yazın.',
   homeEmptyNoArticles: 'Henüz gösterilecek makale yok. Lütfen daha sonra tekrar deneyin.',
   filterAllLabel: 'Tümü',
   topicsTitle: "Konular",
   questionCount: (n) => `${n} soru`,
-  openArticle: "Ayrı sayfada aç",
   clearSearch: "Aramayı temizle",
-  showAllQuestions: (n) => `${n} sorunun tümünü göster`,
-  showFewerQuestions: 'Daha az göster',
+  heroHeading: 'Size nasıl yardımcı olabiliriz?',
+  searchButton: 'Ara',
+  guidesHeading: 'Yola çıkmadan önce',
+  siblingsHeading: 'Bu konudaki diğer sorular',
 }
 
 const EN: HelpCenterUiStrings = {
@@ -112,14 +119,16 @@ const EN: HelpCenterUiStrings = {
   supportHeading: 'Couldn’t find what you need?',
   supportBody:
     'Our team is happy to help with boat tours, bookings, and day-of questions.',
-  supportWhatsappCta: 'Message us on WhatsApp',
-  supportWhatsappMissing:
-    'WhatsApp is not configured. You can reach us from the contact page.',
-  supportContactCta: 'Contact',
+  supportHours: (hours) => `You can reach our team every day, ${hours}.`,
+  contactWhatsappTitle: 'Message us on WhatsApp',
+  contactWhatsappText: 'Start a chat',
+  contactPhoneTitle: 'Call us',
+  contactFormTitle: 'Leave a message',
+  contactFormText: 'Open the contact form',
   searchPlaceholder: 'Search questions…',
   searchLabelSrOnly: 'Search help articles',
   searchCountNone: 'No matching articles',
-  searchCountListed: (n: number) => (n === 1 ? '1 article listed' : `${n} articles listed`),
+  searchCountListed: (n: number) => (n === 1 ? '1 result' : `${n} results`),
   homeSectionEyebrow: 'Guide',
   homeTopicsHeadingPrimary: 'Browse',
   homeTopicsHeadingSecondary: ' topics',
@@ -128,10 +137,11 @@ const EN: HelpCenterUiStrings = {
   filterAllLabel: 'All',
   topicsTitle: "Topics",
   questionCount: (n) => `${n} question${n === 1 ? '' : 's'}`,
-  openArticle: "Open as a page",
   clearSearch: "Clear search",
-  showAllQuestions: (n) => `Show all ${n} questions`,
-  showFewerQuestions: 'Show fewer',
+  heroHeading: 'How can we help you?',
+  searchButton: 'Search',
+  guidesHeading: 'Before you set sail',
+  siblingsHeading: 'More questions on this topic',
 }
 
 const DE: HelpCenterUiStrings = {
@@ -158,14 +168,16 @@ const DE: HelpCenterUiStrings = {
   supportHeading: 'Nicht die richtige Antwort gefunden?',
   supportBody:
     'Unser Team hilft gern bei Bootstouren, Buchungen und Fragen am Reisetag.',
-  supportWhatsappCta: 'Per WhatsApp schreiben',
-  supportWhatsappMissing:
-    'WhatsApp ist nicht konfiguriert. Sie erreichen uns über die Kontaktseite.',
-  supportContactCta: 'Kontakt',
+  supportHours: (hours) => `Sie erreichen unser Team täglich von ${hours} Uhr.`,
+  contactWhatsappTitle: 'Per WhatsApp schreiben',
+  contactWhatsappText: 'Chat starten',
+  contactPhoneTitle: 'Rufen Sie uns an',
+  contactFormTitle: 'Nachricht senden',
+  contactFormText: 'Kontaktformular öffnen',
   searchPlaceholder: 'Frage suchen…',
   searchLabelSrOnly: 'Hilfe-Artikel durchsuchen',
   searchCountNone: 'Keine passenden Artikel',
-  searchCountListed: (n: number) => `${n} Artikel angezeigt`,
+  searchCountListed: (n: number) => (n === 1 ? '1 Ergebnis' : `${n} Ergebnisse`),
   homeSectionEyebrow: 'Leitfaden',
   homeTopicsHeadingPrimary: 'Themen',
   homeTopicsHeadingSecondary: ' durchsuchen',
@@ -174,10 +186,11 @@ const DE: HelpCenterUiStrings = {
   filterAllLabel: 'Alle',
   topicsTitle: "Themen",
   questionCount: (n) => `${n} ${n === 1 ? 'Frage' : 'Fragen'}`,
-  openArticle: "Als Seite öffnen",
   clearSearch: "Suche löschen",
-  showAllQuestions: (n) => `Alle ${n} Fragen anzeigen`,
-  showFewerQuestions: 'Weniger anzeigen',
+  heroHeading: 'Wie können wir Ihnen helfen?',
+  searchButton: 'Suchen',
+  guidesHeading: 'Bevor es losgeht',
+  siblingsHeading: 'Weitere Fragen zum Thema',
 }
 
 const RU: HelpCenterUiStrings = {
@@ -204,14 +217,16 @@ const RU: HelpCenterUiStrings = {
   supportHeading: 'Не нашли нужный ответ?',
   supportBody:
     'Наша команда рада помочь с морскими прогулками, бронированием и вопросами в день тура.',
-  supportWhatsappCta: 'Написать в WhatsApp',
-  supportWhatsappMissing:
-    'WhatsApp не настроен. Вы можете связаться с нами через страницу контактов.',
-  supportContactCta: 'Контакты',
+  supportHours: (hours) => `Наша команда на связи ежедневно, ${hours}.`,
+  contactWhatsappTitle: 'Написать в WhatsApp',
+  contactWhatsappText: 'Начать чат',
+  contactPhoneTitle: 'Позвоните нам',
+  contactFormTitle: 'Оставьте сообщение',
+  contactFormText: 'Открыть форму связи',
   searchPlaceholder: 'Поиск вопросов…',
   searchLabelSrOnly: 'Поиск статей помощи',
   searchCountNone: 'Совпадающих статей не найдено',
-  searchCountListed: (n: number) => (n === 1 ? '1 статья в списке' : `${n} статей в списке`),
+  searchCountListed: (n: number) => `Найдено: ${n}`,
   homeSectionEyebrow: 'Руководство',
   homeTopicsHeadingPrimary: 'Обзор',
   homeTopicsHeadingSecondary: ' тем',
@@ -220,10 +235,11 @@ const RU: HelpCenterUiStrings = {
   filterAllLabel: 'Все',
   topicsTitle: "Темы",
   questionCount: (n) => `Вопросов: ${n}`,
-  openArticle: "Открыть страницу",
   clearSearch: "Очистить поиск",
-  showAllQuestions: (n) => `Показать все вопросы (${n})`,
-  showFewerQuestions: 'Показать меньше',
+  heroHeading: 'Чем мы можем помочь?',
+  searchButton: 'Найти',
+  guidesHeading: 'Перед отплытием',
+  siblingsHeading: 'Другие вопросы по теме',
 }
 
 export function getHelpCenterUiStrings(locale: SiteLocale): HelpCenterUiStrings {

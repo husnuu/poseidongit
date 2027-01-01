@@ -12,7 +12,6 @@ export type CovesPageUiStrings = {
   cardAriaLabel: (title: string) => string
   covesListedCount: (n: number) => string
   exploreLabel: string
-  toursCta: string
   ctaTitle: string
   ctaLead: string
   breadcrumbHome: string
@@ -34,7 +33,6 @@ export type CovesPageUiStrings = {
   otherCovesTitle: string
   asideTitle: string
   asideBody: string
-  contactCta: string
   notFoundTitle: string
   metaTitlePattern: (title: string) => string
 }
@@ -51,7 +49,6 @@ const TR: CovesPageUiStrings = {
   cardAriaLabel: (title) => `${title} hakkında devamını oku`,
   covesListedCount: (n) => `${n} koy listeleniyor`,
   exploreLabel: 'Keşfet',
-  toursCta: 'Turları Gör',
   ctaTitle: 'Bu koyları teknemizle keşfedin',
   ctaLead: "Turlarımız Çeşme'nin en güzel koylarında yüzme molaları veriyor; size uygun turu seçin.",
   breadcrumbHome: "Ana Sayfa",
@@ -73,7 +70,6 @@ const TR: CovesPageUiStrings = {
   otherCovesTitle: "Diğer koylar",
   asideTitle: "Bu koyu teknemizle görün",
   asideBody: "Size uygun turu seçin, Çeşme'nin koylarını denizden keşfedin.",
-  contactCta: "Bize ulaşın",
   notFoundTitle: "Koy bulunamadı",
   metaTitlePattern: (t) => `${t} – Çeşme Koyları`,
 }
@@ -90,7 +86,6 @@ const EN: CovesPageUiStrings = {
   cardAriaLabel: (title) => `Read more about ${title}`,
   covesListedCount: (n) => `${n} coves listed`,
   exploreLabel: 'Explore',
-  toursCta: 'See Tours',
   ctaTitle: 'Discover these coves on our boat',
   ctaLead: "Our tours stop for swims at Çeşme's most beautiful coves; pick the one that suits you.",
   breadcrumbHome: "Home",
@@ -112,7 +107,6 @@ const EN: CovesPageUiStrings = {
   otherCovesTitle: "Other coves",
   asideTitle: "See this cove from our boat",
   asideBody: "Pick the tour that suits you and explore the coves of Çeşme from the sea.",
-  contactCta: "Contact us",
   notFoundTitle: "Cove not found",
   metaTitlePattern: (t) => `${t} – Coves of Çeşme`,
 }
@@ -129,7 +123,6 @@ const DE: CovesPageUiStrings = {
   cardAriaLabel: (title) => `Mehr über ${title} lesen`,
   covesListedCount: (n) => `${n} Buchten aufgelistet`,
   exploreLabel: 'Entdecken',
-  toursCta: 'Touren ansehen',
   ctaTitle: 'Entdecken Sie diese Buchten mit unserem Boot',
   ctaLead: 'Unsere Touren legen Badestopps in den schönsten Buchten von Çeşme ein – wählen Sie Ihre Tour.',
   breadcrumbHome: "Startseite",
@@ -151,7 +144,6 @@ const DE: CovesPageUiStrings = {
   otherCovesTitle: "Weitere Buchten",
   asideTitle: "Diese Bucht mit unserem Boot erleben",
   asideBody: "Wählen Sie die passende Tour und entdecken Sie die Buchten von Çeşme vom Meer aus.",
-  contactCta: "Kontakt",
   notFoundTitle: "Bucht nicht gefunden",
   metaTitlePattern: (t) => `${t} – Buchten in Çeşme`,
 }
@@ -168,7 +160,6 @@ const RU: CovesPageUiStrings = {
   cardAriaLabel: (title) => `Подробнее о ${title}`,
   covesListedCount: (n) => `${n} бухт в списке`,
   exploreLabel: 'Исследовать',
-  toursCta: 'Смотреть туры',
   ctaTitle: 'Откройте эти бухты на нашей лодке',
   ctaLead: 'Наши туры делают остановки для купания в лучших бухтах Чешме — выберите подходящий.',
   breadcrumbHome: "Главная",
@@ -190,7 +181,6 @@ const RU: CovesPageUiStrings = {
   otherCovesTitle: "Другие бухты",
   asideTitle: "Посетите эту бухту на нашей лодке",
   asideBody: "Выберите подходящий тур и откройте бухты Чешме с моря.",
-  contactCta: "Связаться с нами",
   notFoundTitle: "Бухта не найдена",
   metaTitlePattern: (t) => `${t} — бухты Чешме`,
 }

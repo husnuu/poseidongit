@@ -16,7 +16,13 @@ import * as lucide from 'lucide-react'
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'images', 'email', 'icons')
 const PX = 72 // 24 px'e kadar gösterilir; 3x çözünürlük
 
-const TONES = { blue: '#2168b8', white: '#ffffff' }
+/* gray: kullanılan ton (sitedeki bilgi ikonları). blue/white: daha önce gönderilmiş
+   e-postalar bu dosyaları gösterdiği için üretilmeye devam eder. */
+const TONES = {
+  gray: { color: '#52565c', strokeWidth: 1.75 },
+  blue: { color: '#2168b8', strokeWidth: 2 },
+  white: { color: '#ffffff', strokeWidth: 2 },
+}
 
 const ICONS = {
   calendar: 'CalendarDays',
@@ -53,12 +59,16 @@ const jobs = []
 for (const [name, component] of Object.entries(ICONS)) {
   const Icon = lucide[component]
   if (!Icon) throw new Error(`lucide ikonu yok: ${component}`)
-  for (const [tone, color] of Object.entries(TONES)) {
-    const svg = renderToStaticMarkup(createElement(Icon, { size: PX, color, strokeWidth: 2 }))
+  for (const [tone, style] of Object.entries(TONES)) {
+    const svg = renderToStaticMarkup(createElement(Icon, { size: PX, ...style }))
     jobs.push(render(svg, `${name}-${tone}.png`))
   }
 }
 jobs.push(
+  render(
+    renderToStaticMarkup(createElement(lucide.Check, { size: PX, color: '#1a8f4a', strokeWidth: 2.25 })),
+    'check-green.png'
+  ),
   render(`<svg xmlns="http://www.w3.org/2000/svg" width="${PX}" height="${PX}" viewBox="0 0 24 24"><path fill="#1fa855" d="${WHATSAPP}"/></svg>`, 'whatsapp-blue.png')
 )
 await Promise.all(jobs)

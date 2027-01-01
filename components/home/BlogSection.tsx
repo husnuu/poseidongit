@@ -107,7 +107,7 @@ export default function BlogSection({
       }}
       aria-labelledby="blog-section-heading"
     >
-      <div className="relative z-10 mx-auto max-w-[1200px] px-4">
+      <div className={`relative z-10 mx-auto max-w-[1200px] px-4 ${compact ? '' : 'min-[1400px]:max-w-[1472px] min-[1400px]:px-20'}`}>
         <header
           className={
             compact
@@ -154,6 +154,7 @@ export default function BlogSection({
             prevLabel={ARROW_LABELS[locale].prev}
             nextLabel={ARROW_LABELS[locale].next}
             visible={visible}
+            centered={!compact}
           >
             {posts.map((post) => (
               <CompactBlogCard key={post._id} post={post} locale={locale} noImageLabel={noImageLabel} />

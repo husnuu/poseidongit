@@ -827,6 +827,13 @@ export const siteSettingsWhatsappQuery = `*[_type == "siteSettings"][0]{
   "whatsapp": contactInfo.whatsapp
 }`
 
+/** Yardım merkezinin sonundaki iletişim seçenekleri — iletişim sayfasındaki numara ve saatler. */
+export const helpContactQuery = `{
+  "phone": *[_id == "contactPage"][0].phone,
+  "whatsapp": coalesce(*[_type == "siteSettings"][0].contactInfo.whatsapp, *[_id == "contactPage"][0].whatsapp),
+  "businessHours": *[_id == "contactPage"][0].businessHours
+}`
+
 /** Anasayfa "Sizden Gelenler" bölümündeki Instagram butonu — footer'daki aynı
  * Instagram hesabının linkini ve (varsa) takipçi sayısını kullanır. */
 export const siteFooterInstagramQuery = `*[_type == "siteFooter"][0]{

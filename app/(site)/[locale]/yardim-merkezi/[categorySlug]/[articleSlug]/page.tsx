@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { PortableText } from '@portabletext/react'
@@ -7,11 +6,9 @@ import type { PortableTextBlock } from '@portabletext/react'
 import Breadcrumb from '@/components/common/Breadcrumb'
 import { HelpIcon } from '@/components/help-center/helpIcons'
 import { helpArticlePortableComponents } from '@/components/help-center/helpPortableText'
-import HelpSupportCTA from '@/components/help-center/HelpSupportCTA'
+import styles from '@/components/help-center/HelpCenter.module.css'
+import HelpContact from '@/components/help-center/HelpContact'
 import JsonLd from '@/components/seo/JsonLd'
-import { client } from '@/lib/sanity'
-import { siteSettingsWhatsappQuery } from '@/lib/queries'
-import { buildWhatsAppHref } from '@/lib/buildWhatsAppHref'
 import {
   fetchHelpArticleDetail,
   fetchHelpArticleStaticParams,
@@ -82,15 +79,10 @@ export default async function HelpArticlePage({
   if (!isSiteLocale(loc)) notFound()
   const locale = loc as SiteLocale
   const ui = getHelpCenterUiStrings(locale)
-  const contactHref = withLocalePath(locale, '/iletisim')
 
-  const [article, whatsRow] = await Promise.all([
-    fetchHelpArticleDetail(categorySlug, articleSlug, locale),
-    client.fetch<{ whatsapp?: string | null } | null>(siteSettingsWhatsappQuery),
-  ])
+  const article = await fetchHelpArticleDetail(categorySlug, articleSlug, locale)
   if (!article) notFound()
 
-  const whatsappHref = buildWhatsAppHref(whatsRow?.whatsapp ?? null)
   const related = buildRelatedList(article, categorySlug, articleSlug)
   const body = (article.body ?? []) as PortableTextBlock[]
 
@@ -140,85 +132,65 @@ export default async function HelpArticlePage({
       <JsonLd data={articleLd} />
       {faqSchema && <JsonLd data={faqSchema} />}
 
-      <div className="mx-auto max-w-[820px] px-4 pb-16 pt-8 sm:pt-10 md:pb-24">
-        <Breadcrumb
-          className="mb-8"
-          items={[
-            { label: ui.breadcrumbHome, href: withLocalePath(locale, '/') },
-            { label: ui.breadcrumbHelp, href: withLocalePath(locale, '/yardim-merkezi') },
-            {
-              label: article.category?.title ?? ui.breadcrumbCategoryFallback,
-              href: categoryPath,
-            },
-            { label: article.title ?? ui.breadcrumbArticleFallback },
-          ]}
-        />
+      <div className={styles.page}>
+        <div className={styles.article}>
+          <div className="min-w-0">
+            <Breadcrumb
+              items={[
+                { label: ui.breadcrumbHome, href: withLocalePath(locale, '/') },
+                { label: ui.breadcrumbHelp, href: withLocalePath(locale, '/yardim-merkezi') },
+                {
+                  label: article.category?.title ?? ui.breadcrumbCategoryFallback,
+                  href: categoryPath,
+                },
+                { label: article.title ?? ui.breadcrumbArticleFallback },
+              ]}
+            />
 
-        <article>
-          <header className="border-b border-[#dfe3e8] pb-8">
-            <Link
-              href={categoryPath}
-              className="group inline-flex items-center gap-2.5 text-[15px] font-bold text-[var(--primary,#2168b8)]"
-            >
-              <HelpIcon topic={categorySlug} className="h-[22px] w-[22px] text-[#52565c]" />
-              <span className="group-hover:underline">{article.category?.title ?? ui.breadcrumbCategoryFallback}</span>
-            </Link>
-            <h1
-              className="mb-0 mt-4 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
-              style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
-            >
-              {article.title}
-            </h1>
-            {/* Özet gövdenin ilk cümlesidir; gövde varken iki kez yazılmasın. */}
-            {body.length === 0 && article.shortDescription ? (
-              <p className="mb-0 mt-3 text-[16px] leading-relaxed text-[var(--text-color,#58595b)]">
-                {article.shortDescription}
-              </p>
-            ) : null}
-          </header>
+            <article>
+              <header className={styles.articleHead}>
+                <Link href={categoryPath} className={styles.articleTopic}>
+                  <HelpIcon topic={categorySlug} />
+                  <span>{article.category?.title ?? ui.breadcrumbCategoryFallback}</span>
+                </Link>
+                <h1
+                  className="mb-0 mt-4 text-balance text-[length:var(--fs-page-title)] font-black leading-[1.2] text-[var(--primary,#2168b8)]"
+                  style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
+                >
+                  {article.title}
+                </h1>
+              </header>
 
-          {body.length > 0 ? (
-            <div className="prose-help max-w-none pt-8">
-              <PortableText value={body} components={helpArticlePortableComponents} />
-            </div>
-          ) : (
-            <p className="pt-8 text-[var(--muted,#81848b)]">{ui.articleBodyEmpty}</p>
-          )}
-        </article>
+              {/* Özet gövdenin ilk cümlesidir; gövde varken iki kez yazılmaz. */}
+              <div className={styles.articleBody}>
+                {body.length > 0 ? (
+                  <PortableText value={body} components={helpArticlePortableComponents} />
+                ) : (
+                  <p className="m-0 text-[16px] leading-[1.75] text-[var(--text-color,#58595b)]">
+                    {article.shortDescription || ui.articleBodyEmpty}
+                  </p>
+                )}
+              </div>
+            </article>
+          </div>
 
-        {related.length > 0 ? (
-          <section className="mt-14" aria-labelledby="related-help">
-            <h2 id="related-help" className="tourSectionHeading">
-              {ui.relatedArticlesHeading.toLocaleUpperCase(locale === 'tr' ? 'tr-TR' : locale)}
-            </h2>
-            <ul className="m-0 list-none border-t border-[#dfe3e8] p-0">
-              {related.map((r) =>
-                r.slug && r.categorySlug ? (
-                  <li key={r._id} className="border-b border-[#dfe3e8]">
-                    <Link
-                      href={withLocalePath(locale, `/yardim-merkezi/${r.categorySlug}/${r.slug}`)}
-                      className="group flex items-center justify-between gap-4 py-5 text-[16px] font-medium text-[#58595b] transition-colors hover:text-[var(--primary,#2168b8)]"
-                    >
-                      <span>{r.title}</span>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-[var(--primary,#2168b8)]" strokeWidth={2.2} aria-hidden />
-                    </Link>
+          {related.length > 0 ? (
+            <aside className={styles.aside} aria-labelledby="related-help">
+              <h2 id="related-help" className={styles.asideTitle}>
+                {ui.siblingsHeading}
+              </h2>
+              <ul className={styles.asideList}>
+                {related.map((r) => (
+                  <li key={r._id}>
+                    <Link href={withLocalePath(locale, `/yardim-merkezi/${r.categorySlug}/${r.slug}`)}>{r.title}</Link>
                   </li>
-                ) : null,
-              )}
-            </ul>
-          </section>
-        ) : null}
+                ))}
+              </ul>
+            </aside>
+          ) : null}
+        </div>
 
-        <HelpSupportCTA
-          whatsappHref={whatsappHref}
-          className="mt-14 sm:mt-16"
-          heading={ui.supportHeading}
-          description={ui.supportBody}
-          whatsappCta={ui.supportWhatsappCta}
-          whatsappUnavailable={ui.supportWhatsappMissing}
-          contactLabel={ui.supportContactCta}
-          contactHref={contactHref}
-        />
+        <HelpContact locale={locale} />
       </div>
     </div>
   )

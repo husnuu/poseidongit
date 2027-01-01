@@ -57,12 +57,12 @@ export function resolveMapLatLng(
 export function wikimediaStaticMapUrl(
   lat: number,
   lng: number,
-  opts?: { width?: number; height?: number; zoom?: number }
+  opts?: { width?: number; height?: number; zoom?: number; retina?: boolean }
 ): string {
   const width = opts?.width ?? 600
   const height = opts?.height ?? 260
   const zoom = opts?.zoom ?? 15
-  return `https://maps.wikimedia.org/img/osm-intl,${zoom},${lat},${lng},${width}x${height}.png`
+  return `https://maps.wikimedia.org/img/osm-intl,${zoom},${lat},${lng},${width}x${height}${opts?.retina ? '@2x' : ''}.png`
 }
 
 /**
@@ -75,7 +75,8 @@ export function wikimediaStaticMapUrl(
 export function staticMapImageUrl(
   lat: number,
   lng: number,
-  opts?: { width?: number; height?: number; zoom?: number }
+  /** pin: iki kat çözünürlük + ortada Poseidon işareti (e-postalar). */
+  opts?: { width?: number; height?: number; zoom?: number; pin?: boolean }
 ): string {
   const width = opts?.width ?? 600
   const height = opts?.height ?? 260
@@ -87,6 +88,7 @@ export function staticMapImageUrl(
     w: String(width),
     h: String(height),
     z: String(zoom),
+    ...(opts?.pin ? { pin: '1' } : {}),
   })
   return `${base}/api/static-map?${params.toString()}`
 }
@@ -95,7 +97,7 @@ export function staticMapImageUrl(
  *  görseli URL'i (koordinat çıkarılamazsa undefined). */
 export function mapImageUrlFromEmbed(
   embedUrl: string | undefined | null,
-  opts?: { width?: number; height?: number; zoom?: number },
+  opts?: { width?: number; height?: number; zoom?: number; pin?: boolean },
   directionsLink?: string | undefined | null
 ): string | undefined {
   const coords = resolveMapLatLng(directionsLink, embedUrl)

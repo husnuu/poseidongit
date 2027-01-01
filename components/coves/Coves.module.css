@@ -1,0 +1,164 @@
+/* Koylar: yardım merkezi ve hakkımızda ile aynı düzen — ortalı başlık, eşit boyda
+   yuvarlak köşeli fotoğraflar, yazı fotoğrafın altında. */
+
+.page {
+  max-width: 1168px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+}
+
+.hero {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 72px 0 56px;
+  text-align: center;
+}
+
+.lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--text-color, #58595b);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+}
+
+/* 4:3, fotoğrafların kendi oranı: kıyı ve deniz kırpılmadan görünür. */
+.photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: #e8edf3;
+}
+
+.photo img {
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.card:hover .photo img {
+  transform: scale(1.04);
+}
+
+.noPhoto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.title {
+  margin: 16px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--secondary, #131719);
+}
+
+/* Bağlantı kartın tamamını kaplar. */
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.title a::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 16px;
+  content: '';
+}
+
+.title a:focus-visible {
+  outline: none;
+}
+
+.title a:focus-visible::after {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 3px;
+}
+
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-color, #58595b);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+}
+
+.more svg {
+  transition: transform 0.18s ease;
+}
+
+.card:hover .more svg {
+  transform: translateX(3px);
+}
+
+.empty {
+  margin: 0;
+  text-align: center;
+  color: #6b7280;
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: 0 20px 64px;
+  }
+
+  .hero {
+    padding: 40px 0 32px;
+  }
+
+  .lead {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo img,
+  .more svg {
+    transition: none;
+  }
+}

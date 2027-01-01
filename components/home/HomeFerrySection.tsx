@@ -46,7 +46,7 @@ export default function HomeFerrySection({ routes, locale = 'tr' }: { routes: Fe
 
   return (
     <section className="w-full bg-white py-14 md:py-20" aria-labelledby="home-ferry-heading">
-      <div className="mx-auto max-w-[1200px] px-4">
+      <div className="mx-auto max-w-[1200px] px-4 min-[1400px]:max-w-[1472px] min-[1400px]:px-20">
         <header className="mb-10 text-center md:mb-12">
           <h2
             id="home-ferry-heading"

@@ -10,6 +10,7 @@ import {
   Compass,
   CreditCard,
   LifeBuoy,
+  Map,
   MapPin,
   MessageCircle,
   Phone,
@@ -53,7 +54,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
 /** Yardım konularının ikonları: tur ve yat sayfalarındaki bilgi satırlarıyla aynı set. */
 const TOPIC_ICONS: Record<string, LucideIcon> = {
   'rezervasyon-bilet': CalendarCheck2,
-  'tur-detaylari-program': Anchor,
+  'tur-detaylari-program': Map,
   fiyatlandirma: Wallet,
   'iptal-degisiklik': CalendarX2,
   'pratik-bilgiler': Backpack,
