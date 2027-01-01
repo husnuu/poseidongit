@@ -6,7 +6,6 @@ import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
 import {
   ArrowDownToLine,
-  ArrowRight,
   CalendarDays,
   Camera,
   Check,
@@ -456,8 +455,8 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-3xl">
               {cove.locationTag?.trim() && (
-                <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#d3dce6] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--secondary,#131719)]">
-                  <MapPin className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+                <span className="mb-2.5 flex items-center gap-2 text-[15px] font-medium text-[var(--text-color,#58595b)]">
+                  <MapPin className="h-5 w-5 text-[#52565c]" strokeWidth={1.75} aria-hidden />
                   {cove.locationTag.trim()}
                 </span>
               )}
@@ -473,13 +472,6 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                 </p>
               )}
             </div>
-            <Link
-              href={toursHref}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-[var(--primary,#2168b8)] px-6 text-[14px] font-extrabold uppercase tracking-wide text-white transition hover:brightness-110 md:self-end"
-            >
-              {ui.toursCta}
-              <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-            </Link>
           </div>
         </header>
 
@@ -504,7 +496,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                 <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 md:flex md:gap-10">
                   {facts.map(({ Icon, label, value }) => (
                     <div key={label} className="flex items-start gap-3">
-                      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-[var(--secondary,#131719)]" strokeWidth={1.8} aria-hidden />
+                      <Icon className="mt-0.5 h-6 w-6 shrink-0 text-[#52565c]" strokeWidth={1.75} aria-hidden />
                       <div className="min-w-0">
                         <dt className="text-[11px] font-bold uppercase tracking-[0.07em] text-[var(--muted,#81848b)]">{label}</dt>
                         <dd className="m-0 text-[15px] font-extrabold leading-snug text-[var(--secondary,#131719)]">{value}</dd>
@@ -526,7 +518,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                           key={a}
                           className="inline-flex items-center gap-1.5 rounded-full border border-[#d3dce6] px-3 py-1.5 text-[13px] font-bold text-[var(--secondary,#131719)]"
                         >
-                          <Icon className="h-4 w-4" strokeWidth={2} aria-hidden />
+                          <Icon className="h-4 w-4 text-[#52565c]" strokeWidth={1.75} aria-hidden />
                           {ui.activityLabels[a]}
                         </li>
                       )
@@ -587,7 +579,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                         href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] hover:underline"
+                        className="mt-3 inline-flex items-center gap-1.5 text-[16px] font-bold text-[var(--primary,#2168b8)] hover:underline"
                       >
                         {ui.openInMaps}
                         <ExternalLink className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
@@ -627,7 +619,7 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
             {/* Detay içerik yoksa yan kart yerine tam genişlikte yatay bant. */}
             <aside className={hasMainColumn ? 'lg:sticky lg:top-28 lg:self-start' : ''}>
               <div
-                className={`rounded-2xl border border-[#d3dce6] bg-[#f7f8fa] p-6 ${hasMainColumn ? '' : 'md:flex md:items-center md:justify-between md:gap-10 md:px-8 md:py-7'}`}
+                className={`rounded-2xl bg-[#eef6fb] p-6 ${hasMainColumn ? '' : 'md:flex md:items-center md:justify-between md:gap-10 md:px-8 md:py-7'}`}
               >
                 <div>
                   <h2 className="m-0 text-[19px] font-extrabold uppercase leading-snug text-[var(--secondary,#131719)]" style={headingFont}>
@@ -638,14 +630,13 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
                 <div className={`flex gap-2.5 ${hasMainColumn ? 'flex-col' : 'flex-col sm:flex-row md:shrink-0 [&>a]:sm:px-6'}`}>
                   <Link
                     href={toursHref}
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--primary,#2168b8)] text-[14px] font-extrabold uppercase tracking-wide text-white transition hover:brightness-110"
+                    className="inline-flex h-11 items-center justify-center rounded-lg bg-[linear-gradient(to_right,var(--primary,#2168b8),#4f8dc7)] text-[13px] font-extrabold uppercase tracking-[0.04em] text-white transition hover:brightness-110"
                   >
                     {ui.toursCta}
-                    <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
                   </Link>
                   <Link
                     href={contactHref}
-                    className="inline-flex h-12 items-center justify-center rounded-lg border-2 border-[var(--primary,#2168b8)] bg-white text-[14px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] transition hover:bg-[var(--primary,#2168b8)]/[0.06]"
+                    className="inline-flex h-11 items-center justify-center rounded-lg border border-[var(--primary,#2168b8)] bg-white text-[13px] font-extrabold uppercase tracking-[0.04em] text-[var(--primary,#2168b8)] transition hover:bg-[var(--primary,#2168b8)]/[0.06]"
                   >
                     {ui.contactCta}
                   </Link>
@@ -678,10 +669,10 @@ export default async function CoveDetailPage({ params }: { params: Promise<{ loc
               <h2 className="tourSectionHeading">{upper(ui.otherCovesTitle)}</h2>
               <Link
                 href={covesHref}
-                className="mb-4 inline-flex shrink-0 items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] hover:underline sm:mb-5"
+                className="group mb-4 inline-flex shrink-0 items-center gap-1 text-[16px] font-bold text-[var(--primary,#2168b8)] sm:mb-5"
               >
-                {ui.allCoves}
-                <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+                <span className="group-hover:underline">{ui.allCoves}</span>
+                <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
               </Link>
             </div>
             <CovesGrid items={others} noImageLabel={ui.noImage} detailHint={ui.exploreLabel} />

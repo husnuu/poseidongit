@@ -21,7 +21,7 @@ interface CovesGridProps {
 
 export default function CovesGrid({ items, noImageLabel, detailHint }: CovesGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-8 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
       {items.map((cove, i) => (
         <ScrollReveal key={cove.id} delayMs={(i % 3) * 80}>
           <CoveCard

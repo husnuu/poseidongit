@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { filterButtonClass } from '@/components/ui/filterButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import TourCard, { type TourListItem } from '@/components/tours/TourCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
@@ -56,7 +57,7 @@ export default function TourCategoryFilter({ tours, locale }: { tours: TourListI
         <div
           role="group"
           aria-label={TOUR_FILTER_ARIA[locale]}
-          className="-mx-4 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {options.map((opt) => {
             const active = filter === opt
@@ -66,13 +67,7 @@ export default function TourCategoryFilter({ tours, locale }: { tours: TourListI
                 type="button"
                 aria-pressed={active}
                 onClick={() => select(opt)}
-                className={[
-                  'h-10 shrink-0 whitespace-nowrap rounded-lg border-2 px-3.5 text-[12px] font-extrabold uppercase tracking-wide transition sm:h-12 sm:px-6 sm:text-[14px]',
-                  active
-                    ? 'border-[var(--primary,#2168b8)] bg-[var(--primary,#2168b8)] text-white'
-                    : 'border-[var(--primary,#2168b8)] bg-white text-[var(--primary,#2168b8)] hover:bg-[var(--primary,#2168b8)]/[0.06]',
-                ].join(' ')}
-                style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}
+                className={filterButtonClass(active)}
               >
                 {labels[opt]}
               </button>
@@ -85,7 +80,7 @@ export default function TourCategoryFilter({ tours, locale }: { tours: TourListI
         {TOUR_RESULTS_COUNT[locale](visible.length)}
       </p>
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-8 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
         {visible.map((tour, i) => (
           <ScrollReveal key={tour._id} delayMs={(i % 3) * 80}>
             <TourCard tour={tour} locale={locale} />

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { ArrowUpDown, SlidersHorizontal } from 'lucide-react'
+import { filterButtonClass } from '@/components/ui/filterButton'
 import HomePopularYachtCard from '@/components/home/HomePopularYachtCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { YachtListCardItem } from '@/lib/yachtListPrice'
@@ -94,40 +95,28 @@ export default function YachtRentalListSection({
           <p className="m-0 text-sm font-semibold text-black/60">
             {ui.yachtsListedCount(sorted.length)}
           </p>
-          <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
-            {/* Menü ve Yardım Merkezi kategori sekmeleriyle birebir aynı buton dili:
-                rounded-lg + border-2, aktifken dolu mavi, pasifken beyaz/mavi kontur. */}
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <button
               type="button"
               onClick={() => {
                 setFilterSheetOpen(false)
                 setSortSheetOpen(true)
               }}
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wide transition duration-200 hover:scale-105"
-              style={
-                appliedSort !== 'default'
-                  ? { background: 'var(--primary, #2168b8)', borderColor: 'var(--primary, #2168b8)', color: '#fff' }
-                  : { background: '#fff', borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }
-              }
+              className={filterButtonClass(appliedSort !== 'default')}
             >
-              <ArrowUpDown className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+              <ArrowUpDown className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
               {ui.sortButton}
             </button>
             <button
               type="button"
               onClick={openFilterSheet}
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wide transition duration-200 hover:scale-105"
-              style={
-                filterActiveCount > 0
-                  ? { background: 'var(--primary, #2168b8)', borderColor: 'var(--primary, #2168b8)', color: '#fff' }
-                  : { background: '#fff', borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }
-              }
+              className={filterButtonClass(filterActiveCount > 0)}
             >
-              <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+              <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
               {ui.filtersButton}
               {filterActiveCount > 0 ? (
                 <span
-                  className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold"
+                  className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold"
                   style={{ color: 'var(--primary, #2168b8)' }}
                 >
                   {filterActiveCount}
@@ -146,7 +135,7 @@ export default function YachtRentalListSection({
           {ui.noResultsMessage}
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-8 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
           {sorted.map((y, i) => (
             <ScrollReveal key={y._id} delayMs={(i % 3) * 80}>
               <HomePopularYachtCard yacht={y} locale={locale} />

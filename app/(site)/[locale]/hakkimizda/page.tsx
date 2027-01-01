@@ -1,6 +1,6 @@
 import { client, urlFor } from '@/lib/sanity'
 import { aboutPageMetaQuery, aboutPageQuery } from '@/lib/queries'
-import { Anchor, ArrowRight, BadgeCheck, CloudSun, RotateCcw, Sailboat } from 'lucide-react'
+import { Anchor, BadgeCheck, CalendarCheck2, CloudSun, Ship } from 'lucide-react'
 import { PortableText } from '@portabletext/react'
 import type { PortableTextBlock } from '@portabletext/react'
 import Image from 'next/image'
@@ -23,6 +23,8 @@ import {
 import { getAboutPageUiStrings, ABOUT_TIMELINE_HEADING } from '@/lib/i18n/strings/aboutPage'
 import { translatePortableTextBlocks, translateText } from '@/lib/i18n/runtimeTranslate'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import PhotoCta from '@/components/ui/PhotoCta'
+import { POSEIDON_BOAT_NAME } from '@/lib/poseidonBoat'
 import FleetTimeline from '@/components/about/FleetTimeline'
 import CountUpStat from '@/components/about/CountUpStat'
 import ExpandableBlock from '@/components/about/ExpandableBlock'
@@ -321,18 +323,6 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
     .filter((y): y is number => Number.isFinite(y) && y > 1900)
   const foundingYear = boatYears.length > 0 ? Math.min(...boatYears) : null
   const fleetCount = boats.length
-  // Zaman şeridinin sağ ucu: içinde bulunduğumuz yıl.
-  const currentYear = new Date().getFullYear()
-  const stripStart = foundingYear ?? (parseInt(oldestBoat?.year ?? '', 10) || null)
-  const stripSpan = stripStart != null && currentYear > stripStart ? currentYear - stripStart : null
-  // Şerit üzerindeki ara duraklar: filodaki diğer teknelerin yılları.
-  const stripStops = stripStart != null && stripSpan
-    ? boats
-        .map((b) => ({ year: parseInt(b.year ?? '', 10), name: b.name?.trim() ?? '' }))
-        .filter((b) => Number.isFinite(b.year) && b.year > stripStart && b.year < currentYear)
-        .sort((a, b) => a.year - b.year)
-        .map((b) => ({ ...b, pct: ((b.year - stripStart) / stripSpan) * 100 }))
-    : []
   const numberLocale =
     locale === 'tr' ? 'tr-TR' : locale === 'de' ? 'de-DE' : locale === 'ru' ? 'ru-RU' : 'en-US'
 
@@ -356,10 +346,10 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
   // garantisi, gerçek filo sayısı); yeni bir metin uydurulmadı.
   const trustGridItems = [
     { Icon: BadgeCheck, title: ui.trustGridLicensedTitle, body: ui.trustGridLicensedBody },
-    { Icon: RotateCcw, title: ui.trustGridCancelTitle, body: ui.trustGridCancelBody },
+    { Icon: CalendarCheck2, title: ui.trustGridCancelTitle, body: ui.trustGridCancelBody },
     { Icon: CloudSun, title: ui.trustGridWeatherTitle, body: ui.trustGridWeatherBody },
     fleetCount > 0
-      ? { Icon: Sailboat, title: ui.trustGridFleetTitle, body: ui.trustGridFleetBody(`${fleetCount}+`) }
+      ? { Icon: Ship, title: ui.trustGridFleetTitle, body: ui.trustGridFleetBody(`${fleetCount}+`) }
       : null,
   ].filter((item): item is { Icon: typeof BadgeCheck; title: string; body: string } => item != null)
 
@@ -377,90 +367,87 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
       {pageLd.map((d, i) => (
         <JsonLd key={i} data={d} />
       ))}
-      {/* ── 0. Kapak fotoğrafı (Sanity'de doluysa) ── */}
-      {coverUrl && (
-        <figure className="mx-auto max-w-[1200px] px-4 pt-6 md:pt-8">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#e8edf3] sm:aspect-[21/9]">
-            <Image
-              src={coverUrl}
-              alt={coverAlt}
-              fill
-              priority
-              sizes="(max-width: 1232px) 100vw, 1200px"
-              className="object-cover"
-              style={{ objectPosition: coverPosition }}
-            />
-          </div>
-          {coverCaption && (
-            <figcaption className="mt-2 text-center text-[13px] italic" style={{ color: 'var(--muted, #81848b)' }}>
-              {coverCaption}
-            </figcaption>
-          )}
-        </figure>
-      )}
-
-      {/* ── 1. Hero: diğer sayfalarla aynı ortalı mavi başlık + kısa spot;
-          altında istatistik şeridi. ── */}
-      <section className={`w-full px-4 pb-0 text-center ${coverUrl ? 'pt-10 md:pt-12' : 'pt-14 sm:pt-16 md:pt-20'}`}>
-        <div className="mx-auto max-w-3xl">
-          {hasHeroLogo && heroLogoUrl ? (
-            <>
-              <h1 className="sr-only">{ui.metaTitleFallback}</h1>
-              <div className="relative mx-auto mb-4 h-[56px] w-[min(90vw,300px)] sm:h-[72px] sm:w-[min(80vw,380px)]">
-                <Image src={heroLogoUrl} alt={heroLogoAlt} fill className="object-contain object-center" sizes="(max-width: 768px) 90vw, 380px" priority />
-              </div>
-            </>
-          ) : (
-            <h1 className="pageSectionHeading">{toHeadingUpper(data.titleTop?.trim() || ui.metaTitleFallback)}</h1>
-          )}
-          {data.titleBottom?.trim() && <p className="pageSectionLead">{data.titleBottom}</p>}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href={toursHref}
-              className="inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--primary,#2168b8)] px-6 text-[14px] font-extrabold uppercase tracking-wide text-white transition hover:brightness-110"
-            >
-              {ui.heroCtaTours}
-              <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-            </Link>
-            <Link
-              href={contactHref}
-              className="inline-flex h-12 items-center rounded-lg border-2 border-[var(--primary,#2168b8)] bg-white px-6 text-[14px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] transition hover:bg-[var(--primary,#2168b8)]/[0.06]"
-            >
-              {ui.heroCtaContact}
-            </Link>
-          </div>
-        </div>
-
-        <div className="mx-auto mt-10 max-w-[1200px] md:mt-12">
-          {statStripItems.length > 0 && (
-            <div
-              className={`relative z-10 mx-auto grid max-w-[1000px] grid-cols-2 overflow-hidden rounded-2xl border border-[#d3dce6] bg-white sm:grid-cols-4 `}
-            >
-              {statStripItems.map((item, i) => (
-                <div
-                  key={i}
-                  className={[
-                    'flex flex-col items-center gap-1 px-2 py-5 sm:py-6',
-                    i % 2 === 0 ? 'border-r border-[#e8edf3]' : '',
-                    i < statStripItems.length - 1 ? 'sm:border-r sm:border-[#e8edf3]' : 'sm:border-r-0',
-                    i >= 2 ? 'border-t border-[#e8edf3] sm:border-t-0' : '',
-                  ].filter(Boolean).join(' ')}
-                >
-                  <CountUpStat
-                    value={item.value}
-                    decimals={0}
-                    suffix={item.suffix}
-                    numberLocale={numberLocale}
-                    useGrouping={item.useGrouping}
-                    className="text-[26px] font-black leading-none tabular-nums sm:text-[30px]"
-                    style={{ fontFamily: 'var(--font-family-title, var(--font-family))', color: 'var(--secondary, #131719)' }}
-                  />
-                  <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--muted, #81848b)' }}>
-                    {item.label}
-                  </span>
+      {/* ── 1. Giriş: solda başlık, düğmeler ve rakamlar; sağda kapak fotoğrafı. ── */}
+      <section className="mx-auto max-w-[1200px] px-4 pt-8 md:pt-12">
+        <div className={coverUrl ? 'grid items-center gap-9 lg:grid-cols-[1fr_1.15fr] lg:gap-16' : 'mx-auto max-w-3xl'}>
+          <div>
+            {foundingYear != null && (
+              <p className="m-0 mb-3 flex items-center gap-2.5 text-[16px] font-medium text-[var(--text-color,#58595b)]">
+                <Anchor className="h-[22px] w-[22px] text-[#52565c]" strokeWidth={1.75} aria-hidden />
+                {ui.ctaEyebrow(foundingYear)}
+              </p>
+            )}
+            {hasHeroLogo && heroLogoUrl ? (
+              <>
+                <h1 className="sr-only">{ui.metaTitleFallback}</h1>
+                <div className="relative h-[56px] w-[min(90vw,300px)] sm:h-[72px] sm:w-[min(80vw,380px)]">
+                  <Image src={heroLogoUrl} alt={heroLogoAlt} fill className="object-contain object-left" sizes="(max-width: 768px) 90vw, 380px" priority />
                 </div>
-              ))}
+              </>
+            ) : (
+              <h1 className="pageSectionHeading">{toHeadingUpper(data.titleTop?.trim() || ui.metaTitleFallback)}</h1>
+            )}
+            {data.titleBottom?.trim() && (
+              <p className="mb-0 mt-2 text-[18px] font-bold text-[var(--secondary,#131719)]">{data.titleBottom}</p>
+            )}
+            {data.timelineDescription && (
+              <p className="mb-0 mt-4 max-w-[52ch] text-[16px] leading-[1.7] text-[var(--text-color,#58595b)]">
+                {data.timelineDescription}
+              </p>
+            )}
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href={toursHref}
+                className="inline-flex h-11 items-center rounded-lg bg-[linear-gradient(to_right,var(--primary,#2168b8),#4f8dc7)] px-6 text-[13px] font-extrabold uppercase tracking-[0.04em] text-white transition hover:brightness-110"
+              >
+                {ui.heroCtaTours}
+              </Link>
+              <Link
+                href={contactHref}
+                className="inline-flex h-11 items-center rounded-lg border border-[var(--primary,#2168b8)] bg-white px-6 text-[13px] font-extrabold uppercase tracking-[0.04em] text-[var(--primary,#2168b8)] transition hover:bg-[#f4f9fd]"
+              >
+                {ui.heroCtaContact}
+              </Link>
             </div>
+
+            {statStripItems.length > 0 && (
+              <dl className="m-0 mt-9 grid grid-cols-4 gap-3 border-t border-[#dfe3e8] pt-6">
+                {statStripItems.map((item) => (
+                  <div key={item.label} className="flex flex-col-reverse justify-end">
+                    <dt className="mt-1.5 text-[13px] leading-snug text-[var(--text-color,#58595b)] sm:text-[14px]">{item.label}</dt>
+                    <dd className="m-0">
+                      <CountUpStat
+                        value={item.value}
+                        decimals={0}
+                        suffix={item.suffix}
+                        numberLocale={numberLocale}
+                        useGrouping={item.useGrouping}
+                        className="text-[24px] font-extrabold leading-none tabular-nums text-[var(--secondary,#131719)] sm:text-[30px]"
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+
+          {coverUrl && (
+            <figure className="m-0">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e8edf3]">
+                <Image
+                  src={coverUrl}
+                  alt={coverAlt}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 600px"
+                  className="object-cover"
+                  style={{ objectPosition: coverPosition }}
+                />
+              </div>
+              {coverCaption && (
+                <figcaption className="mt-2.5 text-[14px] text-[var(--text-color,#58595b)]">{coverCaption}</figcaption>
+              )}
+            </figure>
           )}
         </div>
       </section>
@@ -470,7 +457,7 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
       {data.intro && data.intro.length > 0 && (
         <ScrollReveal>
           <section className="w-full py-16 md:py-24">
-            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-4 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-4 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
               <div>
                 <h2 className="tourSectionHeading">{toHeadingUpper(ui.introEyebrow)}</h2>
                 <div className="max-w-[60ch]">
@@ -479,79 +466,23 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
               </div>
 
               {pairOldUrl && pairNewUrl && (
-                <div className="[--pair-gap:12px] sm:[--pair-gap:20px]">
-                  <div className="grid grid-cols-2 gap-[var(--pair-gap)]">
-                    {[
-                      { url: pairOldUrl, boat: oldestBoat },
-                      { url: pairNewUrl, boat: newestBoat },
-                    ].map(({ url, boat }, i) => (
-                      <figure key={i} className="group m-0">
-                        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-zinc-100">
-                          <Image
-                            src={url}
-                            alt={boat?.imageAlt || ''}
-                            fill
-                            sizes="(max-width: 1024px) 50vw, 300px"
-                            className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" aria-hidden />
-                          {boat?.name && (
-                            <figcaption className="absolute inset-x-3 bottom-3 text-[13px] font-extrabold uppercase tracking-wide text-white sm:text-[14px]">
-                              {boat.name.trim()}
-                            </figcaption>
-                          )}
-                        </div>
-                      </figure>
-                    ))}
-                  </div>
-
-                  {/* Zaman şeridi: iki fotoğrafın ortasından inen bağlantılar,
-                      aralarında filodaki diğer teknelerin yılları, sağ uçta
-                      içinde bulunduğumuz yıl. */}
-                  {stripStart != null && stripSpan && (
-                    <div className="relative grid grid-cols-2 gap-[var(--pair-gap)]">
-                      <div
-                        className="absolute top-[21px] h-[3px] rounded-full bg-gradient-to-r from-[#8a9db3] via-[var(--section-sky,#4facd8)] to-[var(--primary,#2168b8)]"
-                        style={{ left: 'calc((100% - var(--pair-gap)) / 4)', right: 'calc((100% - var(--pair-gap)) / 4)' }}
-                        aria-hidden
-                      >
-                        {stripStops.map((stop) => (
-                          <span
-                            key={`${stop.year}-${stop.name}`}
-                            title={`${stop.year}${stop.name ? ` · ${stop.name}` : ''}`}
-                            className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--section-sky,#4facd8)] bg-white"
-                            style={{ left: `${stop.pct}%` }}
-                          />
-                        ))}
-                        <span className="absolute left-1/2 top-[17px] -translate-x-1/2 whitespace-nowrap rounded-full border border-[#d3dce6] bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--secondary,#131719)] sm:text-[12px]">
-                          {ui.pairYearsLabel(stripSpan)}
-                        </span>
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:sticky lg:top-28">
+                  {[
+                    { url: pairOldUrl, boat: oldestBoat },
+                    { url: pairNewUrl, boat: newestBoat },
+                  ].map(({ url, boat }, i) => (
+                    <figure key={i} className={`m-0 ${i === 1 ? 'pt-8 sm:pt-12' : ''}`}>
+                      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#e8edf3]">
+                        <Image src={url} alt={boat?.imageAlt || ''} fill sizes="(max-width: 1024px) 50vw, 300px" className="object-cover" />
                       </div>
-
-                      <div className="flex flex-col items-center">
-                        <span className="h-4 w-px bg-[#bfcbd8]" aria-hidden />
-                        <span className="relative z-10 h-3.5 w-3.5 rounded-full bg-[#8a9db3] ring-4 ring-white" aria-hidden />
-                        <span className="mt-2 text-[18px] font-black tabular-nums text-[var(--secondary,#131719)] sm:text-[20px]" style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}>
-                          {stripStart}
-                        </span>
-                      </div>
-                      <div className="flex flex-col items-center">
-                        <span className="h-4 w-px bg-[#bfcbd8]" aria-hidden />
-                        <span className="relative z-10 flex h-3.5 w-3.5 items-center justify-center" aria-hidden>
-                          <span className="absolute inset-0 animate-ping rounded-full bg-[var(--primary,#2168b8)] opacity-40 motion-reduce:animate-none" />
-                          <span className="relative h-3.5 w-3.5 rounded-full bg-[var(--primary,#2168b8)] ring-4 ring-white" />
-                        </span>
-                        <span className="mt-2 flex items-baseline gap-1.5">
-                          <span className="text-[18px] font-black tabular-nums text-[var(--primary,#2168b8)] sm:text-[20px]" style={{ fontFamily: 'var(--font-family-title, var(--font-family))' }}>
-                            {currentYear}
-                          </span>
-                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted,#81848b)]">
-                            {ui.pairTodayLabel}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                      {boat?.name && (
+                        <figcaption className="mt-3 text-[15px] font-bold text-[var(--secondary,#131719)]">
+                          {boat.name.trim()}
+                          {boat.year ? <span className="ml-2 font-medium text-[var(--text-color,#58595b)]">{boat.year}</span> : null}
+                        </figcaption>
+                      )}
+                    </figure>
+                  ))}
                 </div>
               )}
             </div>
@@ -563,11 +494,11 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
           ikonlar sade (zemin kutusu yok). ── */}
       {trustGridItems.length > 0 && (
         <ScrollReveal>
-          <section className="w-full bg-[#f4f7fb] py-12 md:py-14">
+          <section className="w-full bg-[#f5f6f8] py-12 md:py-14">
             <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
               {trustGridItems.map(({ Icon, title, body }, i) => (
                 <div key={i} className="flex items-start gap-4">
-                  <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: 'var(--secondary, #131719)' }} strokeWidth={1.7} aria-hidden />
+                  <Icon className="h-7 w-7 shrink-0 text-[#52565c]" strokeWidth={1.75} aria-hidden />
                   <div>
                     <h3
                       className="m-0 text-[16px] font-extrabold"
@@ -575,7 +506,7 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
                     >
                       {title}
                     </h3>
-                    <p className="mt-1.5 text-[14px] leading-relaxed" style={{ color: 'var(--text-color, #58595b)' }}>
+                    <p className="mb-0 mt-1.5 text-[15px] leading-relaxed" style={{ color: 'var(--text-color, #58595b)' }}>
                       {body}
                     </p>
                   </div>
@@ -608,89 +539,24 @@ export default async function HakkimizdaPage({ params }: { params: Promise<{ loc
         </ScrollReveal>
       )}
 
-      {/* ── 4. Filo: kompakt zaman çizgisi (bkz. FleetTimeline). ── */}
-      {(data.timelineTitle || data.timelineDescription || boats.length > 0) && (
-        <section className="w-full py-16 md:py-24">
-          <div className="mx-auto max-w-[1000px] px-4">
-            <ScrollReveal>
-              <header className="mb-10 max-w-2xl">
-                <h2 className="tourSectionHeading">{ABOUT_TIMELINE_HEADING[locale]}</h2>
-                {data.timelineDescription && (
-                  <p className="m-0 text-[16px] leading-relaxed" style={{ color: 'var(--text-color, #58595b)' }}>
-                    {data.timelineDescription}
-                  </p>
-                )}
-              </header>
-            </ScrollReveal>
-
-            <FleetTimeline boats={boats} noImageLabel={ui.noImage} />
-          </div>
+      {/* ── 4. Filo: yana kayan zaman çizgisi (bkz. FleetTimeline). ── */}
+      {boats.length > 0 && (
+        <section className="mx-auto max-w-[1200px] px-4 py-16 md:py-24">
+          <h2 className="tourSectionHeading">{ABOUT_TIMELINE_HEADING[locale]}</h2>
+          <FleetTimeline boats={boats} noImageLabel={ui.noImage} label={ABOUT_TIMELINE_HEADING[locale]} locale={locale} />
         </section>
       )}
 
-      {/* ── 5. Kapanış çağrısı: mavi degrade bant; dekoratif dalgalar,
-          yumuşak ışık lekeleri ve silik yelkenli; iki buton. ── */}
-      <section className="w-full px-4 pb-16 md:pb-24">
-        <div
-          className="relative mx-auto max-w-[1200px] overflow-hidden rounded-3xl px-6 pb-20 pt-12 text-center sm:pb-24 sm:pt-16"
-          style={{ background: 'linear-gradient(135deg, var(--primary, #2168b8) 0%, #2f8fd0 55%, var(--section-sky, #4facd8) 100%)' }}
-        >
-          <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" aria-hidden />
-          <div className="pointer-events-none absolute -bottom-32 right-[-60px] h-80 w-80 rounded-full bg-[#9ad8f5]/30 blur-3xl" aria-hidden />
-          <Sailboat
-            className="pointer-events-none absolute -right-6 top-6 hidden h-56 w-56 -rotate-6 text-white/[0.09] md:block"
-            strokeWidth={1.2}
-            aria-hidden
-          />
-          <Anchor
-            className="pointer-events-none absolute left-10 top-10 hidden h-20 w-20 rotate-12 text-white/[0.08] md:block"
-            strokeWidth={1.4}
-            aria-hidden
-          />
-          <svg
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full sm:h-20"
-            viewBox="0 0 1200 80"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            <path d="M0 40 C 150 10, 300 70, 450 40 S 750 10, 900 40 S 1100 70, 1200 35 V80 H0 Z" fill="rgba(255,255,255,0.10)" />
-            <path d="M0 55 C 200 30, 350 80, 600 55 S 1000 30, 1200 58 V80 H0 Z" fill="rgba(255,255,255,0.14)" />
-          </svg>
-
-          <div className="relative flex flex-col items-center gap-5">
-            {foundingYear != null && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-4 py-1.5 text-[12px] font-extrabold uppercase tracking-wider text-white backdrop-blur-sm">
-                <Anchor className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
-                {ui.ctaEyebrow(foundingYear)}
-              </span>
-            )}
-            <h2
-              className="m-0 max-w-[18ch] text-[length:var(--fs-section-title)] font-black uppercase leading-tight text-white sm:max-w-none"
-              style={{ fontFamily: 'var(--font-family-title, var(--font-family))', WebkitTextStroke: '0.5px currentColor' }}
-            >
-              {ui.ctaTitle}
-            </h2>
-            <p className="m-0 max-w-[52ch] text-[15px] leading-relaxed text-white/90 sm:text-[17px]">
-              {ui.ctaLead}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href={toursHref}
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-white px-7 text-[14px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)]"
-              >
-                {ui.ctaButton}
-                <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-              </Link>
-              <Link
-                href={contactHref}
-                className="inline-flex h-12 items-center rounded-lg border-2 border-white/80 px-7 text-[14px] font-extrabold uppercase tracking-wide text-white transition hover:bg-white/10"
-              >
-                {ui.heroCtaContact}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ── 5. Kapanış çağrısı ── */}
+      <div className="mx-auto max-w-[1200px] px-4 pb-16 md:pb-24">
+        <PhotoCta
+          heading={ui.ctaTitle}
+          body={ui.ctaLead}
+          photoAlt={POSEIDON_BOAT_NAME}
+          primary={{ href: toursHref, label: ui.ctaButton }}
+          secondary={{ href: contactHref, label: ui.heroCtaContact }}
+        />
+      </div>
     </div>
   )
 }

@@ -115,7 +115,7 @@ export default function TourCard({ tour, locale = 'tr' }: { tour: TourListItem; 
   ].filter((row) => !!row)
 
   return (
-    <article className={`group ${styles.card}`}>
+    <article className={`group ${styles.card} ${styles.tour}`}>
       <div className={styles.media}>
         {tour.coverImageUrl ? (
           <CoverImage

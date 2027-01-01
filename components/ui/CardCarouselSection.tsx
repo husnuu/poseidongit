@@ -79,11 +79,11 @@ export default function CardCarouselSection({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="mx-[calc(var(--page-gutter,1rem)*-1)] flex snap-x snap-mandatory scroll-px-[var(--page-gutter,1rem)] gap-4 overflow-x-auto px-[var(--page-gutter,1rem)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-7 md:px-0 lg:gap-9 [&::-webkit-scrollbar]:hidden"
+          className="mx-[calc(var(--page-gutter,1rem)*-1)] flex snap-x snap-mandatory scroll-px-[var(--page-gutter,1rem)] gap-[16px] overflow-x-auto px-[var(--page-gutter,1rem)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-7 md:px-0 lg:gap-9 [&::-webkit-scrollbar]:hidden"
         >
           {/* relative: kartlardaki gizli (sr-only) metinler kaydırma alanının dışına taşıp sayfayı genişletmesin. */}
           {slides.map((slide, i) => (
-            <div key={i} className="relative w-[var(--slide-width,86%)] flex-shrink-0 snap-center md:w-[45%] md:snap-start lg:w-[30%]">
+            <div key={i} data-card-slide className="relative w-[var(--slide-width,76.5vw)] flex-shrink-0 snap-center md:w-[45%] md:snap-start lg:w-[30%]">
               {slide}
             </div>
           ))}
@@ -111,12 +111,12 @@ export default function CardCarouselSection({
       </div>
 
       {slides.length > 1 && (
-        <div className="mt-2 flex justify-center gap-1.5 md:hidden" aria-hidden>
+        <div className="mt-[7px] flex justify-center gap-[16px] md:hidden" aria-hidden>
           {slides.map((_, i) => (
             <span
               key={i}
-              className={`h-1.5 rounded-full transition-all duration-200 ${
-                i === activeIndex ? 'w-5 bg-[var(--secondary,#131719)]' : 'w-1.5 bg-zinc-300'
+              className={`h-[8px] rounded-full transition-all duration-200 ${
+                i === activeIndex ? 'w-[20px] bg-[#181919]' : 'w-[8px] bg-[#b2bbb9]'
               }`}
             />
           ))}

@@ -62,13 +62,14 @@ export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = t
           aria-label={label}
           tabIndex={0}
           /* Telefonda kartlar ekran kenarına kadar kayar; masaüstünde sağdaki kart yarım görünür. */
-          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-8 sm:px-0 [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex snap-x snap-mandatory scroll-px-[var(--strip-gutter,5vw)] gap-[16px] overflow-x-auto px-[var(--strip-gutter,5vw)] pb-4 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:gap-8 sm:px-0 [&::-webkit-scrollbar]:hidden"
         >
           {slides.map((slide, i) => (
             <div
               key={i}
+              data-card-slide
               /* Üç kart masaüstünde satırı tam doldurur; fazlasında dördüncüsü yandan görünür. */
-              className={`relative w-[86%] shrink-0 snap-start transition-[opacity,transform] duration-500 ease-out sm:w-[332px] ${
+              className={`relative w-[76.5vw] shrink-0 snap-start transition-[opacity,transform] duration-500 ease-out sm:w-[332px] ${
                 slides.length === 3 ? 'lg:w-[calc((100%-64px)/3)]' : ''
               }`}
               style={{
@@ -101,7 +102,7 @@ export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = t
       </div>
 
       {slides.length > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2.5 md:hidden">
+        <div className="mt-[7px] flex items-center justify-center gap-[16px] md:hidden">
           {slides.map((_, i) => (
             <button
               key={i}
@@ -109,8 +110,8 @@ export default function HomeCardStrip({ label, prevLabel, nextLabel, visible = t
               aria-current={i === active}
               aria-label={`${i + 1} / ${slides.length}`}
               onClick={() => scrollToIndex(i)}
-              className={`h-2 rounded-full transition-all duration-300 ease-out ${
-                i === active ? 'w-6 bg-[var(--primary,#2168b8)]' : 'w-2 bg-[#d4d4d8] hover:bg-[#a1a1aa]'
+              className={`h-[8px] rounded-full transition-all duration-300 ease-out ${
+                i === active ? 'w-[20px] bg-[#181919]' : 'w-[8px] bg-[#b2bbb9] hover:bg-[#8f9896]'
               }`}
             />
           ))}

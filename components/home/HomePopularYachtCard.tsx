@@ -132,7 +132,7 @@ export default function HomePopularYachtCard({
       : null
 
   return (
-    <article className={`group ${styles.card}`}>
+    <article className={`group ${styles.card} ${styles.yacht}`}>
       <div className={styles.media}>
         {yacht.coverImageUrl ? (
           <CoverImage

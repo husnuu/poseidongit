@@ -369,3 +369,150 @@
 .card:hover .more svg {
   transform: translateX(3px);
 }
+
+/* ── Telefon: ölçüler boattripturkey.com telefon kartından (400px ekranda 306×522) ── */
+@media (max-width: 639px) {
+  /* Fotoğraf kenara kadar; ince çerçeve yalnızca beyaz kısımda. */
+  .card {
+    border: 0;
+  }
+
+  .media {
+    height: 192px;
+  }
+
+  .badges {
+    top: 17px;
+    left: 17px;
+    gap: 5px;
+  }
+
+  .badge {
+    min-height: 21px;
+    padding: 2px 9px;
+    font-size: 10.5px;
+  }
+
+  .badge svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .heart {
+    top: 17px;
+    right: 17px;
+  }
+
+  .body {
+    padding: 18px 20px 19px;
+    border: 1px solid #cbd5e1;
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .title,
+  .titleClamp {
+    font-size: 16.5px;
+    line-height: 21px;
+  }
+
+  .rating {
+    gap: 5px;
+    font-size: 13px;
+    line-height: 21px;
+  }
+
+  .rating svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .ratingCount {
+    font-size: 11px;
+  }
+
+  .description {
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 21px;
+  }
+
+  .subtitle {
+    margin-top: 3px;
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+
+  /* Yat: satırlar 26px arayla. */
+  .specs {
+    gap: 8px;
+    margin-top: 17px;
+    padding-bottom: 23px;
+  }
+
+  .specs li {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .specs li > span {
+    position: relative;
+    top: -1px;
+  }
+
+  /* Tur ve feribot: satırlar açıklamadan belirgin küçük, 24px arayla. */
+  .description + .specs {
+    gap: 6px;
+    margin-top: 17px;
+  }
+
+  .description + .specs li {
+    font-size: 11.5px;
+  }
+
+  .footer {
+    padding-top: 16px;
+  }
+
+  .priceLabel,
+  .priceUnit {
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .priceLabel {
+    margin-bottom: 1px;
+  }
+
+  .priceValue {
+    margin: 0 0 3px;
+    font-size: 19px;
+    line-height: 20px;
+  }
+
+  .priceOld {
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .cta {
+    min-width: 65px;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .more {
+    padding-top: 12px;
+    font-size: 13px;
+  }
+
+  /* Yana kayan şeritlerde kart boyu sabit. */
+  [data-card-slide] > .tour {
+    min-height: 522px;
+  }
+
+  [data-card-slide] > .yacht {
+    min-height: 526px;
+  }
+}

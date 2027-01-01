@@ -72,20 +72,20 @@ export default function CoveGallery({ images, showAllLabel, prevLabel, nextLabel
   // 5+ → kapak + 4.
   const desktop =
     count === 1 ? (
-      <div className="grid h-[480px] grid-cols-1 overflow-hidden rounded-3xl">
+      <div className="grid h-[480px] grid-cols-1 overflow-hidden rounded-2xl">
         {tile(images[0], 0, 'h-full', '1200px', true)}
       </div>
     ) : count === 2 ? (
-      <div className="grid h-[440px] grid-cols-2 gap-2 overflow-hidden rounded-3xl">
+      <div className="grid h-[440px] grid-cols-2 gap-2 overflow-hidden rounded-2xl">
         {images.slice(0, 2).map((img, i) => tile(img, i, 'h-full', '600px', i === 0))}
       </div>
     ) : count <= 4 ? (
-      <div className="grid h-[460px] grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-3xl">
+      <div className="grid h-[460px] grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
         {tile(images[0], 0, 'col-span-2 row-span-2', '800px', true)}
         {images.slice(1, 3).map((img, i) => tile(img, i + 1, '', '400px'))}
       </div>
     ) : (
-      <div className="grid h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl">
+      <div className="grid h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
         {tile(images[0], 0, 'col-span-2 row-span-2', '600px', true)}
         {images.slice(1, 5).map((img, i) => tile(img, i + 1, '', '300px'))}
       </div>
