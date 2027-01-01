@@ -49,6 +49,28 @@
   margin-top: 16px;
 }
 
+/* Telefon: fotoğraf ortada ve büyük, kutunun üst kenarına yarı yarıya oturur. */
+@media (max-width: 767px) {
+  .withAvatar {
+    /* Fotoğrafın yukarı taşan kısmı (64px) + bölüm aralığı; sayfanın space-y aralığını ezmeli. */
+    margin-top: calc(64px + var(--detail-section-gap, 48px)) !important;
+    padding: 104px 24px 36px;
+  }
+
+  .withAvatar .avatar {
+    top: -64px;
+    left: 50%;
+    right: auto;
+    width: 128px;
+    height: 128px;
+    transform: translateX(-50%);
+  }
+
+  .withAvatar .hostLine {
+    padding-right: 0;
+  }
+}
+
 @media (min-width: 768px) {
   .section {
     padding: 34px 40px 42px;

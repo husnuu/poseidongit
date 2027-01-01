@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import HomeCardStrip from '@/components/home/HomeCardStrip'
 import FerryRouteCard, { type FerryRouteListItem } from '@/components/ferry/FerryRouteCard'
+import SectionButton from '@/components/home/SectionButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 
@@ -69,13 +69,7 @@ export default function HomeFerrySection({ routes, locale = 'tr' }: { routes: Fe
         </HomeCardStrip>
 
         <p className="mt-8 text-center md:mt-10">
-          <Link
-            href={withLocalePath(locale, '/feribot')}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-lg border-2 bg-white px-8 py-3 text-[14px] font-extrabold uppercase tracking-wide shadow-sm transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:text-[15px]"
-            style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
-          >
-            {t.cta}
-          </Link>
+          <SectionButton href={withLocalePath(locale, '/feribot')}>{t.cta}</SectionButton>
         </p>
       </div>
     </section>

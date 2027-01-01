@@ -1,7 +1,7 @@
 'use client'
 
-import { useId, useState } from 'react'
-import PhoneInput from 'react-phone-number-input'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import PhoneInput, { getCountryCallingCode, parsePhoneNumber, type Country } from 'react-phone-number-input'
 import 'react-phone-number-input/style.css'
 import styles from './PhoneField.module.css'
 
@@ -20,6 +20,22 @@ const FOCUS_STYLE = {
 const INPUT_HEIGHT = 52
 const INPUT_HEIGHT_COMPACT = 42
 const LABEL_COLOR = 'var(--field-label, #94a3b8)'
+
+/**
+ * Ülke kodu olmadan gelen numarayı (otomatik doldurma, yapıştırma, kutu silinip
+ * yeniden yazma) seçili ülkenin numarası sayar. Yoksa kütüphane başına yalnızca
+ * "+" koyar: 532… → +53 2… (Küba). "+" ile başlayan yabancı numaralara dokunmaz.
+ */
+function withCallingCode(raw: string, country: Country): string {
+  const text = raw.trim()
+  // +90'dan sonra alışkanlıkla yazılan 0: +90 0532… → +90532…
+  if (text.startsWith('+')) return text.replace(/^(\+90)\D*0+/, '$1')
+  const digits = text.replace(/\D/g, '')
+  if (!digits) return raw
+  const parsed = parsePhoneNumber(digits, country)
+  if (parsed?.isPossible()) return parsed.number
+  return `+${getCountryCallingCode(country)}${country === 'TR' ? digits.replace(/^0+/, '') : digits}`
+}
 
 export interface PhoneFieldProps {
   label?: string
@@ -58,13 +74,24 @@ export default function PhoneField({
   const genId = useId()
   const id = idProp ?? genId
   const [focused, setFocused] = useState(false)
+  const countryRef = useRef(defaultCountry as Country)
+
+  /* Değer, kütüphanenin kendi onChange'inden önce (capture) düzeltilir. Tarayıcının
+     asıl setter'ı kullanılır: input.value = … ile React değişikliği görmez, onChange çalışmaz. */
+  const fixCallingCode = (e: FormEvent<HTMLDivElement>) => {
+    const input = e.target
+    if (!(input instanceof HTMLInputElement)) return
+    const fixed = withCallingCode(input.value, countryRef.current)
+    if (fixed === input.value.trim()) return
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, fixed)
+  }
   const hasValue = (value ?? '').trim() !== ''
   const active = labelRaised || focused || hasValue
   const isOutlined = variant === 'outlined'
   const minHeight = compact ? INPUT_HEIGHT_COMPACT : `var(--field-height, ${INPUT_HEIGHT}px)`
 
   return (
-    <div className={`relative ${wrapperClassName}`}>
+    <div className={`relative ${wrapperClassName}`} onInputCapture={fixCallingCode}>
       <div
         className={`${styles.wrapper} ${compact ? styles.wrapperCompact : ''} ${isOutlined ? styles.wrapperOutlined : ''} ${active && !isOutlined && !compact ? styles.wrapperFloating : ''} ${labelRaised ? styles.wrapperDivided : ''}`}
         style={{
@@ -84,6 +111,9 @@ export default function PhoneField({
           defaultCountry={defaultCountry as 'TR'}
           value={value || undefined}
           onChange={(v) => onChange?.(v ?? undefined)}
+          onCountryChange={(c) => {
+            countryRef.current = c ?? (defaultCountry as Country)
+          }}
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false)

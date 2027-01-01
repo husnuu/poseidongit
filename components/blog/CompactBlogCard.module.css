@@ -1,0 +1,133 @@
+/* Blog kartı (ana sayfa, blog listesi, yazı altı) — ölçüler boattripturkey.com telefon görünümünden. */
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #f8fafc;
+  box-shadow: 0 1px 3px rgba(19, 23, 25, 0.08);
+  font-family: var(--font-family), sans-serif;
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  border-color: #cdd5e0;
+  box-shadow: 0 4px 8px rgba(19, 23, 25, 0.12);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
+}
+
+.photo {
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 306 / 192;
+  overflow: hidden;
+  background: #eef1f5;
+}
+
+.photo img {
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.card:hover .photo img {
+  transform: scale(1.04);
+}
+
+.noPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 13px;
+  color: #6b6e73;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 24px 24px;
+}
+
+.meta {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #64748b;
+}
+
+.title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 16.3px;
+  font-weight: 700;
+  line-height: 21px;
+  color: var(--secondary, #131719);
+  transition: color 0.2s ease;
+}
+
+.excerpt {
+  display: -webkit-box;
+  margin: 11px 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #52565c;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 22px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 18px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--secondary, #131719);
+  transition: color 0.2s ease;
+}
+
+.more svg {
+  flex-shrink: 0;
+}
+
+.card:hover .title,
+.card:hover .more {
+  color: var(--primary, #2168b8);
+}
+
+/* Telefondaki ana sayfa şeridinde kartlar örnekteki gibi en az 441px yüksek. */
+@media (max-width: 639px) {
+  :global([data-card-slide]) > .card {
+    min-height: 441px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .title {
+    font-size: 17.5px;
+    line-height: 23px;
+  }
+
+  .excerpt {
+    font-size: 14px;
+    line-height: 21px;
+  }
+}

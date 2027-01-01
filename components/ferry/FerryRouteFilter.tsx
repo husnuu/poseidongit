@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { filterButtonClass } from '@/components/ui/filterButton'
+import { FilterBar, FilterButton, ResultCount } from '@/components/ui/FilterBar'
 import type { SiteLocale } from '@/lib/i18n/config'
 import FerryRouteCard, { type FerryRouteListItem } from '@/components/ferry/FerryRouteCard'
 import { TOUR_RESULTS_COUNT } from '@/lib/tourCategories'
@@ -62,32 +62,16 @@ export default function FerryRouteFilter({ routes, locale }: { routes: FerryRout
   return (
     <>
       {available.length > 1 && (
-        /* Mobilde tek sıra: sığmazsa yatay kaydırılır (turlar sayfasıyla aynı). */
-        <div
-          role="group"
-          aria-label={FILTER_ARIA[locale]}
-          className="-mx-4 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
-        >
-          {options.map((opt) => {
-            const active = filter === opt
-            return (
-              <button
-                key={opt}
-                type="button"
-                aria-pressed={active}
-                onClick={() => select(opt)}
-                className={filterButtonClass(active)}
-              >
-                {labels[opt]}
-              </button>
-            )
-          })}
-        </div>
+        <FilterBar label={FILTER_ARIA[locale]}>
+          {options.map((opt) => (
+            <FilterButton key={opt} active={filter === opt} onClick={() => select(opt)}>
+              {labels[opt]}
+            </FilterButton>
+          ))}
+        </FilterBar>
       )}
 
-      <p className="mb-5 text-[13px] text-zinc-500" aria-live="polite">
-        {TOUR_RESULTS_COUNT[locale](visible.length)}
-      </p>
+      <ResultCount>{TOUR_RESULTS_COUNT[locale](visible.length)}</ResultCount>
 
       <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-8 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
         {visible.map((route) => (

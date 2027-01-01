@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Star } from 'lucide-react'
 import JsonLd from '@/components/seo/JsonLd'
 import { buildItemListSchema } from '@/lib/seo'
+import SectionButton from '@/components/home/SectionButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 import type { TourListItem } from '@/components/tours/TourCard'
@@ -292,14 +293,7 @@ export default function HomeAtAGlance({
         </table>
 
         <div className="mt-8 text-center lg:col-start-1 lg:row-start-2 lg:mt-8 lg:self-start lg:text-left">
-          {/* Popüler Turlar bölümündeki "Tüm turları görüntüle" ile aynı buton. */}
-          <Link
-            href={withLocalePath(locale, '/turlar')}
-            className="inline-flex h-11 min-w-[180px] items-center justify-center rounded-lg border-2 bg-transparent px-6 text-[14px] font-extrabold uppercase tracking-wide no-underline transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:h-12 sm:px-8 sm:text-[15px]"
-            style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
-          >
-            {copy.viewAll}
-          </Link>
+          <SectionButton href={withLocalePath(locale, '/turlar')}>{copy.viewAll}</SectionButton>
           {updatedValid && (
             <p className="mt-4 text-[12px] text-[var(--muted,#81848b)]">
               {copy.updated}:{' '}

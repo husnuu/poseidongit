@@ -1,9 +1,9 @@
 'use client'
 
 import { useRef, useEffect, useState } from 'react'
-import Link from 'next/link'
 import HomeCardStrip from '@/components/home/HomeCardStrip'
 import HomePopularYachtCard, { type HomePopularYachtCardData } from '@/components/home/HomePopularYachtCard'
+import SectionButton from '@/components/home/SectionButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
@@ -108,13 +108,7 @@ export default function PopularYachtsSection({ data, locale = 'tr' }: PopularYac
 
         {ctaLabel && ctaHref ? (
           <p className="mt-8 text-center md:mt-10">
-            <Link
-              href={ctaHref}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-lg border-2 bg-white px-8 py-3 text-[14px] font-extrabold uppercase tracking-wide shadow-sm transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:text-[15px]"
-              style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
-            >
-              {ctaLabel}
-            </Link>
+            <SectionButton href={ctaHref}>{ctaLabel}</SectionButton>
           </p>
         ) : null}
       </div>

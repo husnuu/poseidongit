@@ -32,13 +32,11 @@ export default function MobileYachtInquiryBar({
     <div id={MOBILE_BOTTOM_CTA_BAR_ID} className={styles.bookingBar}>
       <div className={styles.bookingBarInner}>
         <div className={styles.priceBlock}>
-          {priceLabel ? <span className={styles.priceFrom}>{priceLabel}</span> : null}
           <span className={styles.priceValue}>{priceValue}</span>
-          {dateSubtitle ? (
-            <div className={styles.depositLine}>{dateSubtitle}</div>
-          ) : (
-            <div className={styles.depositLine}>{ui.selectFromCalendarFallback}</div>
-          )}
+          <div className={styles.priceMeta}>
+            {priceLabel ? <span className={styles.priceFrom}>{priceLabel}</span> : null}
+            <span className={styles.depositLine}>{dateSubtitle || ui.selectFromCalendarFallback}</span>
+          </div>
         </div>
         <div className={styles.rightBlock}>
           <button

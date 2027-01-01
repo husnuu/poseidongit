@@ -1,7 +1,7 @@
 'use client'
 
 import { MOBILE_BOTTOM_CTA_BAR_ID } from '@/lib/mobileBottomCtaBarId'
-import styles from './FerryMobileStickyBar.module.css'
+import styles from '@/components/MobileStickyBookingBar.module.css'
 
 interface FerryMobileStickyBarProps {
   fromPrice: number | null
@@ -30,7 +30,6 @@ export default function FerryMobileStickyBar({
     <div id={MOBILE_BOTTOM_CTA_BAR_ID} className={styles.bookingBar}>
       <div className={styles.bookingBarInner}>
         <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>{perPersonLabel}</span>
           {fromPrice != null ? (
             <span className={styles.priceValue}>
               {fromPrice.toLocaleString(numberLocale)} {currency}
@@ -38,6 +37,7 @@ export default function FerryMobileStickyBar({
           ) : (
             <span className={styles.priceValueSmall}>{continueForPriceLabel}</span>
           )}
+          <span className={styles.priceFrom}>{perPersonLabel}</span>
         </div>
         <div className={styles.rightBlock}>
           <button type="button" className={styles.ctaButton} onClick={onReserve} aria-label={ctaLabel}>

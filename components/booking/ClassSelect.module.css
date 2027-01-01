@@ -92,16 +92,24 @@
   margin-bottom: 8px;
   padding: 3px 9px;
   border-radius: 6px;
-  background: #eef3f9;
   font-size: 12px;
   font-weight: 700;
   line-height: 18px;
-  color: #45566b;
 }
 
-.badgePopular {
+.badgeGreen {
+  background: #12805c;
+  color: #fff;
+}
+
+.badgeYellow {
   background: #ffc736;
   color: #1a1a1a;
+}
+
+.badgeDark {
+  background: #131719;
+  color: #ffd66b;
 }
 
 .title {

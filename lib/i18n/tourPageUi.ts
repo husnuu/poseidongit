@@ -266,7 +266,7 @@ const UI: Record<SiteLocale, TourPageUi> = {
     classesShowcaseNoImage: 'Görsel yok',
     classesShowcaseHighlightsTitle: 'Sunulanlar',
     stickyBookTitle: 'Rezervasyon',
-    stickyBookCtaMobile: 'REZERVE ET',
+    stickyBookCtaMobile: 'Rezervasyon yap',
     stickyBookCtaDesktop: 'REZERVASYON YAP',
     stickyBookContinueForPrice: 'Fiyat için devam edin',
     stickyPriceLabel: 'Fiyat:',

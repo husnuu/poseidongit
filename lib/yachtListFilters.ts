@@ -2,133 +2,130 @@ import type { YachtListCardItem } from '@/lib/yachtListPrice'
 import { effectiveYachtListAdvertisedPrice } from '@/lib/yachtListPrice'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
+import { yachtTypeLabel } from '@/lib/yachtTypes'
 
-export type PriceFilterId = string
-export type CapacityFilterId = 'all' | 'c1_4' | 'c5_8' | 'c9_12' | 'c13'
-export type CabinFilterId = 'all' | 'k1_2' | 'k3_4' | 'k5'
+export type YachtFilterGroupId = 'type' | 'port' | 'price' | 'capacity' | 'cabins'
 
-export interface PriceFilterOption {
-  id: PriceFilterId
+export interface YachtFilterOption {
+  id: string
   label: string
-  /** priceFrom <= maxPrice; 'all' = sınırsız */
-  maxPrice: number | null
+  matches: (yacht: YachtListCardItem) => boolean
 }
 
-function nPrice(y: YachtListCardItem): number | null {
-  return effectiveYachtListAdvertisedPrice(y)
+export interface YachtFilterGroup {
+  id: YachtFilterGroupId
+  title: string
+  options: YachtFilterOption[]
 }
 
-function nCap(y: YachtListCardItem): number | null {
-  const c = y.specifications?.capacity
-  if (typeof c !== 'number' || Number.isNaN(c)) return null
-  return c
+/** Grup başına işaretli kutular; boş grup süzme yapmaz. */
+export type YachtFilterSelection = Partial<Record<YachtFilterGroupId, string[]>>
+
+const TYPE_ORDER = ['gulet', 'motoryacht', 'sailing', 'catamaran', 'other']
+
+function portOf(yacht: YachtListCardItem): string | null {
+  return yacht.marina?.trim() || yacht.locationTitle?.trim() || null
 }
 
-function nCab(y: YachtListCardItem): number | null {
-  const k = y.specifications?.cabins
-  if (typeof k !== 'number' || Number.isNaN(k)) return null
-  return k
+function within(value: number | null | undefined, min: number, max: number): boolean {
+  return typeof value === 'number' && value >= min && value <= max
 }
 
-/** Veriye göre fiyat üst sınırı seçenekleri (en fazla 5 kademe + Tümü). */
-export function buildPriceFilterOptions(
-  yachts: YachtListCardItem[],
-  locale: SiteLocale = 'tr'
-): PriceFilterOption[] {
+/** Fiyatlara göre birbirini izleyen en çok 4 aralık. */
+function priceOptions(yachts: YachtListCardItem[], locale: SiteLocale): YachtFilterOption[] {
   const ui = getYachtUi(locale)
-  const prices = yachts.map(nPrice).filter((p): p is number => p != null)
-  if (prices.length === 0) {
-    return [{ id: 'all', label: ui.filterAll, maxPrice: null }]
-  }
-  const sorted = [...prices].sort((a, b) => a - b)
-  const min = sorted[0]
-  const max = sorted[sorted.length - 1]
-  if (min === max) {
-    return [
-      { id: 'all', label: ui.filterAll, maxPrice: null },
-      { id: 'lte_max', label: ui.filterThisPrice, maxPrice: max },
-    ]
-  }
-  const q = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))]
-  const b25 = q(0.25)
-  const b50 = q(0.5)
-  const b75 = q(0.75)
-  const uniq = [...new Set([b25, b50, b75, max])].sort((a, b) => a - b)
-  const opts: PriceFilterOption[] = [{ id: 'all', label: ui.filterAll, maxPrice: null }]
-  uniq.forEach((threshold, i) => {
-    opts.push({
-      id: `lte_${i}_${threshold}`,
-      label: ui.filterUpTo(`${threshold.toLocaleString(ui.numberLocale)} ₺`),
-      maxPrice: threshold,
+  const prices = yachts
+    .map(effectiveYachtListAdvertisedPrice)
+    .filter((p): p is number => p != null)
+    .sort((a, b) => a - b)
+  const limits = [...new Set([0.25, 0.5, 0.75, 1].map((q) => prices[Math.floor((prices.length - 1) * q)]))]
+  const amount = (n: number) => n.toLocaleString(ui.numberLocale)
+  return limits
+    .filter((limit) => limit != null)
+    .map((limit, i) => {
+      const above = i === 0 ? null : limits[i - 1]
+      return {
+        id: `p${limit}`,
+        label: above == null ? ui.filterUpTo(`${amount(limit)} ₺`) : `${amount(above)} – ${amount(limit)} ₺`,
+        matches: (y) => {
+          const price = effectiveYachtListAdvertisedPrice(y)
+          return price != null && price <= limit && (above == null || price > above)
+        },
+      }
     })
-  })
-  return opts
 }
 
-function capacityOptions(ui: ReturnType<typeof getYachtUi>): { id: CapacityFilterId; label: string; test: (c: number) => boolean }[] {
-  return [
-    { id: 'all', label: ui.filterAll, test: () => true },
-    { id: 'c1_4', label: ui.filterPeopleRange('1–4'), test: (c) => c >= 1 && c <= 4 },
-    { id: 'c5_8', label: ui.filterPeopleRange('5–8'), test: (c) => c >= 5 && c <= 8 },
-    { id: 'c9_12', label: ui.filterPeopleRange('9–12'), test: (c) => c >= 9 && c <= 12 },
-    { id: 'c13', label: ui.filterPeopleRange('13+'), test: (c) => c >= 13 },
+/** Filtre penceresindeki gruplar; yalnızca listede karşılığı olan seçenekler gösterilir. */
+export function buildYachtFilterGroups(yachts: YachtListCardItem[], locale: SiteLocale = 'tr'): YachtFilterGroup[] {
+  const ui = getYachtUi(locale)
+  const ports = [...new Set(yachts.map(portOf).filter((p): p is string => p != null))].sort((a, b) =>
+    a.localeCompare(b, locale)
+  )
+
+  const groups: YachtFilterGroup[] = [
+    {
+      id: 'type',
+      title: ui.filtersTypeTitle,
+      options: TYPE_ORDER.map((type) => ({
+        id: type,
+        label: type === 'other' ? ui.filtersTypeOther : yachtTypeLabel(type, locale),
+        matches: (y) => (y.yachtType || 'other') === type,
+      })),
+    },
+    {
+      id: 'port',
+      title: ui.filtersPortTitle,
+      options: ports.map((port) => ({ id: port, label: port, matches: (y) => portOf(y) === port })),
+    },
+    { id: 'price', title: ui.filtersDailyPriceTitle, options: priceOptions(yachts, locale) },
+    {
+      id: 'capacity',
+      title: ui.filtersCapacityTitle,
+      options: ([['1–4', 1, 4], ['5–8', 5, 8], ['9–12', 9, 12], ['13+', 13, Infinity]] as const).map(
+        ([range, min, max]) => ({
+          id: range,
+          label: ui.filterPeopleRange(range),
+          matches: (y) => within(y.specifications?.capacity, min, max),
+        })
+      ),
+    },
+    {
+      id: 'cabins',
+      title: ui.filtersCabinsTitle,
+      options: ([['1–2', 1, 2], ['3–4', 3, 4], ['5+', 5, Infinity]] as const).map(([range, min, max]) => ({
+        id: range,
+        label: ui.filterCabinsRange(range),
+        matches: (y) => within(y.specifications?.cabins, min, max),
+      })),
+    },
   ]
+
+  return groups
+    .map((group) => ({ ...group, options: group.options.filter((o) => yachts.some(o.matches)) }))
+    .filter((group) => group.options.length > 1)
 }
 
-function cabinOptions(ui: ReturnType<typeof getYachtUi>): { id: CabinFilterId; label: string; test: (k: number) => boolean }[] {
-  return [
-    { id: 'all', label: ui.filterAll, test: () => true },
-    { id: 'k1_2', label: ui.filterCabinsRange('1–2'), test: (k) => k >= 1 && k <= 2 },
-    { id: 'k3_4', label: ui.filterCabinsRange('3–4'), test: (k) => k >= 3 && k <= 4 },
-    { id: 'k5', label: ui.filterCabinsRange('5+'), test: (k) => k >= 5 },
-  ]
-}
-
-export function getCapacityOptions(locale: SiteLocale = 'tr') {
-  return capacityOptions(getYachtUi(locale))
-}
-
-export function getCabinOptions(locale: SiteLocale = 'tr') {
-  return cabinOptions(getYachtUi(locale))
-}
-
+/** Aynı gruptaki kutulardan biri, farklı grupların hepsi tutmalı. */
 export function filterYachtList(
   list: YachtListCardItem[],
-  priceMax: number | null,
-  capacityId: CapacityFilterId,
-  cabinId: CabinFilterId
+  groups: YachtFilterGroup[],
+  selection: YachtFilterSelection
 ): YachtListCardItem[] {
-  const ui = getYachtUi('tr')
-  const CAPACITY_OPTIONS = capacityOptions(ui)
-  const CABIN_OPTIONS = cabinOptions(ui)
-  const capOpt = CAPACITY_OPTIONS.find((o) => o.id === capacityId) ?? CAPACITY_OPTIONS[0]
-  const cabOpt = CABIN_OPTIONS.find((o) => o.id === cabinId) ?? CABIN_OPTIONS[0]
-
-  return list.filter((y) => {
-    if (priceMax != null) {
-      const p = nPrice(y)
-      if (p == null || p > priceMax) return false
-    }
-    if (capacityId !== 'all') {
-      const c = nCap(y)
-      if (c == null || !capOpt.test(c)) return false
-    }
-    if (cabinId !== 'all') {
-      const k = nCab(y)
-      if (k == null || !cabOpt.test(k)) return false
-    }
-    return true
-  })
+  const active = groups
+    .map((group) => group.options.filter((o) => selection[group.id]?.includes(o.id)))
+    .filter((options) => options.length > 0)
+  return list.filter((y) => active.every((options) => options.some((o) => o.matches(y))))
 }
 
-export function countActiveFilters(
-  priceMax: number | null,
-  capacityId: CapacityFilterId,
-  cabinId: CabinFilterId
-): number {
-  let n = 0
-  if (priceMax != null) n += 1
-  if (capacityId !== 'all') n += 1
-  if (cabinId !== 'all') n += 1
-  return n
+export function countSelected(selection: YachtFilterSelection): number {
+  return Object.values(selection).reduce((n, ids) => n + ids.length, 0)
+}
+
+export function toggleSelected(
+  selection: YachtFilterSelection,
+  group: YachtFilterGroupId,
+  id: string
+): YachtFilterSelection {
+  const ids = selection[group] ?? []
+  return { ...selection, [group]: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] }
 }

@@ -59,11 +59,6 @@ type SiteFooterLegalRaw = {
   secure3dLabel?: string | null
   secure3dLabelEn?: string | null
   secure3dLabelDe?: string | null
-  paymentLogos?: Array<{
-    asset?: { _ref?: string } | null
-    alt?: string | null
-    filename?: string | null
-  }> | null
   etbisUrl?: string | null
   etbisQr?: { asset?: { _ref?: string } | null } | null
 }
@@ -360,7 +355,6 @@ async function mergeFooterLegal(raw: SiteFooterLegalRaw | null | undefined, loca
     companyLine1,
     companyLine2,
     secure3dLabel,
-    paymentLogos: raw.paymentLogos ?? null,
     etbisUrl: raw.etbisUrl?.trim() || null,
     etbisQr: raw.etbisQr?.asset ?? null,
     etbisLabel: ETBIS_LABEL[locale],

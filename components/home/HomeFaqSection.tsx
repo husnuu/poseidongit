@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import SectionButton from '@/components/home/SectionButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
 
@@ -140,14 +140,7 @@ export default function HomeFaqSection({ items, locale = 'tr' }: HomeFaqSectionP
         </div>
 
         <div className="mt-8 flex justify-center md:mt-10">
-          <Link
-            href={faqHref}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border-2 bg-white px-8 py-2.5 text-[14px] font-extrabold uppercase tracking-wide shadow-sm transition duration-200 hover:scale-105 hover:bg-[var(--primary)]/[0.06] sm:text-[15px]"
-            style={{ borderColor: 'var(--primary, #2168b8)', color: 'var(--primary, #2168b8)' }}
-          >
-            {VIEW_ALL_LABEL[locale]}
-            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden />
-          </Link>
+          <SectionButton href={faqHref}>{VIEW_ALL_LABEL[locale]}</SectionButton>
         </div>
       </div>
     </section>

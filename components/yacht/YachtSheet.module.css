@@ -1,0 +1,306 @@
+/* Yat listesindeki Filtrele / Sırala pencereleri — ölçüler boattripturkey.com telefon görünümünden. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-family: var(--font-family), sans-serif;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade 0.2s ease;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 85dvh;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  outline: none;
+  animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e2e6ee;
+  transform: translateX(-50%);
+}
+
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 16px;
+  height: 73px;
+  padding: 0 24px;
+  border-bottom: 1px solid transparent;
+}
+
+.headLine {
+  border-bottom-color: #eaeaea;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 18.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--secondary, #131719);
+}
+
+.reset {
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary, #2168b8);
+}
+
+.reset:hover {
+  text-decoration: underline;
+}
+
+.close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  color: #52565c;
+  transition: background-color 0.2s ease;
+}
+
+.close:hover {
+  background: #e9eaec;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── Filtre grupları ── */
+.groups {
+  padding: 0 24px 32px;
+}
+
+.group {
+  margin: 0;
+  padding: 21px 0 0;
+  border: 0;
+}
+
+.group + .group {
+  margin-top: 32px;
+  border-top: 1px solid #eaeaea;
+}
+
+.group legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 23px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #6b6e73;
+}
+
+.check {
+  display: flex;
+  clear: both;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #52565c;
+  cursor: pointer;
+}
+
+.check + .check {
+  margin-top: 28px;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.box {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #717179;
+  border-radius: 4px;
+  color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.check:hover .box {
+  border-color: var(--primary, #2168b8);
+}
+
+.check input:checked + .box {
+  border-color: var(--primary, #2168b8);
+  background: var(--primary, #2168b8);
+  color: #fff;
+}
+
+.check input:focus-visible + .box {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
+}
+
+.foot {
+  flex-shrink: 0;
+  padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid #eaeaea;
+}
+
+.apply {
+  width: 100%;
+  height: 42px;
+  border-radius: 8px;
+  background: linear-gradient(to right, #2168b8, #5b8bc4);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  transition: filter 0.2s ease;
+}
+
+.apply:hover {
+  filter: brightness(1.07);
+}
+
+/* ── Sıralama seçenekleri ── */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 23px 24px max(24px, env(safe-area-inset-bottom));
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 52px;
+  padding: 0 15px 0 16px;
+  border: 1px solid #e6e9ef;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14.3px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--secondary, #131719);
+  transition: border-color 0.15s ease;
+}
+
+.option:hover {
+  border-color: #b9c6d6;
+}
+
+.option > svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.option > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.radio {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #e2e6ee;
+  border-radius: 50%;
+  color: transparent;
+}
+
+.optionSelected,
+.optionSelected:hover {
+  padding: 0 14px 0 15px;
+  border: 2px solid var(--primary, #2168b8);
+  font-weight: 800;
+}
+
+.optionSelected .radio {
+  border-color: var(--primary, #2168b8);
+  background: var(--primary, #2168b8);
+  color: #fff;
+}
+
+@media (min-width: 640px) {
+  .root {
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .sheet {
+    max-width: 480px;
+    border-radius: 16px;
+  }
+
+  .handle {
+    display: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .sheet {
+    animation: none;
+  }
+}

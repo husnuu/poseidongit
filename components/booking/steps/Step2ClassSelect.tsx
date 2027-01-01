@@ -23,10 +23,12 @@ import {
 import { useAvailability, type UsedByDateAndClass } from '@/lib/hooks/useAvailability'
 import type { Availability } from '@/types/availability'
 import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
-import { isBadgePopular } from '@/lib/i18n/bookingWizardUi'
 import FirstClassSeatSelector from '../FirstClassSeatSelector'
 import styles from '../booking.module.css'
 import classStyles from '../ClassSelect.module.css'
+
+/** Sırayla Eco, Premium, First: her sınıfın etiketi ayrı renkte. */
+const BADGE_TONES = [classStyles.badgeGreen, classStyles.badgeYellow, classStyles.badgeDark]
 
 interface Step2ClassSelectProps {
   tour: TourForBooking
@@ -237,7 +239,7 @@ export default function Step2ClassSelect({
         </div>
 
         <div className={classStyles.list} role="radiogroup" aria-label={ui.classSelectTitle}>
-          {(tour.ticketClasses ?? []).map((cls) => {
+          {(tour.ticketClasses ?? []).map((cls, index) => {
             const selected = state.selectedClassKey === cls.key
             const cap = capForClass(cls.key)
             const status = getClassStatusForDate(tour, state.selectedDate!, cls.key)
@@ -288,7 +290,7 @@ export default function Step2ClassSelect({
                 </span>
                 <div className={`${classStyles.head} ${statusLabel ? classStyles.headWide : ''}`}>
                   {cls.badge && (
-                    <span className={`${classStyles.badge} ${isBadgePopular(cls.badge) ? classStyles.badgePopular : ''}`}>
+                    <span className={`${classStyles.badge} ${BADGE_TONES[index % BADGE_TONES.length]}`}>
                       {cls.badge}
                     </span>
                   )}

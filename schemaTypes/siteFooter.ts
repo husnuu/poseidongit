@@ -599,7 +599,8 @@ export default defineType({
                     name: 'paymentLogos',
                     title: 'Ödeme Yöntemi Logoları',
                     type: 'array',
-                    description: 'Visa, Mastercard, Discover vb. (en fazla 8)',
+                    description: 'Artık kullanılmıyor: footer’daki kart logoları sitenin içinde sabit.',
+                    hidden: true,
                     validation: (Rule) => Rule.max(8),
                     of: [
                         {

@@ -61,7 +61,6 @@ export default function MobileStickyBookingBar({
     <div id={MOBILE_BOTTOM_CTA_BAR_ID} className={styles.bookingBar}>
       <div className={styles.bookingBarInner}>
         <div className={styles.priceBlock}>
-          <span className={styles.priceFrom}>{groupPrice != null ? (groupPriceFrom ? ui.priceFromBoats : ui.priceGroup) : ui.pricePerPerson}</span>
           {adultPrice ? (
             <span className={styles.priceValue}>
               {adultPrice.toLocaleString(ui.numberLocale)} ₺
@@ -69,9 +68,12 @@ export default function MobileStickyBookingBar({
           ) : (
             <span className={styles.priceValueSmall}>{ui.stickyBookContinueForPrice}</span>
           )}
-          {depositLabel && (
-            <div className={styles.depositLine}>{depositLabel}</div>
-          )}
+          <div className={styles.priceMeta}>
+            <span className={styles.priceFrom}>
+              {groupPrice != null ? (groupPriceFrom ? ui.priceFromBoats : ui.priceGroup) : ui.pricePerPerson}
+            </span>
+            {depositLabel && <span className={styles.depositLine}>{depositLabel}</span>}
+          </div>
         </div>
         <div className={styles.rightBlock}>
           <button

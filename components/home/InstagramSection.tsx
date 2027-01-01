@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink, Instagram, Play } from 'lucide-react'
+import SectionButton from '@/components/home/SectionButton'
 import type { SiteLocale } from '@/lib/i18n/config'
 import type { InstagramFeed } from '@/lib/instagram/feed'
 
@@ -263,14 +264,7 @@ export default function InstagramSection({ data, feed, fallbackFollowerCount, lo
         )}
 
         <div className="mt-10 flex justify-center md:mt-12">
-          <a
-            href={profileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-lg border-2 border-[var(--primary,#2168b8)] bg-transparent px-6 py-2.5 text-[16px] font-extrabold uppercase tracking-wide text-[var(--primary,#2168b8)] transition duration-200 hover:scale-105 hover:bg-[var(--primary,#2168b8)] hover:text-white"
-          >
-            {FOLLOW[locale]}
-          </a>
+          <SectionButton href={profileUrl}>{FOLLOW[locale]}</SectionButton>
         </div>
       </div>
     </section>

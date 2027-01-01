@@ -1490,11 +1490,6 @@ export const siteFooterQuery = `*[_type == "siteFooter"][0] {
     secure3dLabel,
     secure3dLabelEn,
     secure3dLabelDe,
-    paymentLogos[] {
-      asset,
-      alt,
-      "filename": asset->originalFilename
-    },
     etbisUrl,
     etbisQr{ asset }
   },

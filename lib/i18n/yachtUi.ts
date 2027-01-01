@@ -62,22 +62,23 @@ export type YachtUi = {
   yachtTypeCatamaran: string
   yachtTypeOther: string
   // Rental list section
-  yachtsListedCount: (n: number) => string
   sortButton: string
   filtersButton: string
   noResultsMessage: string
   // Filters sheet
   filtersCloseAria: string
   filtersTitle: string
+  filtersTypeTitle: string
+  filtersPortTitle: string
+  /** Türü belirtilmemiş tekneler. */
+  filtersTypeOther: string
   filtersDailyPriceTitle: string
   filtersCapacityTitle: string
   filtersCabinsTitle: string
   filtersClearButton: string
-  filtersApplyButton: string
   /** Örn. "Sonuçları göster (45)" — uygula butonundaki canlı sonuç sayısı. */
   filtersApplyButtonWithCount: (n: number) => string
   filterAll: string
-  filterThisPrice: string
   filterUpTo: (amount: string) => string
   filterPeopleRange: (label: string) => string
   filterCabinsRange: (label: string) => string
@@ -215,25 +216,25 @@ const TR: YachtUi = {
   yachtTypeSailing: 'Yelkenli',
   yachtTypeCatamaran: 'Katamaran',
   yachtTypeOther: 'Yat',
-  yachtsListedCount: (n) => `${n} yat listeleniyor`,
   sortButton: 'Sırala',
   filtersButton: 'Filtreler',
   noResultsMessage: 'Seçtiğiniz filtrelere uygun yat bulunamadı. Filtreleri temizleyip tekrar deneyin.',
   filtersCloseAria: 'Filtreleri kapat',
-  filtersTitle: 'Filtreler',
+  filtersTitle: 'Tekneleri filtrele',
+  filtersTypeTitle: 'Tekne türü',
+  filtersPortTitle: 'Başlangıç limanı',
+  filtersTypeOther: 'Diğer',
   filtersDailyPriceTitle: 'Günlük fiyat',
   filtersCapacityTitle: 'Kişi kapasitesi',
   filtersCabinsTitle: 'Kabin sayısı',
   filtersClearButton: 'Filtreleri sıfırla',
-  filtersApplyButton: 'Uygula',
   filtersApplyButtonWithCount: (n) => `Sonuçları göster (${n})`,
   filterAll: 'Tümü',
-  filterThisPrice: 'Bu fiyat',
   filterUpTo: (amount) => `${amount}’ye kadar`,
   filterPeopleRange: (label) => `${label} kişi`,
   filterCabinsRange: (label) => `${label} kabin`,
   sortCloseAria: 'Kapat',
-  sortTitle: 'Sıralama',
+  sortTitle: 'Sırala',
   sortDefault: 'Önerilen',
   sortPriceAsc: 'Fiyat: düşükten yükseğe',
   sortPriceDesc: 'Fiyat: yüksekten düşüğe',
@@ -364,20 +365,20 @@ const EN: YachtUi = {
   yachtTypeSailing: 'Sailing yacht',
   yachtTypeCatamaran: 'Catamaran',
   yachtTypeOther: 'Yacht',
-  yachtsListedCount: (n) => `${n} yachts listed`,
   sortButton: 'Sort',
   filtersButton: 'Filters',
   noResultsMessage: 'No yachts match your filters. Clear the filters and try again.',
   filtersCloseAria: 'Close filters',
-  filtersTitle: 'Filters',
+  filtersTitle: 'Filter boats',
+  filtersTypeTitle: 'Boat type',
+  filtersPortTitle: 'Departure port',
+  filtersTypeOther: 'Other',
   filtersDailyPriceTitle: 'Daily price',
   filtersCapacityTitle: 'Guest capacity',
   filtersCabinsTitle: 'Number of cabins',
   filtersClearButton: 'Reset filters',
-  filtersApplyButton: 'Apply',
   filtersApplyButtonWithCount: (n) => `Show results (${n})`,
   filterAll: 'All',
-  filterThisPrice: 'This price',
   filterUpTo: (amount) => `Up to ${amount}`,
   filterPeopleRange: (label) => `${label} people`,
   filterCabinsRange: (label) => `${label} cabins`,
@@ -513,25 +514,25 @@ const DE: YachtUi = {
   yachtTypeSailing: 'Segelyacht',
   yachtTypeCatamaran: 'Katamaran',
   yachtTypeOther: 'Yacht',
-  yachtsListedCount: (n) => `${n} Yachten aufgelistet`,
   sortButton: 'Sortieren',
   filtersButton: 'Filter',
   noResultsMessage: 'Keine Yacht entspricht Ihren Filtern. Setzen Sie die Filter zurück und versuchen Sie es erneut.',
   filtersCloseAria: 'Filter schließen',
-  filtersTitle: 'Filter',
+  filtersTitle: 'Boote filtern',
+  filtersTypeTitle: 'Bootstyp',
+  filtersPortTitle: 'Abfahrtshafen',
+  filtersTypeOther: 'Andere',
   filtersDailyPriceTitle: 'Tagespreis',
   filtersCapacityTitle: 'Personenkapazität',
   filtersCabinsTitle: 'Anzahl der Kabinen',
   filtersClearButton: 'Filter zurücksetzen',
-  filtersApplyButton: 'Anwenden',
   filtersApplyButtonWithCount: (n) => `Ergebnisse anzeigen (${n})`,
   filterAll: 'Alle',
-  filterThisPrice: 'Dieser Preis',
   filterUpTo: (amount) => `Bis zu ${amount}`,
   filterPeopleRange: (label) => `${label} Personen`,
   filterCabinsRange: (label) => `${label} Kabinen`,
   sortCloseAria: 'Schließen',
-  sortTitle: 'Sortierung',
+  sortTitle: 'Sortieren',
   sortDefault: 'Empfohlen',
   sortPriceAsc: 'Preis: aufsteigend',
   sortPriceDesc: 'Preis: absteigend',
@@ -662,20 +663,20 @@ const RU: YachtUi = {
   yachtTypeSailing: 'Парусная яхта',
   yachtTypeCatamaran: 'Катамаран',
   yachtTypeOther: 'Яхта',
-  yachtsListedCount: (n) => `Яхт в списке: ${n}`,
   sortButton: 'Сортировка',
   filtersButton: 'Фильтры',
   noResultsMessage: 'Нет яхт, соответствующих вашим фильтрам. Сбросьте фильтры и попробуйте снова.',
   filtersCloseAria: 'Закрыть фильтры',
-  filtersTitle: 'Фильтры',
+  filtersTitle: 'Фильтр яхт',
+  filtersTypeTitle: 'Тип яхты',
+  filtersPortTitle: 'Порт отправления',
+  filtersTypeOther: 'Другие',
   filtersDailyPriceTitle: 'Цена за день',
   filtersCapacityTitle: 'Вместимость гостей',
   filtersCabinsTitle: 'Количество кают',
   filtersClearButton: 'Сбросить фильтры',
-  filtersApplyButton: 'Применить',
   filtersApplyButtonWithCount: (n) => `Показать результаты (${n})`,
   filterAll: 'Все',
-  filterThisPrice: 'Эта цена',
   filterUpTo: (amount) => `До ${amount}`,
   filterPeopleRange: (label) => `${label} чел.`,
   filterCabinsRange: (label) => `${label} кают`,

@@ -1,7 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
+import styles from './CompactBlogCard.module.css'
 
 export type CompactBlogCardPost = {
   _id: string
@@ -11,8 +13,8 @@ export type CompactBlogCardPost = {
   coverImageAlt?: string | null
   excerpt?: string | null
   publishDate?: string | null
-  /** "4 dk okuma" — sorgular zaten döndürüyordu, kartta gösterilmiyordu. */
   readingTime?: number | null
+  /** "4 dk okuma" */
   readTime?: string | null
 }
 
@@ -24,65 +26,60 @@ type CompactBlogCardProps = {
   imageSizes?: string
 }
 
+const DATE_LOCALE: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', ru: 'ru-RU' }
+
+const READ_POST: Record<SiteLocale, string> = {
+  tr: 'Yazıyı oku',
+  en: 'Read post',
+  de: 'Weiterlesen',
+  ru: 'Читать',
+}
+
+const MIN_READ: Record<SiteLocale, (n: number) => string> = {
+  tr: (n) => `${n} dk okuma`,
+  en: (n) => `${n} min read`,
+  de: (n) => `${n} Min. Lesezeit`,
+  ru: (n) => `${n} мин чтения`,
+}
+
 function formatDate(dateStr: string | null | undefined, locale: SiteLocale): string | null {
   if (!dateStr) return null
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return null
-  const tag = locale === 'de' ? 'de-DE' : locale === 'en' ? 'en-US' : locale === 'ru' ? 'ru-RU' : 'tr-TR'
-  return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale], { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
 }
 
+/** Blog kartı: görsel, tarih · okuma süresi, başlık, özet, "Yazıyı oku". */
 export default function CompactBlogCard({
   post,
   locale = 'tr',
   noImageLabel,
-  imageSizes = '(max-width: 640px) 100vw, 300px',
+  imageSizes = '(max-width: 640px) 77vw, 380px',
 }: CompactBlogCardProps) {
   const href = post.slug ? withLocalePath(locale, `/blog/${post.slug}`) : '#'
-  const dateLabel = formatDate(post.publishDate, locale)
-  // Referanstaki rozet yalnızca tarihi taşıyor ("24 Nisan 2026").
-  const metaLabel = dateLabel
+  const minutes = post.readingTime ?? (Number.parseInt(post.readTime ?? '', 10) || null)
+  const meta = [formatDate(post.publishDate, locale), minutes ? MIN_READ[locale](minutes) : null]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    /* Referans tasarım: görsel + iri başlık + altta koyu tarih rozeti.
-       Özet metni ve "yazıyı oku" bağlantısı referansta yok. Kart kabı
-       tur/yat kartlarıyla aynı reçete (görünür kenar + katmanlı gölge). */
-    <article className="group flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(19,23,25,0.06),0_6px_20px_-4px_rgba(19,23,25,0.14)] transition-all duration-300 hover:-translate-y-1 hover:border-[#cbd5e1] hover:shadow-[0_2px_4px_rgba(19,23,25,0.06),0_18px_36px_-10px_rgba(19,23,25,0.22)]">
-      <Link
-        href={href}
-        className="flex min-h-0 flex-1 flex-col rounded-2xl outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#2168b8]"
-      >
-        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-zinc-100">
-          {post.coverImageUrl ? (
-            <Image
-              src={post.coverImageUrl}
-              alt={post.coverImageAlt || post.title || 'Blog'}
-              fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes={imageSizes}
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-sm text-zinc-400">{noImageLabel}</div>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col px-5 pb-5 pt-5 md:px-6 md:pb-6 md:pt-6">
-          <h3
-            className="line-clamp-2 text-[18px] font-bold leading-snug text-[var(--secondary,#131719)] transition-colors duration-200 group-hover:text-[var(--primary,#2168b8)] md:text-[20px]"
-            style={{ fontFamily: 'var(--font-family)' }}
-          >
-            {post.title}
-          </h3>
-          {metaLabel && (
-            /* mt-auto rozeti kartın altına iter; pt-4 ise başlık iki satıra
-               taştığında rozetin başlığa yapışmasını engeller. */
-            <div className="mt-auto pt-4">
-              <span className="inline-flex rounded-md bg-[var(--secondary,#131719)] px-2.5 py-1.5 text-[12px] font-semibold leading-none text-white">
-                {metaLabel}
-              </span>
-            </div>
-          )}
-        </div>
-      </Link>
-    </article>
+    <Link href={href} className={styles.card}>
+      <div className={styles.photo}>
+        {post.coverImageUrl ? (
+          <Image src={post.coverImageUrl} alt={post.coverImageAlt || post.title || 'Blog'} fill sizes={imageSizes} />
+        ) : (
+          <div className={styles.noPhoto}>{noImageLabel}</div>
+        )}
+      </div>
+      <div className={styles.body}>
+        {meta && <p className={styles.meta}>{meta}</p>}
+        <h3 className={styles.title}>{post.title}</h3>
+        {post.excerpt && <p className={styles.excerpt}>{post.excerpt}</p>}
+        <span className={styles.more}>
+          {READ_POST[locale]}
+          <ArrowRight size={16} strokeWidth={2} aria-hidden />
+        </span>
+      </div>
+    </Link>
   )
 }

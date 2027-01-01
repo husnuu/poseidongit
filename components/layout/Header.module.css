@@ -46,7 +46,6 @@
      padding). Hover yalnızca opacity/background-color kullanıyor — onlar hızlı
      kalmalı, yoksa fare tepkisi hantallaşır. */
   --header-fade: 500ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition: background-color var(--header-fade), box-shadow var(--header-fade);
 }
 
 /*
@@ -56,57 +55,53 @@
  * olmayan listeleme sayfaları gibi) bu, menünün biraz daha az belirgin
  * görünmesine yol açabilir — bilinçli bir tercih olarak her sayfada aynı
  * davranışı istediğimiz için böyle bırakıldı. Aşağı kaydırılınca (.headerScrolled)
- * koyu, camsı (buzlu) bir zemine geçiliyor ve logo/ikon/menü yazıları tamamen
- * beyaza dönüyor — modern "glassmorphism" header efekti.
+ * üstte koyu, alta doğru tamamen kaybolan bir geçiş beliriyor ve logo/ikon/menü
+ * yazıları beyaza dönüyor. Değerler referans sitenin telefon görüntüsünden ölçüldü.
  *
- * Zemin/blur katmanı ::before pseudo-element'i her zaman DOM'da duruyor (opacity: 0
- * ile gizli) ve sadece .headerScrolled'da opacity: 1'e geçiyor — bu sayede scroll
- * eşiğini geçerken "pat" diye belirmek yerine 0.35s'de yumuşakça beliriyor/kayboluyor
- * (pseudo-element sadece .headerScrolled altında var olsaydı transition çalışmazdı).
- * Üstte tam, alta doğru bir mask-image ile saydamlaşarak "çoktan aza" giden bir blur
- * gradyanı oluşturuyor (CSS'te tek katmanda değişken blur yarıçapı mümkün değil, bu
- * yüzden blur'un GÖRÜNÜRLÜĞÜ maskeleniyor).
+ * İki katman: ::before karartma (siyah, altta sıfıra iner), ::after bulanıklık
+ * (yalnızca üst yarıda; aşağısı net kalır). Alt kenarda çizgi ya da gölge yok.
+ * Katmanlar hep DOM'da (opacity: 0), böylece kaydırınca yumuşakça beliriyorlar.
  */
-.header::before {
+.header::before,
+.header::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(to bottom, rgba(16, 28, 54, 0.68) 0%, rgba(16, 28, 54, 0.3) 100%);
-  backdrop-filter: blur(10px) saturate(125%);
-  -webkit-backdrop-filter: blur(10px) saturate(125%);
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black 15%,
-    rgba(0, 0, 0, 0.75) 40%,
-    rgba(0, 0, 0, 0.35) 70%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black 15%,
-    rgba(0, 0, 0, 0.75) 40%,
-    rgba(0, 0, 0, 0.35) 70%,
-    transparent 100%
-  );
   transition: opacity var(--header-fade);
 }
 
-.headerScrolled {
-  background: transparent;
-  box-shadow: 0 8px 30px rgba(8, 15, 30, 0.18);
+.header::before {
+  bottom: -3px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.58) 0%,
+    rgba(0, 0, 0, 0.52) 16%,
+    rgba(0, 0, 0, 0.43) 29%,
+    rgba(0, 0, 0, 0.28) 54%,
+    rgba(0, 0, 0, 0.13) 80%,
+    rgba(0, 0, 0, 0.04) 93%,
+    transparent 100%
+  );
 }
 
-.headerScrolled::before {
+.header::after {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, black 32%, transparent 62%);
+  mask-image: linear-gradient(to bottom, black 32%, transparent 62%);
+}
+
+.headerScrolled::before,
+.headerScrolled::after {
   opacity: 1;
 }
 
 .headerScrolled .logoImage {
-  filter: brightness(0) invert(1);
+  /* Hafif gölge: beyaz sayfalarda logonun alt kısmı kaybolmasın. */
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
 .headerScrolled .logoFallback {

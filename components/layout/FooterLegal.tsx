@@ -1,39 +1,27 @@
-import Image from 'next/image'
 import { Lock } from 'lucide-react'
-import { urlFor } from '@/lib/sanity'
 
 export type FooterLegalData = {
   copyrightText?: string | null
   companyLine1?: string | null
   companyLine2?: string | null
   secure3dLabel?: string | null
-  paymentLogos?: Array<{
-    asset?: { _ref?: string } | null
-    alt?: string | null
-    filename?: string | null
-  }> | null
   /** ETBİS doğrulama adresi ve karekodu: rozet bu bantta değil, Footer'daki "Yetkili Üyeliklerimiz" bölümünde gösterilir. */
   etbisUrl?: string | null
   etbisQr?: { _ref?: string } | null
   etbisLabel?: string | null
 } | null
 
-const CARD_BRAND_NAMES: Record<string, string> = {
-  visa: 'Visa',
-  mastercard: 'Mastercard',
-  amex: 'American Express',
-  discover: 'Discover',
-  troy: 'Troy',
-  maestro: 'Maestro',
-}
-
-/** Alt metni boş logolar için yüklenen dosyanın adından marka adı (visa.svg → Visa). */
-function paymentLogoAlt(alt: string | null | undefined, filename: string | null | undefined): string {
-  if (alt?.trim()) return alt.trim()
-  const stem = (filename ?? '').replace(/\.[a-z0-9]+$/i, '').trim().toLowerCase()
-  if (!stem) return 'Payment method'
-  return CARD_BRAND_NAMES[stem] ?? stem.charAt(0).toUpperCase() + stem.slice(1)
-}
+/** Kart logoları: public/images/cards/<dosya>.svg, hepsi 32×22. */
+const CARDS = [
+  ['visa', 'Visa'],
+  ['mastercard', 'Mastercard'],
+  ['amex', 'American Express'],
+  ['discover', 'Discover'],
+  ['maestro', 'Maestro'],
+  ['jcb', 'JCB'],
+  ['unionpay', 'UnionPay'],
+  ['troy', 'Troy'],
+] as const
 
 type FooterLegalProps = {
   data: FooterLegalData
@@ -48,9 +36,8 @@ export default function FooterLegal({ data, inline, regionAriaLabel = 'Legal and
   const hasText =
     data.copyrightText || data.companyLine1 || data.companyLine2
   const hasSecureLabel = data.secure3dLabel
-  const logos = data.paymentLogos?.filter((item) => item?.asset) ?? []
 
-  if (!hasText && !hasSecureLabel && logos.length === 0) return null
+  if (!hasText && !hasSecureLabel) return null
 
   const textItems = [data.copyrightText, data.companyLine1, data.companyLine2].filter(
     (t): t is string => Boolean(t?.trim()),
@@ -75,41 +62,23 @@ export default function FooterLegal({ data, inline, regionAriaLabel = 'Legal and
         </div>
       )}
 
-      {(hasSecureLabel || logos.length > 0) && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:shrink-0 lg:justify-end">
-          {hasSecureLabel && (
-            <p className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-white">
-              <Lock className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-              {data.secure3dLabel}
-            </p>
-          )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:shrink-0 lg:justify-end">
+        {hasSecureLabel && (
+          <p className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold text-white">
+            <Lock className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+            {data.secure3dLabel}
+          </p>
+        )}
 
-          {logos.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {logos.map((item, index) => {
-                const asset = item?.asset
-                if (!asset) return null
-                const src = urlFor(asset).width(32).height(22).auto('format').url()
-                const alt = paymentLogoAlt(item?.alt, item?.filename)
-                return (
-                  <span
-                    key={index}
-                    className="flex items-center justify-center rounded bg-white px-1.5 py-1 shadow-sm"
-                  >
-                    <Image
-                      src={src}
-                      alt={alt}
-                      width={32}
-                      height={22}
-                      className="h-5 w-auto max-h-5 object-contain"
-                    />
-                  </span>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
+        <ul className="m-0 flex list-none flex-wrap gap-[8px] p-0">
+          {CARDS.map(([file, name]) => (
+            <li key={file} className="h-[22px] w-[32px] overflow-hidden rounded-[4px] border border-[#dcdfe4] bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element -- küçük SVG, görsel işlemeye gerek yok */}
+              <img src={`/images/cards/${file}.svg`} alt={name} width={32} height={22} loading="lazy" className="h-full w-full object-cover" />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 

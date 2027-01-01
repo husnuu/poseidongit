@@ -62,13 +62,3 @@ export function sortYachtList(list: YachtListCardItem[], mode: YachtSortMode): Y
       return copy
   }
 }
-
-export const YACHT_SORT_OPTIONS: { value: YachtSortMode; label: string }[] = [
-  { value: 'default', label: 'Önerilen (öne çıkan + isim)' },
-  { value: 'price_asc', label: 'Fiyat: düşükten yükseğe' },
-  { value: 'price_desc', label: 'Fiyat: yüksekten düşüğe' },
-  { value: 'capacity_asc', label: 'Kişi kapasitesi: az → çok' },
-  { value: 'capacity_desc', label: 'Kişi kapasitesi: çok → az' },
-  { value: 'cabins_asc', label: 'Kabin: az → çok' },
-  { value: 'cabins_desc', label: 'Kabin: çok → az' },
-]

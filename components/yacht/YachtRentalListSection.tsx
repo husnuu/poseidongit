@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { ArrowUpDown, SlidersHorizontal } from 'lucide-react'
-import { filterButtonClass } from '@/components/ui/filterButton'
+import { FilterBadge, FilterBar, FilterButton, ResultCount } from '@/components/ui/FilterBar'
 import HomePopularYachtCard from '@/components/home/HomePopularYachtCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { YachtListCardItem } from '@/lib/yachtListPrice'
@@ -10,12 +10,12 @@ import YachtRentalFiltersSheet from '@/components/yacht/YachtRentalFiltersSheet'
 import YachtRentalSortSheet from '@/components/yacht/YachtRentalSortSheet'
 import { sortYachtList, type YachtSortMode } from '@/lib/yachtListSort'
 import {
-  buildPriceFilterOptions,
-  countActiveFilters,
+  buildYachtFilterGroups,
+  countSelected,
   filterYachtList,
-  type CapacityFilterId,
-  type CabinFilterId,
+  type YachtFilterSelection,
 } from '@/lib/yachtListFilters'
+import { TOUR_RESULTS_COUNT } from '@/lib/tourCategories'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
 
@@ -25,118 +25,73 @@ interface YachtRentalListSectionProps {
   locale?: SiteLocale
 }
 
+/** Özel tekne kiralama listesi: düğme sırası (Tümü, Filtreler, Sırala, tekne türleri), sonuç sayısı, kartlar. */
 export default function YachtRentalListSection({
   yachts,
   emptyStateMessage,
   locale = 'tr',
 }: YachtRentalListSectionProps) {
   const ui = getYachtUi(locale)
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
-  const [sortSheetOpen, setSortSheetOpen] = useState(false)
+  const [openSheet, setOpenSheet] = useState<'filters' | 'sort' | null>(null)
+  const [sort, setSort] = useState<YachtSortMode>('default')
+  const [applied, setApplied] = useState<YachtFilterSelection>({})
+  const [draft, setDraft] = useState<YachtFilterSelection>({})
 
-  const [appliedSort, setAppliedSort] = useState<YachtSortMode>('default')
-  const [appliedPriceMax, setAppliedPriceMax] = useState<number | null>(null)
-  const [appliedCap, setAppliedCap] = useState<CapacityFilterId>('all')
-  const [appliedCab, setAppliedCab] = useState<CabinFilterId>('all')
-
-  const [draftPriceMax, setDraftPriceMax] = useState<number | null>(null)
-  const [draftCap, setDraftCap] = useState<CapacityFilterId>('all')
-  const [draftCab, setDraftCab] = useState<CabinFilterId>('all')
-
-  const priceOptions = useMemo(() => buildPriceFilterOptions(yachts, locale), [yachts, locale])
-
-  const openFilterSheet = () => {
-    setSortSheetOpen(false)
-    setDraftPriceMax(appliedPriceMax)
-    setDraftCap(appliedCap)
-    setDraftCab(appliedCab)
-    setFilterSheetOpen(true)
-  }
-
-  const applyFilters = () => {
-    setAppliedPriceMax(draftPriceMax)
-    setAppliedCap(draftCap)
-    setAppliedCab(draftCab)
-    setFilterSheetOpen(false)
-  }
-
-  const clearFilterDraft = () => {
-    setDraftPriceMax(null)
-    setDraftCap('all')
-    setDraftCab('all')
-  }
-
-  const filtered = useMemo(
-    () => filterYachtList(yachts, appliedPriceMax, appliedCap, appliedCab),
-    [yachts, appliedPriceMax, appliedCap, appliedCab]
+  const groups = useMemo(() => buildYachtFilterGroups(yachts, locale), [yachts, locale])
+  const typeOptions = groups.find((g) => g.id === 'type')?.options.filter((o) => o.id !== 'other') ?? []
+  const visible = useMemo(
+    () => sortYachtList(filterYachtList(yachts, groups, applied), sort),
+    [yachts, groups, applied, sort]
   )
 
-  const sorted = useMemo(
-    () => sortYachtList(filtered, appliedSort),
-    [filtered, appliedSort]
-  )
+  if (yachts.length === 0) {
+    return <p className="py-12 text-center text-black/60">{emptyStateMessage}</p>
+  }
 
-  const filterActiveCount = countActiveFilters(appliedPriceMax, appliedCap, appliedCab)
-
-  // Filtre popup'ı açıkken "Sonuçları göster (N)" butonunda canlı önizleme —
-  // henüz uygulanmamış taslak seçimlerle kaç tekne kalacağını gösterir.
-  const draftFilteredCount = useMemo(
-    () => filterYachtList(yachts, draftPriceMax, draftCap, draftCab).length,
-    [yachts, draftPriceMax, draftCap, draftCab]
-  )
+  const selectedCount = countSelected(applied)
+  const onlyType = applied.type?.length === 1 ? applied.type[0] : null
 
   return (
     <>
-      {yachts.length > 0 && (
-        <div
-          className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-          style={{ fontFamily: 'var(--font-family)' }}
+      <FilterBar label={ui.filtersTitle}>
+        <FilterButton active={selectedCount === 0} onClick={() => setApplied({})}>
+          {ui.filterAll}
+        </FilterButton>
+        <FilterButton
+          opensDialog
+          /* Yalnızca tür seçiliyse türün kendi düğmesi dolu görünür. */
+          active={selectedCount > (onlyType ? 1 : 0)}
+          onClick={() => {
+            setDraft(applied)
+            setOpenSheet('filters')
+          }}
         >
-          <p className="m-0 text-sm font-semibold text-black/60">
-            {ui.yachtsListedCount(sorted.length)}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterSheetOpen(false)
-                setSortSheetOpen(true)
-              }}
-              className={filterButtonClass(appliedSort !== 'default')}
-            >
-              <ArrowUpDown className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-              {ui.sortButton}
-            </button>
-            <button
-              type="button"
-              onClick={openFilterSheet}
-              className={filterButtonClass(filterActiveCount > 0)}
-            >
-              <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-              {ui.filtersButton}
-              {filterActiveCount > 0 ? (
-                <span
-                  className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold"
-                  style={{ color: 'var(--primary, #2168b8)' }}
-                >
-                  {filterActiveCount}
-                </span>
-              ) : null}
-            </button>
-          </div>
-        </div>
-      )}
+          <SlidersHorizontal strokeWidth={2.2} aria-hidden />
+          {ui.filtersButton}
+          {selectedCount > (onlyType ? 1 : 0) && <FilterBadge>{selectedCount}</FilterBadge>}
+        </FilterButton>
+        <FilterButton opensDialog active={sort !== 'default'} onClick={() => setOpenSheet('sort')}>
+          <ArrowUpDown strokeWidth={2.2} aria-hidden />
+          {ui.sortButton}
+        </FilterButton>
+        {typeOptions.map((option) => (
+          <FilterButton
+            key={option.id}
+            active={onlyType === option.id}
+            onClick={() => setApplied({ ...applied, type: onlyType === option.id ? [] : [option.id] })}
+          >
+            {option.label}
+          </FilterButton>
+        ))}
+      </FilterBar>
 
-      {yachts.length > 0 && sorted.length === 0 ? (
-        <p
-          className="py-12 text-center text-black/60"
-          style={{ fontFamily: 'var(--font-family)' }}
-        >
-          {ui.noResultsMessage}
-        </p>
+      <ResultCount>{TOUR_RESULTS_COUNT[locale](visible.length)}</ResultCount>
+
+      {visible.length === 0 ? (
+        <p className="py-12 text-center text-black/60">{ui.noResultsMessage}</p>
       ) : (
         <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-8 md:gap-x-8 lg:grid-cols-3 lg:gap-y-12">
-          {sorted.map((y, i) => (
+          {visible.map((y, i) => (
             <ScrollReveal key={y._id} delayMs={(i % 3) * 80}>
               <HomePopularYachtCard yacht={y} locale={locale} />
             </ScrollReveal>
@@ -144,38 +99,24 @@ export default function YachtRentalListSection({
         </div>
       )}
 
-      {yachts.length === 0 && (
-        <p
-          className="py-12 text-center text-black/60"
-          style={{ fontFamily: 'var(--font-family)' }}
-        >
-          {emptyStateMessage}
-        </p>
+      {openSheet === 'filters' && (
+        <YachtRentalFiltersSheet
+          groups={groups}
+          selection={draft}
+          onChange={setDraft}
+          onApply={() => {
+            setApplied(draft)
+            setOpenSheet(null)
+          }}
+          onClose={() => setOpenSheet(null)}
+          resultCount={filterYachtList(yachts, groups, draft).length}
+          locale={locale}
+        />
       )}
 
-      <YachtRentalFiltersSheet
-        open={filterSheetOpen}
-        onClose={() => setFilterSheetOpen(false)}
-        priceMax={draftPriceMax}
-        onPriceMaxChange={setDraftPriceMax}
-        priceOptions={priceOptions}
-        capacityId={draftCap}
-        onCapacityChange={setDraftCap}
-        cabinId={draftCab}
-        onCabinChange={setDraftCab}
-        onApply={applyFilters}
-        onClearDraft={clearFilterDraft}
-        resultCount={draftFilteredCount}
-        locale={locale}
-      />
-
-      <YachtRentalSortSheet
-        open={sortSheetOpen}
-        onClose={() => setSortSheetOpen(false)}
-        value={appliedSort}
-        onChange={setAppliedSort}
-        locale={locale}
-      />
+      {openSheet === 'sort' && (
+        <YachtRentalSortSheet value={sort} onChange={setSort} onClose={() => setOpenSheet(null)} locale={locale} />
+      )}
     </>
   )
 }

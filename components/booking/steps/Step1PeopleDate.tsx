@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Star, ChevronDown, ChevronLeft, ChevronRight, Info, ArrowRight, Check } from 'lucide-react'
+import { Star, ChevronDown, ChevronLeft, ChevronRight, Info, ArrowRight } from 'lucide-react'
 import type { TourForBooking, BookingWizardState } from '@/lib/sanity/bookingTypes'
 import { getEarliestBookableDateStr, todayStrLocal } from '@/lib/booking/bookingWindow'
 import { buildCalendarDaysForMonth, getFirstAvailableYearMonth } from '@/lib/sanity/bookingPricing'
@@ -32,12 +32,11 @@ interface Step1PeopleDateProps {
   ui: BookingWizardUi
 }
 
-/** "4 kural" — açılır kartın alt satırı. */
 const RULES_COUNT_LABEL: Record<string, (n: number) => string> = {
-  tr: (n) => `${n} kural · okumak için dokunun`,
-  en: (n) => `${n} rules · tap to read`,
-  de: (n) => `${n} Regeln · zum Lesen tippen`,
-  ru: (n) => `Правил: ${n} · нажмите, чтобы прочитать`,
+  tr: (n) => `${n} kural`,
+  en: (n) => (n === 1 ? '1 rule' : `${n} rules`),
+  de: (n) => (n === 1 ? '1 Regel' : `${n} Regeln`),
+  ru: (n) => `Правил: ${n}`,
 }
 
 export default function Step1PeopleDate({
@@ -141,12 +140,11 @@ export default function Step1PeopleDate({
   return (
     <div className={styles.stepContent}>
 
-      {/* Rezervasyon kuralları — sitenin kart dilinde açılır kart: solda ikon
-          kutusu, başlık + kural sayısı, sağda dönen ok. İçerik Sanity'den
-          (tour.bookingRules); açılınca maddeler mavi onay işaretiyle. */}
+      {/* Rezervasyon kuralları: açık gri kutu, tek satır başlık; açılınca maddeler.
+          İçerik Sanity'den (tour.bookingRules). */}
       {showRules && (
         <div className={styles.rulesCardWrap}>
-          <div className={`${styles.rulesCard} ${rulesOpen ? styles.rulesCardOpen : ''}`}>
+          <div className={styles.rulesCard}>
             <button
               type="button"
               className={styles.rulesCardToggle}
@@ -154,42 +152,18 @@ export default function Step1PeopleDate({
               aria-expanded={rulesOpen}
               aria-controls="booking-rules-panel"
             >
-              <span className={styles.rulesCardIcon} aria-hidden>
-                <Info width={18} height={18} strokeWidth={2.2} />
-              </span>
-              <span className={styles.rulesCardText}>
-                <span className={styles.rulesCardTitle}>
-                  {rules?.title?.trim() || ui.bookingRulesToggle}
-                </span>
-                <span className={styles.rulesCardMeta}>
-                  {RULES_COUNT_LABEL[ui.locale]?.(rules?.bullets?.length ?? 0) ??
-                    RULES_COUNT_LABEL.tr((rules?.bullets?.length ?? 0))}
-                </span>
-              </span>
-              <span className={styles.rulesCardChevronWrap} aria-hidden>
-                <ChevronDown
-                  width={18}
-                  height={18}
-                  strokeWidth={2.2}
-                  className={`${styles.rulesCardChevron} ${rulesOpen ? styles.rulesCardChevronOpen : ''}`}
-                />
+              <Info className={styles.rulesCardIcon} strokeWidth={1.75} aria-hidden />
+              <span className={styles.rulesCardTitle}>{rules?.title?.trim() || ui.bookingRulesToggle}</span>
+              <span className={styles.rulesCardMore}>
+                {(RULES_COUNT_LABEL[ui.locale] ?? RULES_COUNT_LABEL.tr)(rules?.bullets?.length ?? 0)}
+                <ChevronDown className={styles.rulesCardChevron} strokeWidth={2.2} aria-hidden />
               </span>
             </button>
-            <div
-              id="booking-rules-panel"
-              role="region"
-              className={`${styles.rulesCardPanel} ${rulesOpen ? styles.rulesCardPanelOpen : ''}`}
-              hidden={!rulesOpen}
-            >
-              <ul className={styles.rulesCardList}>
-                {(rules?.bullets ?? []).map((text, i) => (
-                  <li key={i}>
-                    <Check width={16} height={16} strokeWidth={2.6} className={styles.rulesCardCheck} aria-hidden />
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul id="booking-rules-panel" className={styles.rulesCardList} hidden={!rulesOpen}>
+              {(rules?.bullets ?? []).map((text, i) => (
+                <li key={i}>{text}</li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
