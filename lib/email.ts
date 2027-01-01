@@ -21,9 +21,10 @@ import {
 } from '@/lib/i18n/bookingFlowLocale'
 import { supabase } from '@/lib/supabase'
 import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
-import { client, urlFor } from '@/lib/sanity'
+import { client } from '@/lib/sanity'
 import { tourImageAndPickupQuery } from '@/lib/queries'
 import { mapImageUrlFromEmbed } from '@/lib/staticMap'
+import { fetchTourHeroImageUrl } from '@/lib/tourPhoto'
 import { additionalTravelerLabels, normalizeAdditionalTravelersFromStorage } from '@/lib/bookingAdditionalTravelers'
 import { computeDepositAmounts, type TourDepositConfig } from '@/lib/bookingDepositAmount'
 import { getDailyManifestReport, type DailyManifestTrip } from '@/lib/reports/dailyManifest'
@@ -575,21 +576,7 @@ export interface PaymentLinkEmailPayload {
   siteLocale?: SiteLocale
 }
 
-/** E-postanın üstündeki tur fotoğrafı. */
-export async function fetchTourHeroImageUrl(tourId: string | null | undefined): Promise<string | undefined> {
-  const id = tourId?.trim()
-  if (!id) return undefined
-  try {
-    const tour = await client.fetch<{ mainImage?: { asset?: { _ref?: string } } } | null>(tourImageAndPickupQuery, {
-      tourId: id,
-    })
-    if (!tour?.mainImage?.asset) return undefined
-    // 600 px genişlikte gösterilir; 2x çözünürlük, JPG (her istemcide açılır).
-    return urlFor(tour.mainImage.asset).width(1200).height(620).fit('crop').format('jpg').quality(78).url()
-  } catch {
-    return undefined
-  }
-}
+export { fetchTourHeroImageUrl }
 
 /**
  * Ödemesi tamamlanmamış (pending) veya elle oluşturulmuş bir rezervasyona ödeme linki gönderir.

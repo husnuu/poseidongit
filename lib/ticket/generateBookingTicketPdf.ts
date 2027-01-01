@@ -21,13 +21,15 @@ import {
 import fontkit from '@pdf-lib/fontkit'
 import QRCode from 'qrcode'
 import type { BookingConfirmationData } from '@/lib/bookingConfirmation'
+import { formatMoney } from '@/lib/money'
+import { fetchStaticMapPng } from '@/lib/staticMapImage'
 import { getBookingConfirmationUi, type BookingConfirmationUi } from '@/components/booking-confirmation/bookingConfirmationUi'
 
 /**
- * PDF bilet — sitedeki bilet sayfasının (/bilet/[id], BookingConfirmationView) birebir karşılığı:
- * aynı veri (getBookingConfirmationData), aynı metinler, aynı font (Plus Jakarta Sans), aynı kart düzeni.
- * Butonlar (takvim, tarih değiştir, iade, bar menüsü) PDF'te anlamsız olduğu için yok.
- * Kartlar içeriğe göre büyür; sayfaya sığmayan kart bütün olarak sonraki sayfaya geçer.
+ * PDF bilet — sitedeki bilet sayfasıyla (/bilet/[id]) ve e-postalarla aynı düzen: logo, mavi başlık,
+ * tur fotoğrafı, tarih | kalkış, kesik çizgili biniş kartı, ince çizgiyle ayrılan bölümler.
+ * Veri ve metinler bilet sayfasınınkiyle aynıdır; butonlar PDF'te anlamsız olduğu için yok.
+ * Bölümler sayfaya sığmazsa bütün olarak sonraki sayfaya geçer.
  */
 
 export type BookingTicketPdfOptions = {
@@ -38,34 +40,28 @@ export type BookingTicketPdfOptions = {
   siteUrl?: string | null
 }
 
-// ── Ölçüler: A4, web sütunu (max-w-xl) ortada; 1 css px ≈ 0.78 pt ─────────────
+// ── Ölçüler: A4 ─────────────────────────────────────────────────────────────
 const PAGE_W = 595.28
 const PAGE_H = 841.89
-const COL_W = 432
+const COL_W = 479
 const COL_X = (PAGE_W - COL_W) / 2
-const GAP = 12 // mt-4
-const BOTTOM = 36 // alt bilgi için ayrılan alan
-const R_CARD = 13 // rounded-2xl
+const TOP = 34
+const BOTTOM = 44 // alt bilgi için ayrılan alan
+const R = 11
 
-// ── Renkler: sayfadaki Tailwind değerleri ────────────────────────────────────
+// ── Renkler: bilet sayfasındakiler ───────────────────────────────────────────
 const hex = (h: string): Color => {
   const n = parseInt(h.replace('#', ''), 16)
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 const INK = hex('#131719')
-const Z400 = hex('#a1a1aa')
-const Z500 = hex('#71717a')
-const Z600 = hex('#52525b')
-const Z100 = hex('#f4f4f5')
-const BORDER = hex('#f1f5f9')
+const BODY = hex('#58595b')
+const MUTED = hex('#6b7280')
+const ICON = hex('#52565c')
+const LINE = hex('#e4e8ec')
+const BORDER = hex('#dfe3e8')
 const PRIMARY = hex('#2168b8')
 const WHITE = rgb(1, 1, 1)
-const PILL = {
-  paid: { bg: hex('#ecfdf5'), fg: hex('#047857') },
-  deposit: { bg: hex('#eff6ff'), fg: PRIMARY },
-  cash: { bg: hex('#fffbeb'), fg: hex('#b45309') },
-  pending: { bg: Z100, fg: Z600 },
-}
 
 // ── Fontlar: süreç başına bir kez indirilir ──────────────────────────────────
 const JAKARTA = 'https://cdn.jsdelivr.net/gh/tokotype/PlusJakartaSans@2.7.1/fonts/ttf/PlusJakartaSans'
@@ -73,17 +69,14 @@ const DEJAVU = 'https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf'
 const FONT_URLS = {
   regular: `${JAKARTA}-Regular.ttf`,
   medium: `${JAKARTA}-Medium.ttf`,
-  semibold: `${JAKARTA}-SemiBold.ttf`,
   bold: `${JAKARTA}-Bold.ttf`,
   black: `${JAKARTA}-ExtraBold.ttf`,
   // Yedek: ₺ simgesi ve Kiril harfleri Plus Jakarta'da yok.
   fbRegular: `${DEJAVU}/DejaVuSans.ttf`,
   fbBold: `${DEJAVU}/DejaVuSans-Bold.ttf`,
-  // Rezervasyon kodu (sayfada font-mono).
-  mono: `${DEJAVU}/DejaVuSansMono-Bold.ttf`,
 } as const
 type FontKey = keyof typeof FONT_URLS
-type Weight = 'regular' | 'medium' | 'semibold' | 'bold' | 'black' | 'mono'
+type Weight = 'regular' | 'medium' | 'bold' | 'black'
 
 let fontBytesPromise: Promise<Partial<Record<FontKey, Uint8Array>>> | null = null
 
@@ -140,10 +133,8 @@ async function embedFonts(doc: PDFDocument): Promise<FontSet> {
   const pick: Record<Weight, PDFFont> = {
     regular: embedded.regular ?? fbR,
     medium: embedded.medium ?? embedded.regular ?? fbR,
-    semibold: embedded.semibold ?? embedded.bold ?? fbB,
     bold: embedded.bold ?? fbB,
     black: embedded.black ?? embedded.bold ?? fbB,
-    mono: embedded.mono ?? embedded.black ?? fbB,
   }
   const sets = new Map<PDFFont, Set<number>>()
   const has = (f: PDFFont, cp: number) => {
@@ -155,7 +146,7 @@ async function embedFonts(doc: PDFDocument): Promise<FontSet> {
     }
     return s.has(cp)
   }
-  const isBoldish = (w: Weight) => w === 'semibold' || w === 'bold' || w === 'black' || w === 'mono'
+  const isBoldish = (w: Weight) => w === 'bold' || w === 'black'
   return {
     get: (w) => pick[w],
     fallback: (w) => (isBoldish(w) ? fbB : fbR),
@@ -276,38 +267,17 @@ function rrect(page: PDFPage, x: number, top: number, w: number, h: number, r: n
   })
 }
 
-/** shadow-[0_2px_8px] / shadow-[0_4px_20px] karşılığı: yumuşak, katmanlı gölge + beyaz kart + ince kenar. */
-function card(page: PDFPage, top: number, h: number, strong = false) {
-  // Geniş ve çok soluk katmandan dar ve koyu katmana: bulanık gölgeye yakın, kenarda halka bırakmaz.
-  const layers: Array<[number, number, number]> = strong
-    ? [[9, 3, 0.006], [7, 3, 0.008], [5, 2.5, 0.011], [3.5, 2, 0.014], [2, 1.5, 0.018], [0.8, 1, 0.022]]
-    : [[4.5, 2, 0.006], [3, 1.6, 0.01], [1.8, 1.2, 0.015], [0.7, 0.8, 0.02]]
-  for (const [spread, dy, op] of layers) {
-    rrect(page, COL_X - spread, top - spread + dy, COL_W + spread * 2, h + spread * 2, R_CARD + spread, { fill: INK, opacity: op })
-  }
-  rrect(page, COL_X, top, COL_W, h, R_CARD, { fill: WHITE, border: BORDER, bw: 0.75 })
-}
-
 function hline(page: PDFPage, x: number, top: number, w: number) {
-  page.drawLine({ start: { x, y: PAGE_H - top }, end: { x: x + w, y: PAGE_H - top }, thickness: 0.75, color: BORDER })
+  page.drawLine({ start: { x, y: PAGE_H - top }, end: { x: x + w, y: PAGE_H - top }, thickness: 0.75, color: LINE })
 }
 
-/** lucide-react ikonları (24×24, stroke 2) — sayfadakiyle aynı çizim. */
+function vline(page: PDFPage, x: number, top: number, h: number) {
+  page.drawLine({ start: { x, y: PAGE_H - top }, end: { x, y: PAGE_H - top - h }, thickness: 0.75, color: LINE })
+}
+
+/** lucide-react ikonları (24×24) — bilet sayfasındakiyle aynı çizim. */
 const circle = (cx: number, cy: number, r: number) => `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${r * 2} 0 a ${r} ${r} 0 1 0 ${-r * 2} 0`
-const ICONS: Record<string, string[]> = {
-  partyPopper: [
-    'M5.8 11.3 2 22l10.7-3.79',
-    'M4 3h.01',
-    'M22 8h.01',
-    'M15 2h.01',
-    'M22 20h.01',
-    'm22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10',
-    'm22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17',
-    'm11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7',
-    'M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z',
-  ],
-  mapPin: ['M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0', circle(12, 10, 3)],
-  clock: [circle(12, 12, 10), 'M12 6v6l4 2'],
+const ICONS = {
   utensils: [
     'm16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8',
     'M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7',
@@ -321,45 +291,25 @@ const ICONS: Record<string, string[]> = {
     'M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6',
     'M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2',
   ],
-  check: [circle(12, 12, 10), 'm9 12 2 2 4-4'],
+  lifeBuoy: [circle(12, 12, 10), 'm4.93 4.93 4.24 4.24', 'm14.83 9.17 4.24-4.24', 'm14.83 14.83 4.24 4.24', 'm9.17 14.83-4.24 4.24', circle(12, 12, 4)],
+  phone: [
+    'M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384',
+  ],
   message: ['M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719'],
-}
+  mail: ['m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7', 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+} satisfies Record<string, string[]>
+type IconName = keyof typeof ICONS
 
-function icon(page: PDFPage, name: keyof typeof ICONS, x: number, top: number, size: number, color: Color) {
+function icon(page: PDFPage, name: IconName, x: number, top: number, size: number) {
   for (const d of ICONS[name]) {
-    page.drawSvgPath(d, {
-      x,
-      y: PAGE_H - top,
-      scale: size / 24,
-      borderColor: color,
-      borderWidth: 2,
-      borderLineCap: LineCapStyle.Round,
-    })
+    page.drawSvgPath(d, { x, y: PAGE_H - top, scale: size / 24, borderColor: ICON, borderWidth: 1.75, borderLineCap: LineCapStyle.Round })
   }
 }
 
-/** Dikey (üstten alta) yumuşak renk geçişi — hero arka planı. */
-function vGradient(page: PDFPage, top: number, h: number, from: Color, to: Color) {
-  const steps = 60
-  const a = from as unknown as { red: number; green: number; blue: number }
-  const b = to as unknown as { red: number; green: number; blue: number }
-  for (let i = 0; i < steps; i++) {
-    const t = i / (steps - 1)
-    page.drawRectangle({
-      x: 0,
-      y: PAGE_H - top - (i + 1) * (h / steps),
-      width: PAGE_W,
-      height: h / steps + 0.6,
-      color: rgb(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t),
-    })
-  }
-}
-
-/** Yatay renk geçişli, yuvarlak köşeli düğme (WhatsApp) — geçiş, yuvarlak yola kırpılarak çizilir. */
-function hGradientRounded(page: PDFPage, x: number, top: number, w: number, h: number, r: number, from: Color, to: Color) {
-  const a = from as unknown as { red: number; green: number; blue: number }
-  const b = to as unknown as { red: number; green: number; blue: number }
+/** Görseli kutuyu dolduracak şekilde, yuvarlak köşeyle kırparak çizer. */
+function coverImage(page: PDFPage, img: PDFImage, x: number, top: number, w: number, h: number, r: number) {
   const yb = PAGE_H - top - h
+  const k = Math.max(w / img.width, h / img.height)
   page.pushOperators(
     pushGraphicsState(),
     moveTo(x + r, yb),
@@ -375,22 +325,12 @@ function hGradientRounded(page: PDFPage, x: number, top: number, w: number, h: n
     clip(),
     endPath()
   )
-  const steps = 64
-  for (let i = 0; i < steps; i++) {
-    const t = i / (steps - 1)
-    page.drawRectangle({
-      x: x + (i * w) / steps,
-      y: yb,
-      width: w / steps + 0.6,
-      height: h,
-      color: rgb(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t),
-    })
-  }
+  page.drawImage(img, { x: x + (w - img.width * k) / 2, y: yb + (h - img.height * k) / 2, width: img.width * k, height: img.height * k })
   page.pushOperators(popGraphicsState())
 }
 
 function addLink(page: PDFPage, x: number, top: number, w: number, h: number, url: string) {
-  if (!/^https?:\/\//i.test(url)) return
+  if (!/^(https?:\/\/|tel:|mailto:)/i.test(url)) return
   const ctx = page.doc.context
   const annot = ctx.register(
     ctx.obj({
@@ -430,14 +370,9 @@ function drawQr(page: PDFPage, payload: string, x: number, top: number, size: nu
   }
 }
 
-function money(amount: number, currency: string): string {
-  const symbol = currency === 'TRY' ? '₺' : currency
-  return `${amount.toLocaleString('tr-TR')} ${symbol}`
-}
-
-async function tryEmbedImage(doc: PDFDocument, url: string | null | undefined): Promise<PDFImage | null> {
-  if (!url) return null
-  const bytes = await fetchBytes(url)
+async function tryEmbedImage(doc: PDFDocument, source: string | Uint8Array | null | undefined): Promise<PDFImage | null> {
+  if (!source) return null
+  const bytes = typeof source === 'string' ? await fetchBytes(source) : source
   if (!bytes) return null
   try {
     return await doc.embedPng(bytes)
@@ -450,364 +385,324 @@ async function tryEmbedImage(doc: PDFDocument, url: string | null | undefined): 
   }
 }
 
-// ── Bloklar ──────────────────────────────────────────────────────────────────
-type Block = { h: number; draw: (page: PDFPage, top: number) => void }
+/** Buluşma noktası haritası; PDF küçük kalsın diye JPG'ye çevrilir. */
+async function mapImage(data: BookingConfirmationData, width: number, height: number): Promise<Uint8Array | null> {
+  if (!data.map) return null
+  const png = await fetchStaticMapPng({ lat: data.map.lat, lng: data.map.lng, width, height, zoom: 16, pin: true })
+  if (!png) return null
+  try {
+    const { default: sharp } = await import('sharp')
+    return new Uint8Array(await sharp(Buffer.from(png as ArrayBuffer)).flatten({ background: '#ffffff' }).jpeg({ quality: 84 }).toBuffer())
+  } catch {
+    return new Uint8Array(png as ArrayBuffer)
+  }
+}
+
+// ── Bölümler ─────────────────────────────────────────────────────────────────
+/** `page` null iken yalnızca yüksekliği ölçer; bölümün bittiği yeri döndürür. */
+type Section = (page: PDFPage | null, top: number) => number
 
 export async function generateBookingTicketPdf(data: BookingConfirmationData, opts: BookingTicketPdfOptions): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
-  const fonts = await embedFonts(doc)
+  const cancelled = data.isCancelled
+  const failed = data.isFailed
+  const live = !cancelled && !failed
+  const onBoard = live && !data.isYachtDeposit
+  const mapH = 128
+
+  const [fonts, logo, photo, map] = await Promise.all([
+    embedFonts(doc),
+    tryEmbedImage(doc, opts.logoUrl),
+    live ? tryEmbedImage(doc, data.tourPhotoUrl) : null,
+    onBoard ? mapImage(data, COL_W, mapH).then((bytes) => tryEmbedImage(doc, bytes)) : null,
+  ])
   const T = new Typo(fonts)
   const ui: BookingConfirmationUi = getBookingConfirmationUi(data.locale)
-  const upperLocale = data.locale === 'tr' ? 'tr-TR' : data.locale === 'de' ? 'de-DE' : data.locale === 'ru' ? 'ru-RU' : 'en-US'
-  const up = (s: string) => s.toLocaleUpperCase(upperLocale)
-  const logo = await tryEmbedImage(doc, opts.logoUrl)
+  const money = (amount: number) => formatMoney(amount, data.currency, data.locale)
   const siteUrl = (opts.siteUrl ?? '').replace(/\/$/, '')
   const siteHost = siteUrl.replace(/^https?:\/\//, '')
 
   doc.setTitle(`${data.tourTitle} · #${data.reference}`)
   doc.setAuthor(siteHost || 'Poseidon')
 
-  const cancelled = data.isCancelled
-  const failed = data.isFailed
-  const showQr = !cancelled && !failed && !!opts.qrPayload
-  const customerName = data.guests[0]?.name ?? '—'
-
-  // Stiller (sayfadaki sınıfların karşılığı)
+  const showQr = live && !!opts.qrPayload
   const S = {
-    label: { w: 'bold', size: 8.5, color: Z500, track: 0.025, lh: 12 } as TStyle, // text-[11px] font-bold uppercase tracking-wide
-    smallLabel: { w: 'bold', size: 7.6, color: Z500, track: 0.025, lh: 11 } as TStyle, // text-[10px]
-    body: { w: 'medium', size: 10.5, color: INK, lh: 15 } as TStyle, // text-sm font-medium
-    bodyMuted: { w: 'regular', size: 10.5, color: Z500, lh: 15 } as TStyle, // text-sm text-zinc-500
-    bodyBold: { w: 'bold', size: 10.5, color: INK, lh: 15 } as TStyle,
-    bodySemi: { w: 'semibold', size: 10.5, color: INK, lh: 15 } as TStyle,
-    xsMuted: { w: 'regular', size: 9, color: Z500, lh: 12.5 } as TStyle, // text-xs text-zinc-500
-    link: { w: 'semibold', size: 10.5, color: PRIMARY, lh: 15 } as TStyle,
-  }
+    title: { w: 'black', size: 19, color: PRIMARY, lh: 25 },
+    body: { w: 'regular', size: 10.5, color: BODY, lh: 16 },
+    small: { w: 'regular', size: 9, color: MUTED, lh: 13 },
+    strong: { w: 'bold', size: 10.5, color: INK, lh: 15 },
+    value: { w: 'black', size: 14, color: INK, lh: 19 },
+    code: { w: 'black', size: 19, color: PRIMARY, lh: 25, track: 0.02 },
+    heading: { w: 'black', size: 11.5, color: INK, lh: 16, track: 0.01 },
+    big: { w: 'black', size: 14, color: INK, lh: 18 },
+  } satisfies Record<string, TStyle>
 
-  const inner = COL_W - 38 // p-6
-  const innerSm = COL_W - 32 // p-5
+  const text = (page: PDFPage | null, value: string, x: number, y: number, style: TStyle, w = COL_W) =>
+    y + T.para(page, value, x, y, style, w)
+  const heading = (page: PDFPage | null, value: string, y: number) =>
+    text(page, value.toLocaleUpperCase(data.locale), COL_X, y, S.heading)
 
-  // ── Ana kart: kod + QR, misafir / tur, tutar ──
-  const qrBox = 82
-  const codeStyle: TStyle = { w: 'mono', size: 22, color: INK, track: 0.02, lh: 28 }
-  const codeText = `#${data.reference}`
-  const codeMaxW = inner - (showQr ? qrBox + 14 : 0)
-  while (codeStyle.size > 13 && T.width(codeText, codeStyle) > codeMaxW) codeStyle.size -= 1
-  const colW = (inner - 12) / 2
-  const measureGrid = () => {
-    const left = S.label.lh! + 2 + T.para(null, customerName, 0, 0, S.bodyBold, colW) + T.para(null, data.dateFormatted, 0, 0, S.bodyMuted, colW)
-    const paxLine = `${ui.guestCountLabel(data.totalPax)}${data.className ? ` · ${data.className}` : ''}`
-    const mealLine = data.mealCounts.length > 0 ? `${ui.mealLabel}: ${data.mealCounts.map((m) => `${m.label} × ${m.count}`).join(', ')}` : ''
-    const right =
-      S.label.lh! + 2 +
-      T.para(null, data.tourTitle, 0, 0, { ...S.bodyBold, lh: 14.5 }, colW) +
-      T.para(null, paxLine, 0, 0, S.bodyMuted, colW) +
-      (mealLine ? T.para(null, mealLine, 0, 0, S.bodyMuted, colW) : 0)
-    return { h: Math.max(left, right), paxLine, mealLine }
-  }
-  const grid = measureGrid()
-  const headH = Math.max(showQr ? qrBox : 0, S.label.lh! + 4 + codeStyle.lh!)
-  const showMoney = !cancelled && !failed
-  const pill =
-    data.isPaid && !data.hasDepositRemaining
-      ? { text: ui.paidBadge, ...PILL.paid }
-      : data.isPaid && data.hasDepositRemaining
-        ? { text: ui.depositPaidBadge, ...PILL.deposit }
+  const depositOnly = data.isPaid && data.hasDepositRemaining
+  const [title, subtitle] = cancelled
+    ? [ui.cancelledTitle, ui.cancelledSubtitle]
+    : failed
+      ? [ui.failedTitle, ui.failedSubtitle]
+      : data.isPaid
+        ? [ui.paidTitle(data.customerFirstName), depositOnly ? ui.depositSubtitle : ui.paidSubtitle]
         : data.isPendingCash
-          ? { text: ui.cashDueBadge, ...PILL.cash }
-          : { text: ui.pendingBadge, ...PILL.pending }
-  const depositRows = data.isPaid && data.hasDepositRemaining
-  const noteH = depositRows ? T.para(null, ui.remainingCashNote, 0, 0, S.xsMuted, inner) : 0
-  const moneyH = showMoney ? 15 + 12 + 22 + (depositRows ? 9 + 15 + 4 + noteH : 0) : 0
-  const mainH = 19 + headH + (showQr ? 6 + 12.5 : 0) + 15 + 12 + grid.h + moneyH + 19
+          ? [ui.pendingCashTitle(data.customerFirstName), ui.pendingCashSubtitle]
+          : [ui.pendingTitle(data.customerFirstName), ui.pendingSubtitle]
 
-  const mainCard: Block = {
-    h: mainH,
-    draw: (page, top) => {
-      card(page, top, mainH, true)
-      const x = COL_X + 19
-      let y = top + 19
-      // Kod (dikeyde QR'a ortalı) + QR
-      const codeBlockH = S.label.lh! + 4 + codeStyle.lh!
-      const codeTop = y + (headH - codeBlockH) / 2
-      T.draw(page, up(ui.reservationCode), x, codeTop, S.label)
-      T.draw(page, codeText, x, codeTop + S.label.lh! + 4, codeStyle)
-      if (showQr) {
-        const qx = COL_X + COL_W - 19 - qrBox
-        rrect(page, qx, y, qrBox, qrBox, 9, { fill: WHITE, border: BORDER, bw: 0.75 })
-        drawQr(page, opts.qrPayload, qx + 6, y + 6, qrBox - 12)
-      }
-      y += headH
-      if (showQr) {
-        y += 6
-        T.draw(page, ui.scanHint, x, y, S.xsMuted)
-        y += 12.5
-      }
-      y += 15
-      hline(page, x, y, inner)
-      y += 12
-      // Misafir
-      let ly = y
-      T.draw(page, up(ui.guestLabel), x, ly, S.label)
-      ly += S.label.lh! + 2
-      ly += T.para(page, customerName, x, ly, S.bodyBold, colW)
-      T.para(page, data.dateFormatted, x, ly, S.bodyMuted, colW)
-      // Tur
-      const rx = x + colW + 12
-      let ry = y
-      T.draw(page, up(ui.tourLabel), rx, ry, S.label)
-      ry += S.label.lh! + 2
-      ry += T.para(page, data.tourTitle, rx, ry, { ...S.bodyBold, lh: 14.5 }, colW)
-      ry += T.para(page, grid.paxLine, rx, ry, S.bodyMuted, colW)
-      if (grid.mealLine) T.para(page, grid.mealLine, rx, ry, S.bodyMuted, colW)
-      y += grid.h
-      if (showMoney) {
-        y += 15
-        hline(page, x, y, inner)
-        y += 12
-        // Tutar + durum rozeti
-        const priceStyle: TStyle = { w: 'black', size: 15.5, color: INK, lh: 22 }
-        T.draw(page, money(data.totalPrice, data.currency), x, y, priceStyle)
-        const pillStyle: TStyle = { w: 'bold', size: 9, color: pill.fg, track: 0.025, lh: 12 }
-        const ptxt = up(pill.text)
-        const pw = 9 + 10.5 + 4.5 + T.width(ptxt, pillStyle) + 9
-        const ph = 21
-        const px = COL_X + COL_W - 19 - pw
-        const py = y + (22 - ph) / 2
-        rrect(page, px, py, pw, ph, ph / 2, { fill: pill.bg })
-        icon(page, 'check', px + 9, py + (ph - 10.5) / 2, 10.5, pill.fg)
-        T.draw(page, ptxt, px + 9 + 10.5 + 4.5, py + (ph - 12) / 2, pillStyle)
-        y += 22
-        if (depositRows) {
-          y += 9
-          T.draw(page, ui.remainingCashLabel, x, y, { ...S.bodySemi, color: Z600 })
-          const amt = money(data.remainingAtDoor, data.currency)
-          T.draw(page, amt, COL_X + COL_W - 19 - T.width(amt, S.bodyBold), y, S.bodyBold)
-          y += 15 + 4
-          T.para(page, ui.remainingCashNote, x, y, S.xsMuted, inner)
-        }
-      }
-    },
-  }
+  const sections: Section[] = []
 
-  const blocks: Block[] = [mainCard]
-  const live = !cancelled && !failed
-
-  // ── Misafir listesi ──
-  if (live && data.guests.length > 0) {
-    const rowH = 19
-    const h = 16 + S.label.lh! + 9 + data.guests.length * rowH + (data.guests.length - 1) * 7 + 16
-    blocks.push({
-      h,
-      draw: (page, top) => {
-        card(page, top, h)
-        const x = COL_X + 16
-        let y = top + 16
-        T.draw(page, up(ui.guestListTitle), x, y, S.label)
-        y += S.label.lh! + 9
-        for (const g of data.guests) {
-          T.draw(page, g.name, x, y + (rowH - 15) / 2, S.bodySemi)
-          if (g.mealLabel) {
-            const ps: TStyle = { w: 'semibold', size: 9, color: Z600, lh: 12 }
-            const pw = T.width(g.mealLabel, ps) + 15
-            const px = COL_X + COL_W - 16 - pw
-            rrect(page, px, y, pw, rowH, rowH / 2, { fill: Z100 })
-            T.draw(page, g.mealLabel, px + 7.5, y + (rowH - 12) / 2, ps)
-          }
-          y += rowH + 7
-        }
-      },
-    })
-  }
-
-  // ── Toplanma noktası + biniş saatleri ──
-  if (live && !data.isYachtDeposit) {
-    const addrW = innerSm - 18
-    const addrH = T.para(null, data.meetingPoint || '—', 0, 0, S.body, addrW)
-    const mapH = data.mapLink ? 6 + 15 : 0
-    const timesH = 15 + 12 + 11 + 3 + 17
-    const h = 16 + S.label.lh! + 6 + addrH + mapH + timesH + 16
-    blocks.push({
-      h,
-      draw: (page, top) => {
-        card(page, top, h)
-        const x = COL_X + 16
-        let y = top + 16
-        T.draw(page, up(ui.whereTitle), x, y, S.label)
-        y += S.label.lh! + 6
-        icon(page, 'mapPin', x, y + 1.5, 12, Z400)
-        y += T.para(page, data.meetingPoint || '—', x + 18, y, S.body, addrW)
-        if (data.mapLink) {
-          y += 6
-          T.draw(page, ui.viewOnMap, x, y, S.link)
-          addLink(page, x, y, T.width(ui.viewOnMap, S.link), 15, data.mapLink)
-          y += 15
-        }
-        y += 15
-        hline(page, x, y, innerSm)
-        y += 12
-        const cols: Array<[string, string | undefined, boolean]> = [
-          [ui.boardingStartLabel, data.boardingStartTime, true],
-          [ui.latestBoardingLabel, data.latestBoardingTime, false],
-          [ui.departureTimeLabel, data.time, false],
-        ]
-        const cw = innerSm / 3
-        cols.forEach(([label, value, withIcon], i) => {
-          const cx = x + i * cw
-          const ltxt = up(label)
-          const lw = T.width(ltxt, S.smallLabel) + (withIcon ? 9.5 + 3 : 0)
-          let lx = cx + (cw - lw) / 2
-          if (withIcon) {
-            icon(page, 'clock', lx, y + 1, 9.5, Z500)
-            lx += 9.5 + 3
-          }
-          T.draw(page, ltxt, lx, y, S.smallLabel)
-          const vs: TStyle = { w: 'bold', size: 12, color: INK, lh: 17 }
-          const v = value ?? '—'
-          T.draw(page, v, cx + (cw - T.width(v, vs)) / 2, y + 11 + 3, vs)
-        })
-      },
-    })
-
-    // ── Yiyecek & içecek / Getirmeniz gerekenler (ikon kutulu) ──
-    const iconCard = (name: keyof typeof ICONS, title: string, text: string, sub?: string): Block => {
-      const tx = 27 + 9
-      const tw = innerSm - tx
-      const textH = T.para(null, text, 0, 0, S.body, tw)
-      const subH = sub ? 6 + T.para(null, sub, 0, 0, S.bodyMuted, tw) : 0
-      const contentH = Math.max(27, S.label.lh! + 3 + textH + subH)
-      const h = 16 + contentH + 16
-      return {
-        h,
-        draw: (page, top) => {
-          card(page, top, h)
-          const x = COL_X + 16
-          const y = top + 16
-          rrect(page, x, y, 27, 27, 9, { fill: Z100 })
-          icon(page, name, x + 7.5, y + 7.5, 12, Z500)
-          let ty = y
-          T.draw(page, up(title), x + tx, ty, S.label)
-          ty += S.label.lh! + 3
-          ty += T.para(page, text, x + tx, ty, S.body, tw)
-          if (sub) T.para(page, sub, x + tx, ty + 6, S.bodyMuted, tw)
-        },
-      }
+  // ── Başlık, fotoğraf, tarih | kalkış ──
+  sections.push((page, top) => {
+    let y = text(page, title, COL_X, top, S.title)
+    y = text(page, subtitle, COL_X, y + 5, S.body)
+    if (photo) {
+      const h = 138
+      y += 16
+      if (page) coverImage(page, photo, COL_X, y, COL_W, h, R)
+      y += h
     }
-    blocks.push(iconCard('utensils', ui.foodDrinkTitle, ui.foodDrinkPolicyText))
-    blocks.push(iconCard('backpack', ui.whatToBringTitle, ui.whatToBringText, ui.equipmentProvidedText))
-  }
-
-  // ── Sorunuz mu var? (WhatsApp) ──
-  if (data.whatsappHref) {
-    const btnH = 33
-    const h = 16 + S.label.lh! + 9 + btnH + 16
-    const href = data.whatsappHref
-    blocks.push({
-      h,
-      draw: (page, top) => {
-        card(page, top, h)
-        const x = COL_X + 16
-        let y = top + 16
-        T.draw(page, up(ui.needHelpTitle), x, y, S.label)
-        y += S.label.lh! + 9
-        // linear-gradient(90deg, #25d366 → #128c7e), rounded-xl
-        hGradientRounded(page, x, y, innerSm, btnH, 9, hex('#25d366'), hex('#128c7e'))
-        const bs: TStyle = { w: 'bold', size: 10.5, color: WHITE, lh: 15 }
-        const tw = 13.5 + 6 + T.width(ui.whatsappCta, bs)
-        const bx = x + (innerSm - tw) / 2
-        icon(page, 'message', bx, y + (btnH - 13.5) / 2, 13.5, WHITE)
-        T.draw(page, ui.whatsappCta, bx + 13.5 + 6, y + (btnH - 15) / 2, bs)
-        addLink(page, x, y, innerSm, btnH, href)
+    y += 18
+    const half = COL_W / 2
+    const cells = [
+      { x: COL_X, label: ui.dateLabel, value: data.dateFormatted, sub: data.weekday },
+      {
+        x: COL_X + half + 18,
+        label: ui.departureTimeLabel,
+        value: data.time ?? '—',
+        sub: onBoard && data.boardingStartTime ? ui.boardingFrom(data.boardingStartTime) : '',
       },
+    ]
+    let end = y
+    for (const c of cells) {
+      let cy = text(page, c.label, c.x, y, S.small, half - 18)
+      cy = text(page, c.value, c.x, cy + 2, S.value, half - 18)
+      if (c.sub) cy = text(page, c.sub, c.x, cy + 1, S.small, half - 18)
+      end = Math.max(end, cy)
+    }
+    if (page) vline(page, COL_X + half, y, end - y)
+    return end
+  })
+
+  // ── Biniş kartı: kesik çizginin sağında QR ──
+  sections.push((page, top) => {
+    const stubW = showQr ? 164 : 0
+    const mainW = COL_W - stubW
+    const pad = 20
+    const classLine = [data.className, data.firstClassLocas.join(', ')].filter(Boolean).join(' · ')
+    const lines = [
+      [ui.tourLabel, data.tourTitle],
+      [ui.reservationOwner, data.guests[0]?.name ?? '—'],
+      [ui.guestsCount, data.guestsLine],
+      [ui.classLabel, classLine],
+    ].filter(([, value]) => value)
+    const main = (p: PDFPage | null) => {
+      let y = text(p, ui.reservationCode, COL_X + pad, top + pad, S.small, mainW - pad * 2)
+      y = text(p, data.reference, COL_X + pad, y + 1, S.code, mainW - pad * 2)
+      for (const [label, value] of lines) {
+        y = text(p, label, COL_X + pad, y + 8, S.small, mainW - pad * 2)
+        y = text(p, value, COL_X + pad, y, S.strong, mainW - pad * 2)
+      }
+      return y + pad
+    }
+    const qr = 118
+    const hintW = stubW - 24
+    const stubH = showQr ? qr + 8 + T.para(null, ui.scanHint, 0, 0, S.small, hintW) : 0
+    const h = Math.max(main(null) - top, stubH + pad * 2)
+    if (!page) return top + h
+    rrect(page, COL_X, top, COL_W, h, R, { border: BORDER, bw: 0.9 })
+    main(page)
+    if (showQr) {
+      const x = COL_X + mainW
+      page.drawLine({
+        start: { x, y: PAGE_H - top - 9 },
+        end: { x, y: PAGE_H - top - h + 9 },
+        thickness: 1.3,
+        color: BORDER,
+        dashArray: [5, 4],
+      })
+      // Kesik çizginin iki ucundaki çentik
+      for (const [cy, clipTop] of [[top, top], [top + h, top + h - 8]] as const) {
+        page.drawRectangle({ x: x - 7.4, y: PAGE_H - cy - 1, width: 14.8, height: 2, color: WHITE })
+        page.drawSvgPath(clipTop === top ? 'M 0 0 A 7.4 7.4 0 0 0 14.8 0' : 'M 0 0 A 7.4 7.4 0 0 1 14.8 0', {
+          x: x - 7.4,
+          y: PAGE_H - cy,
+          borderColor: BORDER,
+          borderWidth: 0.9,
+        })
+      }
+      const qy = top + (h - stubH) / 2
+      drawQr(page, opts.qrPayload, x + (stubW - qr) / 2, qy, qr)
+      T.para(page, ui.scanHint, x + 12, qy + qr + 8, S.small, hintW, 'center')
+    }
+    return top + h
+  })
+
+  // ── Ödeme ──
+  if (live) {
+    const status = depositOnly ? ui.depositPaidBadge : data.isPaid ? ui.paidBadge : data.isPendingCash ? ui.cashDueBadge : ui.pendingBadge
+    const rows: { label: string; value: string; big?: boolean }[] = depositOnly
+      ? [
+          { label: ui.statusLabel, value: status },
+          { label: ui.totalLabel, value: money(data.totalPrice) },
+          { label: ui.paidDepositLabel, value: money(data.totalPrice - data.remainingAtDoor) },
+          { label: data.isYachtDeposit ? ui.yachtRemainingLabel : ui.remainingCashLabel, value: money(data.remainingAtDoor), big: true },
+        ]
+      : [
+          { label: ui.statusLabel, value: status },
+          { label: ui.totalLabel, value: money(data.totalPrice), big: true },
+        ]
+    sections.push((page, top) => {
+      let y = heading(page, ui.paymentTitle, top) + 4
+      rows.forEach((r, i) => {
+        const vs: TStyle = r.big ? S.big : S.strong
+        if (page) {
+          T.draw(page, r.label, COL_X, y + 7, r.big ? { ...S.strong, lh: 18 } : { ...S.body, lh: 15 })
+          T.draw(page, r.value, COL_X + COL_W - T.width(r.value, vs), y + 7, vs)
+        }
+        y += 7 + vs.lh! + 7
+        if (page && i < rows.length - 1) hline(page, COL_X, y, COL_W)
+      })
+      return depositOnly ? text(page, data.isYachtDeposit ? ui.yachtRemainingNote : ui.remainingCashNote, COL_X, y, S.small) : y - 7
     })
   }
 
-  // ── Sayfa 1: üst bar (logo) + hero ──
-  const title = cancelled
-    ? ui.cancelledTitle
-    : failed
-      ? ui.failedTitle
-      : data.isPaid
-        ? ui.paidTitle(data.customerFirstName)
-        : data.isPendingCash
-          ? ui.pendingCashTitle(data.customerFirstName)
-          : ui.pendingTitle(data.customerFirstName)
-  const subtitle = cancelled
-    ? ui.cancelledSubtitle
-    : failed
-      ? ui.failedSubtitle
-      : data.isPaid
-        ? ui.paidSubtitle
-        : data.isPendingCash
-          ? ui.pendingCashSubtitle
-          : ui.pendingSubtitle
-  const tourLine = `${data.tourTitle} · ${data.dateFormatted}${data.time ? ` · ${data.time}` : ''}`
+  // ── Toplanma noktası ──
+  if (onBoard) {
+    sections.push((page, top) => {
+      let y = heading(page, ui.whereTitle, top) + 8
+      y = text(page, data.meetingPoint || '—', COL_X, y, { ...S.strong, size: 12, lh: 17 })
+      y += 12
+      const w = COL_W / 3
+      const times = [
+        [ui.boardingStartLabel, data.boardingStartTime],
+        [ui.latestBoardingLabel, data.latestBoardingTime],
+        [ui.departureTimeLabel, data.time],
+      ]
+      times.forEach(([label, value], i) => {
+        if (!page) return
+        const x = COL_X + i * w + (i ? 16 : 0)
+        if (i) vline(page, COL_X + i * w, y, 33)
+        T.draw(page, label ?? '', x, y, S.small)
+        T.draw(page, value ?? '—', x, y + 14, S.value)
+      })
+      y += 33
+      if (map) {
+        y += 14
+        if (page) coverImage(page, map, COL_X, y, COL_W, mapH, R)
+        if (page && data.mapLink) addLink(page, COL_X, y, COL_W, mapH, data.mapLink)
+        y += mapH
+      }
+      if (data.mapLink) {
+        const ls: TStyle = { w: 'bold', size: 10.5, color: PRIMARY, lh: 15 }
+        y += 9
+        if (page) {
+          T.draw(page, ui.viewOnMap, COL_X, y, ls)
+          addLink(page, COL_X, y, T.width(ui.viewOnMap, ls), 15, data.mapLink)
+        }
+        y += 15
+      }
+      return y
+    })
 
-  const titleStyle: TStyle = { w: 'black', size: 21, color: INK, lh: 28 }
-  const subStyle: TStyle = { w: 'regular', size: 10.5, color: Z600, lh: 15 }
-  const tourStyle: TStyle = { w: 'semibold', size: 10.5, color: Z500, lh: 15 }
+    // ── Tura gelmeden önce ──
+    const features: [IconName, string, string][] = [
+      ['backpack', ui.whatToBringTitle, ui.whatToBringText],
+      ['utensils', ui.foodDrinkTitle, ui.foodDrinkPolicyText],
+      ['lifeBuoy', ui.equipmentTitle, ui.equipmentProvidedText],
+    ]
+    sections.push((page, top) => {
+      let y = heading(page, ui.beforeTitle, top)
+      features.forEach(([name, label, body], i) => {
+        y += 11
+        if (page) icon(page, name, COL_X, y + 1, 17)
+        y = text(page, label, COL_X + 31, y, S.strong, COL_W - 31)
+        y = text(page, body, COL_X + 31, y + 1, { ...S.body, size: 10, lh: 15 }, COL_W - 31)
+      })
+      return y
+    })
+  }
 
+  // ── Misafirler ──
+  if (live && data.guests.length > 0) {
+    sections.push((page, top) => {
+      let y = heading(page, ui.guestListTitle, top) + 4
+      data.guests.forEach((g, i) => {
+        if (page) {
+          T.draw(page, g.name, COL_X, y + 6, S.strong)
+          if (g.mealLabel) T.draw(page, g.mealLabel, COL_X + COL_W - T.width(g.mealLabel, S.small), y + 7, S.small)
+        }
+        y += 6 + 15 + 6
+        if (page && i < data.guests.length - 1) hline(page, COL_X, y, COL_W)
+      })
+      if (!data.mealCounts.length) return y - 6
+      return text(page, `${ui.mealLabel}: ${data.mealCounts.map((m) => `${m.label} × ${m.count}`).join(', ')}`, COL_X, y, S.small)
+    })
+  }
+
+  // ── Yardım ──
+  sections.push((page, top) => {
+    const y = text(page, ui.helpText, COL_X, heading(page, ui.needHelpTitle, top) + 4, { ...S.body, size: 10 }) + 9
+    const items: [IconName, string, string | null][] = [
+      ['phone', data.supportPhone, `tel:${data.supportPhone.replace(/[^\d+]/g, '')}`],
+      ['message', 'WhatsApp', data.whatsappHref],
+      ['mail', data.supportEmail, `mailto:${data.supportEmail}`],
+    ]
+    let x = COL_X
+    for (const [name, label, href] of items) {
+      if (!href) continue
+      const w = 21 + T.width(label, S.strong)
+      if (page) {
+        icon(page, name, x, y + 1, 13)
+        T.draw(page, label, x + 21, y, S.strong)
+        addLink(page, x, y, w, 15, href)
+      }
+      x += w + 24
+    }
+    return y + 15
+  })
+
+  // ── Sayfalar ──
   const pages: PDFPage[] = []
-  const newPage = (first: boolean): { page: PDFPage; y: number } => {
+  const newPage = (): { page: PDFPage; y: number } => {
     const page = doc.addPage([PAGE_W, PAGE_H])
     pages.push(page)
-    const barTop = 24
-    const logoH = 22
-    if (first) {
-      // Hero yüksekliği önce ölçülür, geçiş arka planı onun altına kadar uzar.
-      const heroTop = barTop + logoH + 14
-      const heroH =
-        44 + 12 + T.para(null, title, 0, 0, titleStyle, 336) + 6 + T.para(null, subtitle, 0, 0, subStyle, 288) + (live ? 9 + T.para(null, tourLine, 0, 0, tourStyle, COL_W) : 0) + 36
-      vGradient(page, 0, heroTop + heroH, hex('#e3f0fb'), WHITE)
-    }
-    if (logo) {
-      const w = (logo.width / logo.height) * logoH
-      page.drawImage(logo, { x: COL_X, y: PAGE_H - barTop - logoH, width: w, height: logoH })
-    }
-    const right = first ? siteHost : `#${data.reference}`
-    if (right) {
-      const rs: TStyle = { w: first ? 'medium' : 'mono', size: first ? 9 : 10, color: Z500, lh: 14 }
-      T.draw(page, right, COL_X + COL_W - T.width(right, rs), barTop + (logoH - 14) / 2, rs)
-    }
-    return { page, y: barTop + logoH + (first ? 14 : 20) }
+    const logoH = 27
+    if (logo) page.drawImage(logo, { x: COL_X, y: PAGE_H - TOP - logoH, width: (logo.width / logo.height) * logoH, height: logoH })
+    const right = pages.length === 1 ? siteHost : data.reference
+    if (right) T.draw(page, right, COL_X + COL_W - T.width(right, S.small), TOP + (logoH - 13) / 2, S.small)
+    return { page, y: TOP + logoH + 22 }
   }
 
-  let { page, y } = newPage(true)
-
-  // Hero
-  {
-    const iconSize = 44
-    const cx = PAGE_W / 2
-    page.drawCircle({ x: cx, y: PAGE_H - y - iconSize / 2 - 1.2, size: iconSize / 2 + 0.6, color: INK, opacity: 0.05 })
-    page.drawCircle({ x: cx, y: PAGE_H - y - iconSize / 2, size: iconSize / 2, color: WHITE })
-    icon(page, 'partyPopper', cx - 11, y + iconSize / 2 - 11, 22, PRIMARY)
-    y += iconSize + 12
-    y += T.para(page, title, (PAGE_W - 336) / 2, y, titleStyle, 336, 'center')
-    y += 6
-    y += T.para(page, subtitle, (PAGE_W - 288) / 2, y, subStyle, 288, 'center')
-    if (live) {
-      y += 9
-      y += T.para(page, tourLine, COL_X, y, tourStyle, COL_W, 'center')
+  let { page, y } = newPage()
+  sections.forEach((section, i) => {
+    // İlk iki parça (başlık ve biniş kartı) bir bütün; sonrakilerin üstünde ince çizgi var.
+    const lined = i > 1
+    const before = i === 0 ? 0 : lined ? 16 : 18
+    const h = section(null, 0)
+    if (y + before + (lined ? 15 : 0) + h > PAGE_H - BOTTOM && i > 0) {
+      ;({ page, y } = newPage())
+    } else {
+      y += before
+      if (lined) {
+        hline(page, COL_X, y, COL_W)
+        y += 15
+      }
     }
-    y += 36 - 24 // kart hero'nun altına biner (-mt-8)
-  }
-
-  for (const b of blocks) {
-    if (y + b.h > PAGE_H - BOTTOM && y > 120) {
-      ;({ page, y } = newPage(false))
-    }
-    b.draw(page, y)
-    y += b.h + GAP
-  }
+    y = section(page, y)
+  })
 
   // Alt bilgi: site + sayfa numarası
   pages.forEach((p, i) => {
     const txt = [siteHost, pages.length > 1 ? `${i + 1}/${pages.length}` : ''].filter(Boolean).join('  ·  ')
     if (!txt) return
-    const fs: TStyle = { w: 'regular', size: 8, color: Z400, lh: 12 }
+    const fs: TStyle = { w: 'regular', size: 8, color: MUTED, lh: 12 }
     const w = T.width(txt, fs)
-    T.draw(p, txt, (PAGE_W - w) / 2, PAGE_H - 28, fs)
-    if (siteUrl) addLink(p, (PAGE_W - w) / 2, PAGE_H - 28, T.width(siteHost, fs), 12, siteUrl)
+    T.draw(p, txt, (PAGE_W - w) / 2, PAGE_H - 30, fs)
+    if (siteUrl) addLink(p, (PAGE_W - w) / 2, PAGE_H - 30, T.width(siteHost, fs), 12, siteUrl)
   })
 
   return doc.save()

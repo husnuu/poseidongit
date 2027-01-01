@@ -433,7 +433,7 @@ export default function PaymentLinkDrawer({ open, onClose, onCreated, tours, adm
                     ['Kişi sayısı', guestsText(created.summary.counts)],
                     ['Toplam tutar', money(created.share.totalPrice)],
                     ['Linkten ödenecek', money(created.share.amountDue)],
-                    ...(created.share.remaining > 0 ? [['Tur günü kalan', money(created.share.remaining)]] : []),
+                    ...(created.share.remaining > 0 ? [['Kalan (kapıda nakit)', money(created.share.remaining)]] : []),
                   ] as Array<[string, string]>
                 ).map(([label, value]) => (
                   <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
@@ -775,7 +775,7 @@ export default function PaymentLinkDrawer({ open, onClose, onCreated, tours, adm
                   {amountDue != null && (
                     <p className="mt-2 text-sm text-zinc-600">
                       Müşteri linkten <strong className="text-[#131719]">{money(amountDue)}</strong> öder
-                      {remainingAfter > 0 ? `; kalan ${money(remainingAfter)} tur günü alınır.` : '.'}
+                      {remainingAfter > 0 ? `; kalan ${money(remainingAfter)} tur günü kapıda nakit alınır.` : '.'}
                     </p>
                   )}
                 </div>

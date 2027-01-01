@@ -5,6 +5,7 @@ import { formatParticipantCountsLine } from '@/lib/i18n/bookingFlowLocale'
 import { rateLimitResponse } from '@/lib/rateLimit'
 import { renderTicketImage } from '@/lib/ticket/ticketImage'
 import { buildWaBookingContext, loadBookingRow } from '@/lib/whatsapp/bookingContext'
+import { fetchTourHeroImageUrl } from '@/lib/tourPhoto'
 import { siteLogoPngUrl } from '@/lib/ticket/siteLogoPng'
 
 export const runtime = 'nodejs'
@@ -32,10 +33,11 @@ export async function GET(request: NextRequest) {
   try {
     const row = await loadBookingRow(bookingId)
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    const [ctx, voucher, logoUrl] = await Promise.all([
+    const [ctx, voucher, logoUrl, photoUrl] = await Promise.all([
       buildWaBookingContext(row),
       buildVoucherDataFromBookingRow(bookingId, row, token),
       siteLogoPngUrl(),
+      fetchTourHeroImageUrl(row.tour_id),
     ])
     if (!ctx || !voucher) return NextResponse.json({ error: 'Ticket data unavailable' }, { status: 500 })
 
@@ -61,8 +63,11 @@ export async function GET(request: NextRequest) {
       qrPayload: voucher.bookingUrl,
       total,
       paid: Number.isFinite(paid) ? paid : 0,
+      // Kapıda ödemeli kayıtlar paid_now = 0 ile açılır; null ise tutar bilinmiyor demektir.
+      cashAtBoarding: row.paid_now != null && paid === 0,
       currency: (row.currency ?? 'TRY').toString().toUpperCase(),
       logoUrl,
+      photoUrl,
     })
     img.headers.set('Cache-Control', 'private, max-age=300')
     return img

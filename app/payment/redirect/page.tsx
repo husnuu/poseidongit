@@ -14,6 +14,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { Badge, Intro } from '@/components/booking-confirmation/TicketParts'
+import styles from '@/components/booking-confirmation/Ticket.module.css'
 
 const STORAGE_KEY = 'nestpay_payment_init'
 
@@ -66,20 +69,12 @@ export default function PaymentRedirectPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z" />
-            </svg>
-          </div>
-          <h1 className="text-base font-semibold text-zinc-900">Yönlendirme başarısız</h1>
-          <p className="mt-2 text-sm text-zinc-600">{error}</p>
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#1f3c88] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#162d66]"
-          >
+      <div className={`${styles.page} ${styles.status}`}>
+        <Intro title="Yönlendirme başarısız" text={error}>
+          <Badge icon={CircleAlert} tone="red" />
+        </Intro>
+        <div className={styles.buttons}>
+          <button type="button" onClick={() => router.back()} className={styles.button}>
             Geri dön
           </button>
         </div>
@@ -88,21 +83,12 @@ export default function PaymentRedirectPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-6 gap-6">
-      <div className="flex flex-col items-center gap-3">
-        {/* Spinner */}
-        <svg
-          className="h-10 w-10 animate-spin text-[#1f3c88]"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-        </svg>
-        <p className="text-sm font-medium text-zinc-700">Güvenli ödeme sayfasına yönlendiriliyorsunuz…</p>
-        <p className="text-xs text-zinc-400">Lütfen bekleyin, sayfayı kapatmayın.</p>
-      </div>
+    <div className={`${styles.page} ${styles.status}`}>
+      <Intro title="Güvenli ödeme sayfasına geçiyorsunuz" text="Lütfen bekleyin, bu sayfayı kapatmayın.">
+        <span className={styles.badge} role="status" aria-label="Yükleniyor">
+          <LoaderCircle size={28} strokeWidth={1.75} className="animate-spin" aria-hidden />
+        </span>
+      </Intro>
 
       {/* Gizli otomatik form */}
       {init && (

@@ -11,6 +11,7 @@ import {
 } from '@/lib/bookingsSupabase'
 import { generateBookingAccessToken } from '@/lib/bookingAccessToken'
 import { normalizeAdditionalTravelersFromStorage } from '@/lib/bookingAdditionalTravelers'
+import { fetchTourHeroImageUrl } from '@/lib/tourPhoto'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -122,9 +123,11 @@ export async function GET(request: NextRequest) {
 
     const booking = {
       id: row.id,
+      reference: (typeof row.reference === 'string' && row.reference.trim()) || row.id.slice(0, 8).toUpperCase(),
       status,
       tourId: String(row.tour_id ?? ''),
       tourTitle: row.tour_title ?? '',
+      tourPhotoUrl: await fetchTourHeroImageUrl(row.tour_id),
       date: dateStr,
       time: row.time ?? undefined,
       meetingPoint: row.meeting_point ?? undefined,

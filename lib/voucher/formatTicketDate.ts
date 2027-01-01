@@ -3,6 +3,7 @@ import type { SiteLocale } from '@/lib/i18n/config'
 function localeTagForDate(loc: SiteLocale): string {
   if (loc === 'en') return 'en-GB'
   if (loc === 'de') return 'de-DE'
+  if (loc === 'ru') return 'ru-RU'
   return 'tr-TR'
 }
 

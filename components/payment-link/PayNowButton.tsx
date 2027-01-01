@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import styles from '@/components/booking-confirmation/Ticket.module.css'
 import { submitNestpayForm } from '@/lib/nestpay/submitPaymentForm'
 
 export default function PayNowButton({
@@ -43,17 +44,15 @@ export default function PayNowButton({
   }
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={handlePay}
-        disabled={submitting}
-        className="flex w-full items-center justify-center rounded-xl px-5 py-3.5 text-base font-bold text-white disabled:opacity-60"
-        style={{ background: 'var(--primary, #2168b8)' }}
-      >
+    <>
+      <button type="button" onClick={handlePay} disabled={submitting} className={styles.button}>
         {submitting ? processingLabel : label}
       </button>
-      {error && <p className="mt-3 text-center text-sm text-red-600">{error}</p>}
-    </div>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </>
   )
 }

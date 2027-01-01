@@ -1,0 +1,994 @@
+/* Rezervasyon sonrası ekranların ortak görünümü; e-postalarla aynı dil: beyaz zemin, büyük mavi
+   başlık, yuvarlak köşeli fotoğraf, ince çizgiyle ayrılan bölümler, koyu gri ikonlar, mavi butonlar. */
+
+/* ── Site menüsü olmayan sayfaların üstü: yalnızca logo ── */
+.plainHeader {
+  border-bottom: 1px solid #e4e8ec;
+  background: #fff;
+}
+
+.plainHeader a {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: 76px;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.plainHeader img {
+  display: block;
+  width: auto;
+  max-width: 190px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.plainHeader strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--secondary, #131719);
+}
+
+/* ── Sayfa ── */
+.page {
+  /* Zemin tam genişlikte beyaz, içerik ortada en çok 640 px. */
+  padding: 48px max(24px, calc(50% - 320px)) 88px;
+  background: #fff;
+  font-family: var(--font-family), sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-color, #58595b);
+}
+
+.section {
+  margin-top: 36px;
+  padding-top: 36px;
+  border-top: 1px solid #e4e8ec;
+}
+
+.heading {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--secondary, #131719);
+}
+
+/* ── Başlık ── */
+.badge {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  background: #f1f4f7;
+  color: #52565c;
+}
+
+.badgeGreen {
+  background: #e9f7ee;
+  color: #16803c;
+}
+
+.badgeRed {
+  background: #fdeeee;
+  color: #c62f2f;
+}
+
+.pill {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #fff4e2;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  color: #8a5300;
+}
+
+.title {
+  font-size: 30px;
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--primary, #2168b8);
+  text-wrap: balance;
+}
+
+.lead {
+  margin-top: 12px;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 620;
+  margin-top: 28px;
+  border-radius: 16px;
+  background: #e8edf3;
+  object-fit: cover;
+}
+
+/* ── Tarih | Kalkış ── */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 28px;
+}
+
+.pair > div + div {
+  padding-left: 24px;
+  border-left: 1px solid #e4e8ec;
+}
+
+.small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+.pairValue {
+  margin: 4px 0 2px;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--secondary, #131719);
+}
+
+/* ── Biniş kartı: kesik çizginin sağında (telefonda altında) QR ── */
+.ticket {
+  display: flex;
+  margin-top: 28px;
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+}
+
+.ticketMain {
+  min-width: 0;
+  flex: 1;
+  padding: 26px 24px;
+}
+
+.code {
+  margin: 2px 0 0;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--primary, #2168b8);
+  overflow-wrap: anywhere;
+}
+
+.ticketLine {
+  margin-top: 12px;
+}
+
+.strong {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.stub {
+  position: relative;
+  display: flex;
+  width: 212px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 20px;
+  border: 0;
+  border-left: 2px dashed #dfe3e8;
+  background: none;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Kesik çizginin iki ucundaki çentik */
+.stub::before,
+.stub::after {
+  position: absolute;
+  left: -11px;
+  width: 20px;
+  height: 10px;
+  border: 1px solid #dfe3e8;
+  background: #fff;
+  content: '';
+}
+
+.stub::before {
+  top: -1px;
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+.stub::after {
+  bottom: -1px;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.stub img {
+  display: block;
+  width: 144px;
+  height: 144px;
+}
+
+.stubHint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.stubLink {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+}
+
+.stub:hover .stubLink {
+  text-decoration: underline;
+}
+
+/* ── Butonlar ── */
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.button,
+.buttonOutline {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.18s ease, background 0.18s ease;
+}
+
+.button {
+  border: 0;
+  background: linear-gradient(to right, var(--primary, #2168b8), #4f8dc7);
+  color: #fff;
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.buttonOutline {
+  border: 1.5px solid var(--primary, #2168b8);
+  background: #fff;
+  color: var(--primary, #2168b8);
+}
+
+.buttonOutline:hover:not(:disabled) {
+  background: #f3f7fc;
+}
+
+.button:disabled,
+.buttonOutline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary, #2168b8);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.button:focus-visible,
+.buttonOutline:focus-visible,
+.link:focus-visible,
+.stub:focus-visible,
+.action:focus-visible,
+.menu a:focus-visible,
+.iconButton:focus-visible {
+  outline: 2px solid var(--primary, #2168b8);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* ── Bilgi satırları ── */
+.rows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 0;
+  border-bottom: 1px solid #e4e8ec;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.rowLabel {
+  display: flex;
+  flex: 0 0 auto;
+  max-width: 60%;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rowLabel svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #52565c;
+}
+
+.rowValue {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--secondary, #131719);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.rowBig {
+  align-items: baseline;
+  color: var(--secondary, #131719);
+  font-weight: 700;
+}
+
+.rowBig .rowValue {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.note {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+/* ── İşlem satırları: takvim, tarih değiştirme, iade ── */
+.action {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #6b7280;
+  text-align: left;
+}
+
+button.action {
+  cursor: pointer;
+}
+
+.actionItem {
+  position: relative;
+  border-bottom: 1px solid #e4e8ec;
+}
+
+.actionItem:last-child {
+  border-bottom: 0;
+}
+
+.actionItem:last-child > .action {
+  padding-bottom: 0;
+}
+
+.action > svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: #52565c;
+}
+
+.actionText {
+  min-width: 0;
+  flex: 1;
+}
+
+.actionText strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.action > .chevron {
+  width: 20px;
+  height: 20px;
+  color: #9aa1a9;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+button.action:hover .chevron {
+  color: var(--primary, #2168b8);
+}
+
+.action[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.actionWaiting strong {
+  color: #8a5300;
+}
+
+.menu {
+  display: grid;
+  gap: 4px;
+  padding: 0 0 14px 40px;
+}
+
+.menu a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--secondary, #131719);
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: var(--primary, #2168b8);
+}
+
+.menu svg {
+  width: 20px;
+  height: 20px;
+  color: #52565c;
+}
+
+/* ── İkonlu anlatım satırları ── */
+.features {
+  display: grid;
+  gap: 24px;
+  margin-top: 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  display: flex;
+  gap: 18px;
+  font-size: 15px;
+}
+
+.feature > svg {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #52565c;
+}
+
+.feature strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.feature .link {
+  display: inline-block;
+  margin-top: 6px;
+}
+
+/* ── Buluşma noktası ── */
+.place {
+  margin-top: 14px;
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+  white-space: pre-line;
+}
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+}
+
+.times > div + div {
+  padding-left: 20px;
+  border-left: 1px solid #e4e8ec;
+}
+
+.timeValue {
+  margin-top: 2px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: var(--secondary, #131719);
+}
+
+.map {
+  margin-top: 24px;
+}
+
+.map > div {
+  height: 300px;
+  margin: 0;
+  border-radius: 16px;
+}
+
+/* ── Yardım ── */
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 14px;
+}
+
+.contacts a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--secondary, #131719);
+  text-decoration: none;
+}
+
+.contacts a:hover {
+  color: var(--primary, #2168b8);
+}
+
+.contacts svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: #52565c;
+}
+
+.home {
+  margin-top: 36px;
+  text-align: center;
+}
+
+/* ── Bilgi ve hata kutuları ── */
+.notice,
+.error,
+.success {
+  margin-top: 20px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f4f6f8;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--secondary, #131719);
+}
+
+.error {
+  background: #fdeeee;
+  color: #a02121;
+}
+
+.success {
+  background: #e9f7ee;
+  color: #116530;
+  font-weight: 600;
+}
+
+/* ── Açılan düzenleme alanları ve formlar ── */
+.panel {
+  margin: 0 0 24px;
+  padding: 22px;
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+}
+
+.panelTitle {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.field {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--secondary, #131719);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 12px 16px;
+  border: 1px solid #c9d0d8;
+  border-radius: 12px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--secondary, #131719);
+  outline: none;
+}
+
+.input::placeholder {
+  color: #7a828c;
+  font-weight: 400;
+}
+
+.input:focus {
+  border-color: var(--primary, #2168b8);
+  box-shadow: 0 0 0 1px var(--primary, #2168b8);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.calendar {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.calendarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--secondary, #131719);
+}
+
+.iconButton {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #52565c;
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: #f1f4f7;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Ödeme kutusu ── */
+.amountBox {
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+}
+
+.amount {
+  margin-top: 2px;
+  font-size: 38px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--secondary, #131719);
+}
+
+.amountBox .button {
+  margin-top: 20px;
+}
+
+.secure {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+
+.secure svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #52565c;
+}
+
+/* ── Yalnızca durum bildiren ekranlar: ortada, butonlu ── */
+.status {
+  padding: 88px max(24px, calc(50% - 240px)) 120px;
+  text-align: center;
+}
+
+.status .badge {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 22px;
+}
+
+.status .buttons {
+  margin-top: 32px;
+}
+
+/* ── Açılır pencereler ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(19, 23, 25, 0.55);
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(19, 23, 25, 0.28);
+  font-family: var(--font-family), sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-color, #58595b);
+}
+
+.modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modalHead .iconButton {
+  margin-right: -10px;
+}
+
+.modalTitle {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--primary, #2168b8);
+}
+
+/* Biniş kartı penceresi: QR üstte, kesik çizginin altında bilgiler */
+.pass {
+  border: 1px solid #dfe3e8;
+  border-radius: 16px;
+}
+
+.passQr {
+  padding: 20px 20px 18px;
+  border-bottom: 2px dashed #dfe3e8;
+  text-align: center;
+}
+
+.passQr img {
+  display: block;
+  width: 212px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 8px;
+}
+
+.passInfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+  padding: 18px 20px 20px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* ── Rezervasyon penceresindeki "talebiniz alındı" ── */
+.result {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 4px 8px;
+  font-family: var(--font-family), sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-color, #58595b);
+}
+
+.result .title {
+  font-size: 26px;
+}
+
+.result .rows {
+  margin-top: 20px;
+  border-top: 1px solid #e4e8ec;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .plainHeader a {
+    height: 64px;
+  }
+
+  .plainHeader img {
+    height: 40px;
+  }
+
+  .page {
+    padding: 32px 20px 64px;
+  }
+
+  .section {
+    margin-top: 30px;
+    padding-top: 30px;
+  }
+
+  .title,
+  .result .title {
+    font-size: 26px;
+  }
+
+  .photo,
+  .pair,
+  .ticket,
+  .amountBox {
+    margin-top: 24px;
+  }
+
+  .pairValue {
+    font-size: 18px;
+  }
+
+  .pair > div + div {
+    padding-left: 18px;
+  }
+
+  .ticket {
+    flex-direction: column;
+  }
+
+  .ticketMain {
+    padding: 22px 20px;
+  }
+
+  .stub {
+    width: 100%;
+    border-top: 2px dashed #dfe3e8;
+    border-left: 0;
+  }
+
+  .stub::before,
+  .stub::after {
+    top: -11px;
+    bottom: auto;
+    width: 10px;
+    height: 20px;
+    border: 1px solid #dfe3e8;
+  }
+
+  .stub::before {
+    left: -1px;
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+  }
+
+  .stub::after {
+    right: -1px;
+    left: auto;
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+  }
+
+  .stub img {
+    width: 172px;
+    height: 172px;
+  }
+
+  /* İşaretin etiketi "Yol tarifi al" butonunun altına girmesin. */
+  .map > div {
+    height: 350px;
+  }
+
+  .times > div + div {
+    padding-left: 12px;
+  }
+
+  .times .small {
+    font-size: 13px;
+  }
+
+  .contacts {
+    flex-direction: column;
+  }
+
+  .panel {
+    padding: 18px 16px;
+  }
+
+  .status {
+    padding-top: 56px;
+  }
+}

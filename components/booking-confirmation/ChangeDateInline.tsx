@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import FirstClassSeatSelector from '@/components/booking/FirstClassSeatSelector'
 import type { CalendarDayAvailability } from '@/app/api/availability/calendar/route'
 import type { TourCalendarDay } from '@/app/api/availability/tour-calendar/route'
@@ -8,6 +9,8 @@ import styles from '@/components/booking/booking.module.css'
 import { getEarliestBookableDateStr } from '@/lib/booking/bookingWindow'
 import { getBookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import type { SiteLocale } from '@/lib/i18n/config'
+import { formatTicketDate } from '@/lib/voucher/formatTicketDate'
+import ticket from './Ticket.module.css'
 
 interface ChangeDateInlineProps {
   bookingId: string
@@ -84,6 +87,12 @@ export default function ChangeDateInline({
     }
   }, [selectedNewDate, isFirstClass, currentDate, currentFirstClassLocas])
 
+  const shiftMonth = (by: number) => {
+    const [y, m] = calendarMonth.split('-').map(Number)
+    const d = new Date(y, m - 1 + by, 1)
+    setCalendarMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+  }
+
   const handleSubmit = async () => {
     const dateToUse = selectedNewDate
     if (!dateToUse || !/^\d{4}-\d{2}-\d{2}$/.test(dateToUse)) {
@@ -129,54 +138,34 @@ export default function ChangeDateInline({
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#f1f5f9] bg-white p-5 shadow-[0_2px_8px_rgba(19,23,25,0.06)]">
-      <div className="flex items-center justify-between">
-        <p className="m-0 text-[11px] font-bold uppercase tracking-wide text-zinc-500">Tarihi Değiştir</p>
-        <button type="button" onClick={onCancel} className="text-xs font-bold text-zinc-400 hover:text-zinc-600">
+    <div className={ticket.panel}>
+      <div className={ticket.panelHead}>
+        <p className={ticket.panelTitle}>Yeni tarihinizi seçin</p>
+        <button type="button" onClick={onCancel} className={ticket.link}>
           Vazgeç
         </button>
       </div>
 
-      <p className="mb-3 mt-3 text-xs text-zinc-500">
-        {isFirstClass ? (
-          <>Aynı gün sadece loca değiştirmek için tur tarihinizi tekrar seçin. Takvimde <strong>müsait loca sayısı</strong> gösterilir.</>
-        ) : (
-          <>Yeni bir tur tarihi seçin. Takvimde o günkü <strong>müsait kontenjan</strong> gösterilir.</>
-        )}
+      <p className={ticket.small} style={{ marginTop: 6 }}>
+        {isFirstClass
+          ? 'Takvimde o gün müsait olan loca sayısı yazar. Yalnızca locanızı değiştirmek için mevcut tarihinizi seçin.'
+          : 'Takvimde o gün kalan yer sayısı yazar.'}
       </p>
 
-      <div className={styles.card}>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const [y, m] = calendarMonth.split('-').map(Number)
-              const d = new Date(y, m - 2, 1)
-              setCalendarMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
-            }}
-            disabled={blocked}
-            className="min-h-[36px] min-w-[36px] rounded-lg border border-zinc-200 bg-white text-[#131719] hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            ‹
+      <div className={ticket.calendar}>
+        <div className={ticket.calendarHead}>
+          <button type="button" onClick={() => shiftMonth(-1)} disabled={blocked} aria-label="Önceki ay" className={ticket.iconButton}>
+            <ChevronLeft size={22} strokeWidth={1.75} aria-hidden />
           </button>
-          <span className="text-sm font-bold text-[#131719]">
-            {new Date(calendarMonth + '-01').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const [y, m] = calendarMonth.split('-').map(Number)
-              const d = new Date(y, m, 1)
-              setCalendarMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
-            }}
-            disabled={blocked}
-            className="min-h-[36px] min-w-[36px] rounded-lg border border-zinc-200 bg-white text-[#131719] hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            ›
+          <span>{new Date(calendarMonth + '-01').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}</span>
+          <button type="button" onClick={() => shiftMonth(1)} disabled={blocked} aria-label="Sonraki ay" className={ticket.iconButton}>
+            <ChevronRight size={22} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
         {calendarLoading ? (
-          <div className="py-8 text-center text-sm text-zinc-500">Yükleniyor…</div>
+          <p className={ticket.small} style={{ padding: '32px 0', textAlign: 'center' }}>
+            Yükleniyor…
+          </p>
         ) : (
           <div className={styles.calendarWrap}>
             <div className={styles.calendarGrid}>
@@ -255,8 +244,8 @@ export default function ChangeDateInline({
 
       {isFirstClass && selectedNewDate && (
         <div className={`mt-4 ${blocked ? 'pointer-events-none opacity-55' : ''}`}>
-          <p className="mb-2 text-sm font-bold text-[#131719]">
-            {selectedNewDate} için loca seçin ({requiredLocas} loca gerekli)
+          <p className={ticket.panelTitle} style={{ marginBottom: 8 }}>
+            {formatTicketDate(selectedNewDate)} için {requiredLocas} loca seçin
           </p>
           <FirstClassSeatSelector
             selectedLocaIds={selectedLocas}
@@ -280,17 +269,17 @@ export default function ChangeDateInline({
         </div>
       )}
 
-      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+      {error && (
+        <p className={ticket.error} role="alert">
+          {error}
+        </p>
+      )}
 
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={blocked || loading || !selectedNewDate}
-        className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        style={{ background: 'var(--primary, #2168b8)' }}
-      >
-        {loading ? 'Güncelleniyor…' : 'Tarihi Güncelle'}
-      </button>
+      <div className={ticket.buttons}>
+        <button type="button" onClick={handleSubmit} disabled={blocked || loading || !selectedNewDate} className={ticket.button}>
+          {loading ? 'Güncelleniyor…' : 'Tarihi güncelle'}
+        </button>
+      </div>
     </div>
   )
 }

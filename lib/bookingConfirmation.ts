@@ -16,6 +16,10 @@ import { formatTicketDate } from '@/lib/voucher/formatTicketDate'
 import { buildWhatsAppHref } from '@/lib/buildWhatsAppHref'
 import { timeMinutesBefore } from '@/lib/boardingTime'
 import { computeRefundEligibility, REFUND_REQUEST_MIN_HOURS } from '@/lib/bookings/refundEligibility'
+import { formatParticipantCountsLine } from '@/lib/i18n/bookingFlowLocale'
+import { supportContact } from '@/lib/supportContact'
+import { getMapPoint, type TourMapPoint } from '@/lib/tourMeetingPoint'
+import { tourHeroImageUrl } from '@/lib/tourPhoto'
 import type { SiteLocale } from '@/lib/i18n/config'
 
 /** ui_locale sütunundan sadece desteklenen dilleri kabul eder; diğerleri (veya boş) TR'ye düşer. */
@@ -47,16 +51,23 @@ export interface BookingConfirmationData {
   firstClassLocas: string[]
   refundStatus: string | null
   tourTitle: string
+  /** Turun ana fotoğrafı (geniş kırpılmış); yat kaporalarında yok. */
+  tourPhotoUrl: string | null
   dateFormatted: string
+  weekday: string
   dateRaw: string
   time?: string
   boardingStartTime?: string
   latestBoardingTime?: string
   meetingPoint: string
   mapLink?: string
+  /** Buluşma noktası haritası — tur sayfasındakiyle aynı konum. */
+  map: TourMapPoint | null
   className: string
   counts: { adult: number; child: number; infant: number }
   totalPax: number
+  /** "2 Yetişkin, 1 Çocuk" */
+  guestsLine: string
   guests: BookingConfirmationGuest[]
   mealCounts: { label: string; count: number }[]
   totalPrice: number
@@ -84,12 +95,15 @@ export interface BookingConfirmationData {
   googleCalendarUrl: string | null
   icsUrl: string | null
   whatsappHref: string | null
+  supportPhone: string
+  supportEmail: string
 }
 
 type TourMeta = {
+  mainImage?: { asset?: { _ref?: string } } | null
   meetingPoint?: string | null
   quickFacts?: { meetingLocation?: string | null; startTime?: string | null; returnTime?: string | null } | null
-  whereSection?: { meetingPointAddress?: string | null; locationMapLink?: string | null } | null
+  whereSection?: { meetingPointAddress?: string | null; locationMapLink?: string | null; mapEmbedUrl?: string | null } | null
   deposit?: { enabled?: boolean; type?: string; value?: number } | null
 }
 
@@ -110,13 +124,22 @@ function resolvePaidAmount(
   return totalPrice
 }
 
+const DATE_TAG: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', ru: 'ru-RU' }
+
+function weekdayLabel(dateStr: string, locale: SiteLocale): string {
+  const d = new Date(`${dateStr.slice(0, 10)}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  const day = d.toLocaleDateString(DATE_TAG[locale], { weekday: 'long', timeZone: 'UTC' })
+  return day.charAt(0).toLocaleUpperCase(DATE_TAG[locale]) + day.slice(1)
+}
+
 /** `computeRefundEligibility` ile birebir aynı kalkış-zamanı hesabı; sadece sınırı okunabilir metne çevirir. */
-function resolveRefundDeadlineLabel(dateStr: string, timeStr?: string): string | null {
+function resolveRefundDeadlineLabel(dateStr: string, timeStr: string | undefined, locale: SiteLocale): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null
   const t = typeof timeStr === 'string' && /^\d{2}:\d{2}/.test(timeStr) ? timeStr.slice(0, 5) : '12:00'
   const tourTime = new Date(`${dateStr}T${t}:00.000Z`).getTime() - 3 * 60 * 60 * 1000
   const deadline = tourTime - REFUND_REQUEST_MIN_HOURS * 60 * 60 * 1000
-  return new Date(deadline).toLocaleString('tr-TR', {
+  return new Date(deadline).toLocaleString(DATE_TAG[locale], {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -246,7 +269,7 @@ export async function getBookingConfirmationData(
   const nestpayTransId = row.nestpay_trans_id ? String(row.nestpay_trans_id).trim() : ''
   const isOnlinePaid = paymentStatus === 'paid' && nestpayTransId.length > 0
   const refundWindowOpen = !isCancelled && !isFailed && computeRefundEligibility(dateRaw, displayTime).eligible
-  const refundDeadlineLabel = refundWindowOpen ? resolveRefundDeadlineLabel(dateRaw, displayTime) : null
+  const refundDeadlineLabel = refundWindowOpen ? resolveRefundDeadlineLabel(dateRaw, displayTime, locale) : null
 
   const googleCalendarUrl =
     !isCancelled && !isFailed && dateRaw
@@ -260,6 +283,8 @@ export async function getBookingConfirmationData(
           bookingUrl: `${base}${manageUrl}`,
         })
       : null
+
+  const support = supportContact()
 
   return {
     bookingId: row.id,
@@ -276,16 +301,20 @@ export async function getBookingConfirmationData(
     firstClassLocas: firstClassLocasFromRow(row),
     refundStatus: row.refund_status ? String(row.refund_status).trim() : null,
     tourTitle: String(row.tour_title ?? '—'),
+    tourPhotoUrl: tourHeroImageUrl(tourMeta) ?? null,
     dateFormatted: formatTicketDate(dateRaw, locale),
+    weekday: weekdayLabel(dateRaw, locale),
     dateRaw,
     time: displayTime,
     boardingStartTime: timeMinutesBefore(displayTime, 30),
     latestBoardingTime: timeMinutesBefore(displayTime, 10),
     meetingPoint,
     mapLink,
+    map: getMapPoint(tourMeta?.whereSection?.mapEmbedUrl, mapLink ?? null),
     className: String(row.class_name ?? ''),
     counts,
     totalPax,
+    guestsLine: formatParticipantCountsLine(counts, locale),
     guests,
     mealCounts,
     totalPrice,
@@ -309,5 +338,7 @@ export async function getBookingConfirmationData(
     googleCalendarUrl,
     icsUrl,
     whatsappHref: await resolveWhatsappHref(reference),
+    supportPhone: support.phone,
+    supportEmail: support.email,
   }
 }

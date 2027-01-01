@@ -10,6 +10,8 @@ import { EMAIL_ASSET_BASE, emailIcon, emailLogo, type EmailIconName } from '@/li
 import type { SiteLocale } from '@/lib/i18n/config'
 import { FULL_ADDRESS_LINE } from '@/lib/seo/travelAgencyStructuredData'
 import { getSiteName } from '@/lib/seo'
+import { formatMoney } from '@/lib/money'
+import { supportContact } from '@/lib/supportContact'
 
 const SITE = 'https://cesmetekneturu.net'
 const BLUE = '#2168b8'
@@ -57,20 +59,11 @@ export function esc(s: unknown): string {
 }
 
 /** Sitedeki gibi: "1.410 ₺". */
-export function emailMoney(amount: number, currency = 'TRY', locale: SiteLocale = 'tr'): string {
-  const tag = { tr: 'tr-TR', en: 'en-US', de: 'de-DE', ru: 'ru-RU' }[locale]
-  const value = amount.toLocaleString(tag, { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
-  return `${value}\u00a0${currency === 'TRY' ? '₺' : currency}`
-}
+export const emailMoney = formatMoney
 
 const multiline = (s: string) => esc(s.trim()).replace(/\r?\n/g, '<br>')
 
-export function supportContact(): { phone: string; email: string } {
-  return {
-    phone: process.env.SUPPORT_PHONE?.trim() || '+90 533 417 36 56',
-    email: process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com',
-  }
-}
+export { supportContact }
 
 // ─── Parçalar ────────────────────────────────────────────────────────────────
 

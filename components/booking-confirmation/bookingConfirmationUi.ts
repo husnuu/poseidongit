@@ -7,6 +7,8 @@ export interface BookingConfirmationUi {
   failedTitle: string
   cancelledTitle: string
   paidSubtitle: string
+  /** Yalnızca kapora ödendiyse: "ödeme tamamlandı" denmez. */
+  depositSubtitle: string
   pendingCashSubtitle: string
   pendingSubtitle: string
   failedSubtitle: string
@@ -22,6 +24,9 @@ export interface BookingConfirmationUi {
   depositPaidBadge: string
   remainingCashLabel: string
   remainingCashNote: string
+  /** Yat kaporası: iskelede biniş/kapı yok, kalan tekne sahibine ödenir. */
+  yachtRemainingLabel: string
+  yachtRemainingNote: string
   cashDueBadge: string
   pendingBadge: string
   addToCalendar: string
@@ -66,6 +71,20 @@ export interface BookingConfirmationUi {
   guestsCount: string
   viewFullTicket: string
   close: string
+  dateLabel: string
+  boardingFrom: (time: string) => string
+  classLabel: string
+  paymentTitle: string
+  totalLabel: string
+  paidLabel: string
+  paidDepositLabel: string
+  statusLabel: string
+  manageTitle: string
+  calendarDesc: string
+  changeDateDesc: string
+  beforeTitle: string
+  equipmentTitle: string
+  helpText: string
 }
 
 const TR: BookingConfirmationUi = {
@@ -75,36 +94,39 @@ const TR: BookingConfirmationUi = {
   failedTitle: 'Ödeme tamamlanamadı',
   cancelledTitle: 'Rezervasyon iptal edildi',
   paidSubtitle: 'Ödemeniz başarıyla tamamlandı. Biletiniz e-posta adresinize gönderildi.',
-  pendingCashSubtitle: 'Toplam tutar tur günü teknede nakit olarak ödenecektir.',
+  depositSubtitle: 'Kaporanız alındı ve yeriniz ayrıldı. Biletiniz e-posta adresinize gönderildi.',
+  pendingCashSubtitle: 'Toplam tutarı tur günü kapıda nakit olarak ödersiniz.',
   pendingSubtitle: 'Kesin onay ve biletiniz birkaç saniye içinde e-postanıza ulaşacaktır.',
   failedSubtitle: 'Bu rezervasyon ödeme aşamasında başarısız olarak işaretlendi. Sorun devam ederse lütfen bizimle iletişime geçin.',
-  cancelledSubtitle: 'Bu rezervasyon iptal edilmiştir.',
+  cancelledSubtitle: 'Bu bilet artık geçerli değil. Bir yanlışlık olduğunu düşünüyorsanız bize yazın.',
   reservationCode: 'Rezervasyon kodu',
   scanHint: 'Ekip biniş sırasında bunu okutur',
   expandBoardingPass: 'Biniş kartını büyüt',
   guestLabel: 'Misafir',
   tourLabel: 'Tur',
-  guestCountLabel: (n) => `${n} Misafir`,
+  guestCountLabel: (n) => `${n} misafir`,
   mealLabel: 'Yemek',
   paidBadge: 'Ödeme tamamlandı',
   depositPaidBadge: 'Kapora ödendi',
-  remainingCashLabel: 'Kalan tutar (nakit)',
-  remainingCashNote: 'Kalan ödeme tur günü nakit olarak alınmaktadır.',
+  remainingCashLabel: 'Kalan (kapıda nakit)',
+  remainingCashNote: 'Kalan tutarı tur günü kapıda nakit olarak ödersiniz.',
+  yachtRemainingLabel: 'Kalan tutar (nakit)',
+  yachtRemainingNote: 'Kalan ödeme tur günü nakit olarak alınmaktadır.',
   cashDueBadge: 'Kapıda nakit ödenecek',
   pendingBadge: 'Ödeme bekleniyor',
-  addToCalendar: 'Takvime Ekle',
-  appleOutlookCalendar: 'Apple / Outlook Takvim',
+  addToCalendar: 'Takvime ekle',
+  appleOutlookCalendar: 'Apple / Outlook takvimi',
   googleCalendar: 'Google Takvim',
   changeDate: 'Tarihi değiştir',
-  requestRefund: 'İade İsteği Gönder',
-  refundModalTitle: 'İade Talebi Gönder',
+  requestRefund: 'İade talebi gönder',
+  refundModalTitle: 'İade talebi gönder',
   refundModalBody:
     'Talebiniz yöneticilerimize iletilecek ve 24 saat içinde sonuçlanacaktır. Onaylanma anında ödemeniz kartınıza iade edilir.',
   refundReasonLabel: 'İade nedeni (opsiyonel)',
   refundReasonPlaceholder: 'Örn. tarih değişikliği yapamadım, hava koşulları, vb.',
   refundModalCancel: 'Vazgeç',
-  refundModalConfirm: 'Talebi Gönder',
-  refundSending: 'Gönderiliyor...',
+  refundModalConfirm: 'Talebi gönder',
+  refundSending: 'Gönderiliyor…',
   refundAlreadyRequestedNotice:
     'İade talebiniz yöneticilerimize iletildi. 24 saat içinde sonuçlanacaktır; onaylanma anında size e-posta gönderilecektir.',
   refundNotOnlinePaidText: 'Bu rezervasyon online ödenmediği için sadece iletişim kanalları üzerinden işlem yapılabilir.',
@@ -112,7 +134,7 @@ const TR: BookingConfirmationUi = {
   refundPolicyText: (deadline) => `${deadline} tarihine kadar iade talebi gönderebilirsiniz.`,
   guestListTitle: 'Misafir listesi',
   editInfoLink: 'Bilgilerinizi düzenleyin',
-  boatBarTitle: 'Tekne Barı',
+  boatBarTitle: 'Tekne barı',
   boatBarDesc: 'Kokteyller, soğuk içecekler ve daha fazlası',
   boatBarCta: 'Bar menüsünü gör',
   whereTitle: 'Toplanma noktası',
@@ -124,19 +146,33 @@ const TR: BookingConfirmationUi = {
   whatToBringText:
     'Yüzme kıyafetleri, güneş kremi, şapka, havlu ve yüzme molaları arasında rahat hareket edebilmeniz için hafif kıyafetler getirmenizi öneririz.',
   equipmentProvidedText: 'Can yeleği gibi güvenlik ekipmanları tarafımızdan temin edilmektedir.',
-  foodDrinkTitle: 'Yiyecek & İçecek',
+  foodDrinkTitle: 'Yiyecek ve içecek',
   foodDrinkPolicyText: 'Dışarıdan yiyecek getirmeniz serbesttir; içecek getirilmesine izin verilmemektedir.',
   needHelpTitle: 'Sorunuz mu var?',
   whatsappCta: "WhatsApp'tan yazın",
   viewTicket: 'Biletimi görüntüle',
   downloadPdf: 'Biletimi indir (PDF)',
   backHome: 'Ana sayfaya dön',
-  boardingPassTitle: 'Biniş Kartı',
+  boardingPassTitle: 'Biniş kartı',
   boardingPassHint: 'Biniş sırasında ekibe gösterin',
   reservationOwner: 'Rezervasyon sahibi',
-  guestsCount: 'Misafir',
+  guestsCount: 'Misafirler',
   viewFullTicket: 'Tam bileti görüntüle / yazdır',
   close: 'Kapat',
+  dateLabel: 'Tarih',
+  boardingFrom: (time) => `Biniş başlangıcı ${time}`,
+  classLabel: 'Sınıf',
+  paymentTitle: 'Ödeme',
+  totalLabel: 'Toplam tutar',
+  paidLabel: 'Ödenen',
+  paidDepositLabel: 'Ödenen kapora',
+  statusLabel: 'Ödeme durumu',
+  manageTitle: 'Rezervasyonunuzu yönetin',
+  calendarDesc: 'Tur gününü ve saatini takviminize kaydedin.',
+  changeDateDesc: 'Müsait günlerden yeni bir tarih seçin.',
+  beforeTitle: 'Tura gelmeden önce',
+  equipmentTitle: 'Güvenlik ekipmanı',
+  helpText: 'Bize telefon, WhatsApp veya e-posta ile ulaşabilirsiniz.',
 }
 
 const EN: BookingConfirmationUi = {
@@ -146,36 +182,39 @@ const EN: BookingConfirmationUi = {
   failedTitle: 'Payment could not be completed',
   cancelledTitle: 'Booking cancelled',
   paidSubtitle: 'Your payment was completed successfully. Your ticket has been sent to your email.',
-  pendingCashSubtitle: 'The total amount will be paid in cash on board on the day of the tour.',
+  depositSubtitle: 'Your deposit has been received and your places are reserved. Your ticket has been sent to your email.',
+  pendingCashSubtitle: 'You pay the total amount in cash at boarding on the day of the tour.',
   pendingSubtitle: 'Your final confirmation and ticket will arrive in your inbox shortly.',
   failedSubtitle: 'This booking was marked as failed during payment. Please contact us if the issue persists.',
-  cancelledSubtitle: 'This booking has been cancelled.',
+  cancelledSubtitle: 'This ticket is no longer valid. If you think this is a mistake, please contact us.',
   reservationCode: 'Reservation code',
   scanHint: 'The crew will scan this at boarding',
   expandBoardingPass: 'Expand boarding pass',
   guestLabel: 'Guest',
   tourLabel: 'Tour',
-  guestCountLabel: (n) => `${n} Guests`,
+  guestCountLabel: (n) => `${n} guest${n === 1 ? '' : 's'}`,
   mealLabel: 'Meal',
   paidBadge: 'Payment completed',
   depositPaidBadge: 'Deposit paid',
-  remainingCashLabel: 'Remaining (cash)',
-  remainingCashNote: 'The remaining balance is paid in cash on the day of the tour.',
-  cashDueBadge: 'Cash due on board',
+  remainingCashLabel: 'Remaining (cash at boarding)',
+  remainingCashNote: 'You pay the remaining balance in cash at boarding on the day of the tour.',
+  yachtRemainingLabel: 'Remaining (cash)',
+  yachtRemainingNote: 'The remaining balance is paid in cash on the day of the tour.',
+  cashDueBadge: 'Cash due at boarding',
   pendingBadge: 'Payment pending',
-  addToCalendar: 'Add to Calendar',
-  appleOutlookCalendar: 'Apple / Outlook Calendar',
+  addToCalendar: 'Add to calendar',
+  appleOutlookCalendar: 'Apple / Outlook calendar',
   googleCalendar: 'Google Calendar',
   changeDate: 'Change date',
-  requestRefund: 'Request Refund',
-  refundModalTitle: 'Request a Refund',
+  requestRefund: 'Request a refund',
+  refundModalTitle: 'Request a refund',
   refundModalBody:
     'Your request will be sent to our team and resolved within 24 hours. Once approved, your payment will be refunded to your card.',
   refundReasonLabel: 'Reason (optional)',
   refundReasonPlaceholder: 'E.g. could not change the date, weather conditions, etc.',
   refundModalCancel: 'Cancel',
-  refundModalConfirm: 'Send Request',
-  refundSending: 'Sending...',
+  refundModalConfirm: 'Send request',
+  refundSending: 'Sending…',
   refundAlreadyRequestedNotice:
     'Your refund request has been sent to our team. It will be resolved within 24 hours; you will receive an email once it is approved.',
   refundNotOnlinePaidText: 'This booking was not paid online, so changes can only be made through our contact channels.',
@@ -183,7 +222,7 @@ const EN: BookingConfirmationUi = {
   refundPolicyText: (deadline) => `You can request a refund until ${deadline}.`,
   guestListTitle: 'Guest list',
   editInfoLink: 'Edit your details',
-  boatBarTitle: 'Boat Bar',
+  boatBarTitle: 'Boat bar',
   boatBarDesc: 'Cocktails, cold drinks and more',
   boatBarCta: 'View bar menu',
   whereTitle: 'Meeting point',
@@ -195,19 +234,33 @@ const EN: BookingConfirmationUi = {
   whatToBringText:
     "Swimwear, sunscreen, a hat, a towel, and light clothing to move comfortably between swim stops.",
   equipmentProvidedText: 'Safety equipment such as life jackets is provided on board.',
-  foodDrinkTitle: 'Food & Drinks',
+  foodDrinkTitle: 'Food and drinks',
   foodDrinkPolicyText: "You're welcome to bring your own food; outside drinks are not permitted on board.",
   needHelpTitle: 'Need help?',
   whatsappCta: 'Message us on WhatsApp',
   viewTicket: 'View my ticket',
   downloadPdf: 'Download ticket (PDF)',
   backHome: 'Back to homepage',
-  boardingPassTitle: 'Boarding Pass',
+  boardingPassTitle: 'Boarding pass',
   boardingPassHint: 'Show this to the crew at boarding',
   reservationOwner: 'Reservation holder',
   guestsCount: 'Guests',
   viewFullTicket: 'View / print full ticket',
   close: 'Close',
+  dateLabel: 'Date',
+  boardingFrom: (time) => `Boarding from ${time}`,
+  classLabel: 'Class',
+  paymentTitle: 'Payment',
+  totalLabel: 'Total',
+  paidLabel: 'Paid',
+  paidDepositLabel: 'Deposit paid',
+  statusLabel: 'Payment status',
+  manageTitle: 'Manage your booking',
+  calendarDesc: 'Save the day and time of the tour to your calendar.',
+  changeDateDesc: 'Choose a new date from the available days.',
+  beforeTitle: 'Before you come',
+  equipmentTitle: 'Safety equipment',
+  helpText: 'You can reach us by phone, WhatsApp or email.',
 }
 
 const RU: BookingConfirmationUi = {
@@ -217,10 +270,11 @@ const RU: BookingConfirmationUi = {
   failedTitle: 'Не удалось завершить оплату',
   cancelledTitle: 'Бронирование отменено',
   paidSubtitle: 'Ваш платёж успешно завершён. Билет отправлен на вашу электронную почту.',
-  pendingCashSubtitle: 'Полная сумма будет оплачена наличными на борту в день тура.',
+  depositSubtitle: 'Депозит получен, места забронированы. Билет отправлен на вашу электронную почту.',
+  pendingCashSubtitle: 'Полная сумма оплачивается наличными при посадке в день тура.',
   pendingSubtitle: 'Окончательное подтверждение и билет поступят на вашу почту в течение нескольких секунд.',
   failedSubtitle: 'Это бронирование было отмечено как неудавшееся во время оплаты. Если проблема повторится, пожалуйста, свяжитесь с нами.',
-  cancelledSubtitle: 'Это бронирование было отменено.',
+  cancelledSubtitle: 'Этот билет больше не действителен. Если вы считаете, что это ошибка, напишите нам.',
   reservationCode: 'Код бронирования',
   scanHint: 'Экипаж отсканирует это при посадке',
   expandBoardingPass: 'Развернуть посадочный талон',
@@ -230,9 +284,11 @@ const RU: BookingConfirmationUi = {
   mealLabel: 'Питание',
   paidBadge: 'Оплата завершена',
   depositPaidBadge: 'Депозит оплачен',
-  remainingCashLabel: 'Остаток (наличными)',
-  remainingCashNote: 'Остаток оплачивается наличными в день тура.',
-  cashDueBadge: 'Наличные оплачиваются на борту',
+  remainingCashLabel: 'Остаток (наличными при посадке)',
+  remainingCashNote: 'Остаток оплачивается наличными при посадке в день тура.',
+  yachtRemainingLabel: 'Остаток (наличными)',
+  yachtRemainingNote: 'Остаток оплачивается наличными в день тура.',
+  cashDueBadge: 'Оплата наличными при посадке',
   pendingBadge: 'Ожидается оплата',
   addToCalendar: 'Добавить в календарь',
   appleOutlookCalendar: 'Календарь Apple / Outlook',
@@ -246,7 +302,7 @@ const RU: BookingConfirmationUi = {
   refundReasonPlaceholder: 'Например: не удалось изменить дату, погодные условия и т.д.',
   refundModalCancel: 'Отмена',
   refundModalConfirm: 'Отправить запрос',
-  refundSending: 'Отправка...',
+  refundSending: 'Отправка…',
   refundAlreadyRequestedNotice:
     'Ваш запрос на возврат отправлен нашей команде. Он будет рассмотрен в течение 24 часов; после одобрения вы получите письмо на электронную почту.',
   refundNotOnlinePaidText: 'Это бронирование не было оплачено онлайн, поэтому изменения можно внести только через наши каналы связи.',
@@ -279,6 +335,20 @@ const RU: BookingConfirmationUi = {
   guestsCount: 'Гости',
   viewFullTicket: 'Посмотреть / распечатать полный билет',
   close: 'Закрыть',
+  dateLabel: 'Дата',
+  boardingFrom: (time) => `Посадка с ${time}`,
+  classLabel: 'Класс',
+  paymentTitle: 'Оплата',
+  totalLabel: 'Итого',
+  paidLabel: 'Оплачено',
+  paidDepositLabel: 'Оплаченный депозит',
+  statusLabel: 'Статус оплаты',
+  manageTitle: 'Управление бронированием',
+  calendarDesc: 'Сохраните день и время тура в календаре.',
+  changeDateDesc: 'Выберите новую дату из доступных.',
+  beforeTitle: 'Перед туром',
+  equipmentTitle: 'Средства безопасности',
+  helpText: 'Свяжитесь с нами по телефону, в WhatsApp или по электронной почте.',
 }
 
 const MAP: Record<SiteLocale, BookingConfirmationUi> = { tr: TR, en: EN, de: EN, ru: RU }

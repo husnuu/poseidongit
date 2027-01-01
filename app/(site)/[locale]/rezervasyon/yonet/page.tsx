@@ -1,7 +1,10 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import ManageBookingClient from './ManageBookingClient'
+import PlainHeader from '@/components/booking-confirmation/PlainHeader'
 import { getSiteName } from '@/lib/seo'
+import { withLocalePath } from '@/lib/i18n/paths'
+import { helpContactFor } from '@/lib/supportContact'
 import { isSiteLocale, type SiteLocale } from '@/lib/i18n/config'
 
 const siteName = getSiteName()
@@ -27,9 +30,14 @@ export default async function RezervasyonYonetPage({
   const bookingId = typeof sp.bookingId === 'string' ? sp.bookingId.trim() : ''
 
   return (
-    <div className="min-h-screen bg-zinc-50 py-12">
-      <Suspense fallback={<div className="max-w-xl mx-auto px-6 py-8">Yükleniyor...</div>}>
-        <ManageBookingClient initialBookingId={bookingId} locale={locale} />
+    <div className="min-h-screen bg-white">
+      <PlainHeader href={withLocalePath(locale, '/')} />
+      <Suspense fallback={null}>
+        <ManageBookingClient
+          initialBookingId={bookingId}
+          locale={locale}
+          contact={helpContactFor(`Merhaba, rezervasyonum hakkında bir sorum var.${bookingId ? ` Rezervasyon no: ${bookingId.slice(0, 8).toUpperCase()}` : ''}`)}
+        />
       </Suspense>
     </div>
   )

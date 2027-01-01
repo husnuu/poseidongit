@@ -29,7 +29,8 @@ const LABEL_COLOR = 'var(--field-label, #94a3b8)'
 function withCallingCode(raw: string, country: Country): string {
   const text = raw.trim()
   // +90'dan sonra alışkanlıkla yazılan 0: +90 0532… → +90532…
-  if (text.startsWith('+')) return text.replace(/^(\+90)\D*0+/, '$1')
+  // Ülke kodu ikinci kez yazılırsa (+90 90532…) tekrarı atılır; Türkiye'de 902–905 ile başlayan numara yoktur.
+  if (text.startsWith('+')) return text.replace(/^(\+90)\D*0+/, '$1').replace(/^(\+90)\D*90\D*(?=[2-5])/, '$1')
   const digits = text.replace(/\D/g, '')
   if (!digits) return raw
   const parsed = parsePhoneNumber(digits, country)

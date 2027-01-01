@@ -11,7 +11,7 @@ export type TourMeetingPoint = {
 }
 
 /** Konum, "Yol tarifi" bağlantısındaki hedeften okunur (destination=enlem,boylam). */
-function getMapPoint(embedUrl: string | null | undefined, mapHref: string | null): TourMapPoint | null {
+export function getMapPoint(embedUrl: string | null | undefined, mapHref: string | null): TourMapPoint | null {
   const embed = embedUrl?.trim()
   const at = mapHref ? /[?&]destination=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i.exec(mapHref) : null
   if (!at || !embed?.startsWith('https://www.google.com/maps/embed')) return null

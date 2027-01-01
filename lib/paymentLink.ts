@@ -4,6 +4,7 @@ import { todayStrIstanbul } from '@/lib/istanbulTime'
 export interface PaymentLinkSummary {
   bookingId: string
   status: string
+  tourId: string
   tourTitle: string
   date: string
   time: string | null
@@ -25,7 +26,7 @@ export async function getPaymentLinkSummary(bookingId: string): Promise<PaymentL
   const { data, error } = await supabase
     .from('bookings')
     .select(
-      'id, status, tour_title, date, time, class_name, adult_count, child_count, infant_count, currency, total_price, paid_now, customer_first_name, customer_last_name, access_token'
+      'id, status, tour_id, tour_title, date, time, class_name, adult_count, child_count, infant_count, currency, total_price, paid_now, customer_first_name, customer_last_name, access_token'
     )
     .eq('id', bookingId)
     .maybeSingle()
@@ -44,6 +45,7 @@ export async function getPaymentLinkSummary(bookingId: string): Promise<PaymentL
   return {
     bookingId: data.id,
     status: String(data.status ?? '').trim().toLowerCase(),
+    tourId: String(data.tour_id ?? '').trim(),
     tourTitle: String(data.tour_title ?? '—'),
     date,
     time: typeof data.time === 'string' && data.time.trim() ? data.time.trim() : null,

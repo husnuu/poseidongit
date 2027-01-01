@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { renderTicketImage, type TicketImageData } from '@/lib/ticket/ticketImage'
+import { fetchTourHeroImageUrl } from '@/lib/tourPhoto'
 import { siteLogoPngUrl } from '@/lib/ticket/siteLogoPng'
 
 export const runtime = 'nodejs'
@@ -23,8 +24,10 @@ export async function GET(request: NextRequest) {
     reservationCode: 'A1B2C3D4E5',
     qrPayload: 'https://cesmetekneturu.net/api/voucher/access?bookingId=sample&token=sample',
     total: 5000,
-    paid: 1000,
+    paid: request.nextUrl.searchParams.has('cash') ? 0 : 1000,
+    cashAtBoarding: request.nextUrl.searchParams.has('cash'),
     currency: 'TRY',
     logoUrl: await siteLogoPngUrl(),
+    photoUrl: await fetchTourHeroImageUrl(request.nextUrl.searchParams.get('tourId')),
   })
 }

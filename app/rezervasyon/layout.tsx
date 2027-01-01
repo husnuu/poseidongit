@@ -1,3 +1,5 @@
+import PlainHeader from '@/components/booking-confirmation/PlainHeader'
+
 // Bu route grubu ((site)/[locale] dışında, locale önekisiz: /rezervasyon/onaylandi,
 // /rezervasyon/basarisiz) sitenin geri kalanıyla aynı tipografi ayarlarını
 // kullansın diye .siteFontScope sarmalayıcısını burada da uyguluyoruz —
@@ -8,5 +10,10 @@ export default function RezervasyonLayout({
 }: {
   children: React.ReactNode
 }) {
-  return <div className="siteFontScope">{children}</div>
+  return (
+    <div className="siteFontScope min-h-screen bg-white">
+      <PlainHeader />
+      <main>{children}</main>
+    </div>
+  )
 }

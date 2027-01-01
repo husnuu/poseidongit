@@ -29,6 +29,11 @@ import EmbedHandoffPanel, { type EmbedHandoff } from '@/components/embed/EmbedHa
 import { navigateEmbedTop, postToEmbedParent } from '@/components/embed/EmbedShell'
 import PaymentLoadingOverlay from './PaymentLoadingOverlay'
 import ReservationTourSnapshot from './ReservationTourSnapshot'
+import { getBookingConfirmationUi } from '@/components/booking-confirmation/bookingConfirmationUi'
+import { Badge, Rows } from '@/components/booking-confirmation/TicketParts'
+import ticket from '@/components/booking-confirmation/Ticket.module.css'
+import { formatParticipantCountsLine } from '@/lib/i18n/bookingFlowLocale'
+import { formatTicketDate } from '@/lib/voucher/formatTicketDate'
 import styles from './booking.module.css'
 
 /** CMS başlığının kısa özeti — tire/pipe sonrası alt başlığı atar, tek bakışta tur adı. */
@@ -65,6 +70,7 @@ export default function BookingWizardModal({
   embedPartnerSlug,
 }: BookingWizardModalProps) {
   const ui = useMemo(() => getBookingWizardUi(locale), [locale])
+  const confirmationUi = getBookingConfirmationUi(locale)
   const pageTourTitle = useMemo(
     () => (variant === 'page' && !embedPartnerSlug ? shortTourHeading(tour.title) : ''),
     [variant, tour.title, embedPartnerSlug]
@@ -634,23 +640,35 @@ export default function BookingWizardModal({
 
         <div className={styles.wizardModalContent} key={submitted ? 'done' : state.step}>
           {submitted ? (
-            <div className={styles.card} style={{ padding: 28, maxWidth: 420, margin: '0 auto' }}>
+            <div
+              className={privateRequestSent && !embedHandoff ? undefined : styles.card}
+              style={{ padding: 28, maxWidth: privateRequestSent ? 520 : 420, margin: '0 auto' }}
+            >
               {embedHandoff ? (
                 <EmbedHandoffPanel handoff={embedHandoff} locale={locale} onNewBooking={handleClose} />
               ) : privateRequestSent ? (
-                <div role="status" style={{ textAlign: 'center' }}>
-                  <div
-                    className={styles.stepCircleDone}
-                    style={{ width: 48, height: 48, borderRadius: 9999, margin: '0 auto 14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    aria-hidden
-                  >
-                    <Check className="w-6 h-6" />
+                <div role="status" className={ticket.result}>
+                  <Badge icon={Check} tone="green" />
+                  <h2 className={ticket.title}>{ui.privateTourSuccessTitle}</h2>
+                  <p className={ticket.lead}>{ui.privateTourSuccessBody}</p>
+                  <Rows
+                    rows={[
+                      { label: confirmationUi.tourLabel, value: tour.title ?? '' },
+                      { label: confirmationUi.dateLabel, value: state.selectedDate ? formatTicketDate(state.selectedDate, locale) : '' },
+                      {
+                        label: confirmationUi.guestsCount,
+                        value: formatParticipantCountsLine(
+                          { adult: state.counts.adult, child: state.counts.child, infant: state.counts.baby },
+                          locale
+                        ),
+                      },
+                    ]}
+                  />
+                  <div className={ticket.buttons}>
+                    <button type="button" className={ticket.button} onClick={handleClose}>
+                      {ui.close}
+                    </button>
                   </div>
-                  <h2 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 800 }}>{ui.privateTourSuccessTitle}</h2>
-                  <p className={styles.successText} style={{ margin: '0 0 20px' }}>{ui.privateTourSuccessBody}</p>
-                  <button type="button" className={styles.ctaButton} onClick={handleClose} style={{ width: '100%' }}>
-                    {ui.close}
-                  </button>
                 </div>
               ) : bookingResult ? (
                 <PaymentSuccessPanel
