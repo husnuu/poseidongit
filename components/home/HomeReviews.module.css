@@ -94,19 +94,10 @@
   flex-shrink: 0;
 }
 
-.buttonDark {
-  --c: #0e2a14;
-  --c-dark: #0e2a14;
-  --glow: rgba(14, 42, 20, 0.35);
-}
-
-.instagramIcon {
-  color: #c91f6b;
-}
-
-.button:hover .instagramIcon,
-.button:focus-visible .instagramIcon {
-  color: inherit;
+.buttonInstagram {
+  --c: #c91f6b;
+  --c-dark: #a81858;
+  --glow: rgba(201, 31, 107, 0.4);
 }
 
 .button:hover,

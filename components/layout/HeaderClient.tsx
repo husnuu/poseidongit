@@ -13,6 +13,7 @@ import {
   Bell,
   Calendar,
   Check,
+  ChevronDown,
   Globe,
   Heart,
   Info,
@@ -221,14 +222,10 @@ function LanguageDropdown({
   languages,
   locale,
   ariaLabel,
-  compact,
 }: {
   languages: HeaderLanguage[]
   locale: SiteLocale
   ariaLabel: string
-  /** Header aşağı kaydırılınca true — tetikleyicide bayrak/metin yerine
-      sade bir globe ikonu gösterilir (açılan menü aynı kalır). */
-  compact?: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname() ?? '/'
@@ -239,6 +236,7 @@ function LanguageDropdown({
   const list = normalizeLanguages(languages)
   const current = locale
   const currentItem = list.find((item) => item.code.toLowerCase() === current) ?? list[0]
+  const currentFlag = currentItem?.flag?.url || LOCAL_FLAG_FALLBACK[current]
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -256,15 +254,24 @@ function LanguageDropdown({
     <div className={styles.languageSelector} ref={ref}>
       <button
         type="button"
-        className={`${styles.languageTrigger} ${compact ? styles.languageTriggerCompact : ''}`}
+        className={styles.languageTrigger}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
       >
         <span className={styles.languageTriggerLabel}>
+          {/* Masaüstünde bayrak + dil adı + ok, mobilde küre (Header.module.css). */}
           <Globe className={styles.languageGlobeIcon} strokeWidth={2} aria-hidden />
-          {!compact && <span className={styles.languageTriggerLabelText}>{currentItem?.label}</span>}
+          <span className={styles.languageTriggerFlag}>
+            {currentFlag ? (
+              <Image src={currentFlag} alt="" width={24} height={24} className={styles.languageOptionFlagImg} />
+            ) : (
+              <span className={styles.languageOptionFlagInner}>{EMOJI_FALLBACK[current] ?? '🇹🇷'}</span>
+            )}
+          </span>
+          <span className={styles.languageTriggerLabelText}>{currentItem?.label}</span>
+          <ChevronDown className={styles.languageCaret} strokeWidth={2} aria-hidden />
         </span>
       </button>
       {open && (
@@ -345,7 +352,12 @@ function LanguageDropdown({
                   )}
                 </span>
                 <span className={styles.languageOptionLabel}>{item.label}</span>
-                {isSelected && <span className={styles.languageOptionDot} aria-hidden />}
+                {isSelected && (
+                  <>
+                    <span className={styles.languageOptionDot} aria-hidden />
+                    <Check className={styles.languageOptionCheck} strokeWidth={2} aria-hidden />
+                  </>
+                )}
               </button>
             )
           })}
@@ -718,7 +730,6 @@ export default function HeaderClient({
               locale={locale}
               ariaLabel={aria.selectLanguage}
               languages={settings.headerLanguages?.length ? settings.headerLanguages : DEFAULT_HEADER_LANGUAGES}
-              compact={scrolled}
             />
             <div className={styles.wishlistWrap}>
               <button

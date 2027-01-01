@@ -58,9 +58,13 @@ export default function HostBlock({ host, whyYouWillLove, tourUi: tourUiProp }: 
 
   if (!hasHost && !hasWhy) return null
 
-  const hostLineTitle = host?.name
-    ? uniqueTitle(host.title)
-    : ''
+  // Sanity'de unvan boş bırakılmışsa (veya düz "Kaptan" ise) sayfanın dilinde "Kaptan" yazılır.
+  const sanityTitle = uniqueTitle(host?.title)
+  const hostLineTitle = !host?.name
+    ? ''
+    : !sanityTitle || sanityTitle.toLocaleLowerCase('tr') === 'kaptan'
+      ? tourUi.captainLabel
+      : sanityTitle
   const showHostLine = Boolean(host?.name)
   const bodyText =
     whyYouWillLove?.text?.trim() || host?.note?.trim() || ''

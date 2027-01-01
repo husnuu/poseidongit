@@ -318,9 +318,9 @@ export default function HomeReviewsSection({ data, locale = 'tr' }: HomeReviewsS
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${styles.button} ${styles.buttonDark}`}
+                    className={`${styles.button} ${styles.buttonInstagram}`}
                   >
-                    <InstagramModern className={styles.instagramIcon} />
+                    <InstagramModern />
                     {instagramFollowerCount
                       ? INSTAGRAM_LABEL[locale](instagramFollowerCount)
                       : INSTAGRAM_FOLLOW_LABEL[locale]}

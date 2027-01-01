@@ -513,18 +513,6 @@
   background-color: rgba(0, 0, 0, 0.05);
 }
 
-/* Header kaydırılınca (compact/globe modu): kalp ve hamburger butonlarıyla
-   birebir aynı 38×38 kare ve ortalanmış simetrik dolgu — bayrak+metin için
-   ayarlanmış asimetrik dolgu (solda 0.55rem/sağda 0.65rem) tek başına ikon
-   kalınca ikonun kutu içinde hafif kaymasına, bu yüzden ikonlar arası
-   mesafenin dengesiz görünmesine yol açıyordu. */
-.languageTriggerCompact {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  justify-content: center;
-}
-
 .languageTriggerLabel {
   display: inline-flex;
   align-items: center;
@@ -532,45 +520,11 @@
   font-size: 0.85rem;
 }
 
-.languageTriggerLabelText {
-  /* Hidden on mobile via media query */
-}
-
-.languageTriggerFlag {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  border-radius: 50%;
-  overflow: hidden;
-  clip-path: circle(50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  aspect-ratio: 1;
-}
-
-/* Header kaydırılınca bayrak yerine gösterilen sade globe ikonu — renk
-   .languageTrigger'dan (scroll'da beyaz) miras alınır. */
+/* Küre yalnızca mobil/tablette; rengini .languageTrigger'dan alır. */
 .languageGlobeIcon {
   width: 19px;
   height: 19px;
   flex-shrink: 0;
-}
-
-.languageTriggerFlagInner {
-  font-size: 1.6em;
-  line-height: 1;
-  display: block;
-  transform: scale(1.35);
-}
-
-.languageTriggerFlagImg {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover;
-  display: block;
 }
 
 .languageOptionFlagImg {
@@ -578,21 +532,6 @@
   height: 100% !important;
   object-fit: cover;
   display: block;
-}
-
-.languageCaret {
-  flex-shrink: 0;
-  transition: transform 0.2s ease;
-}
-
-/* Header kaydırılınca (compact/globe modu) ok tamamen kaldırılır — mobildeki
-   "display: block !important" kuralını da ezmesi için bileşik seçici. */
-.languageCaret.languageCaretHidden {
-  display: none !important;
-}
-
-.languageTrigger[aria-expanded='true'] .languageCaret {
-  transform: rotate(180deg);
 }
 
 .languageDropdown {
@@ -607,14 +546,6 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   z-index: 100;
   overflow: hidden;
-}
-
-@media (min-width: 1025px) {
-  .languageDropdown {
-    left: auto;
-    right: 0;
-    transform: none;
-  }
 }
 
 .languageOption {
@@ -712,6 +643,148 @@
   background: var(--primary, #2168b8);
   margin-left: auto;
   flex-shrink: 0;
+}
+
+/* Yalnızca masaüstü dil seçicisinde görünen parçalar */
+.languageTriggerFlag,
+.languageTriggerLabelText,
+.languageCaret,
+.languageOptionCheck {
+  display: none;
+}
+
+/* Masaüstü dil seçici: bayrak + ad + ok, açılınca aralıklı beyaz menü */
+@media (min-width: 1025px) {
+  .languageGlobeIcon,
+  .languageOptionDot {
+    display: none;
+  }
+
+  .languageSelector {
+    flex-shrink: 0;
+  }
+
+  .languageTrigger {
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+  }
+
+  .languageTrigger[aria-expanded='true'] {
+    background-color: #f2f2f3;
+  }
+
+  .headerScrolled .languageTrigger[aria-expanded='true'] {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .languageTriggerLabel {
+    gap: 7px;
+    font-size: 15px;
+  }
+
+  .languageTriggerFlag {
+    display: block;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .languageTriggerLabelText {
+    display: inline;
+  }
+
+  .languageCaret {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin-left: 1px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .languageTrigger[aria-expanded='true'] .languageCaret {
+    transform: rotate(180deg);
+  }
+
+  .languageDropdown {
+    top: calc(100% + 8px);
+    left: auto;
+    right: 0;
+    transform: none;
+    min-width: 0;
+    width: 168px;
+    padding: 6px;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(19, 23, 25, 0.14);
+  }
+
+  .languageOption {
+    height: 40px;
+    padding: 0 10px 0 12px;
+    gap: 8px;
+    border-radius: 7px;
+    font-size: 15px;
+    color: #4b5158;
+  }
+
+  .languageOptionSelected,
+  .languageOptionSelected:hover {
+    background: #e9eff8;
+    color: var(--primary, #2168b8);
+  }
+
+  .languageOptionFlag {
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
+    min-height: 17px;
+  }
+
+  .languageOptionCheck {
+    display: block;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+}
+
+/* Küçük laptoplar: menü logoya binmesin, tek satırda kalsın, dil seçici sıkışmasın */
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .headerRight {
+    gap: 18px;
+  }
+
+  .desktopNavList {
+    gap: 24px;
+  }
+
+  .desktopNavLink {
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1240px) {
+  .header {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .headerRight {
+    gap: 12px;
+  }
+
+  .desktopNavList {
+    gap: 16px;
+  }
+
+  .desktopNavLink {
+    font-size: 14px;
+    letter-spacing: 0.2px;
+  }
 }
 
 /* Wishlist (favoriler) */
@@ -1223,15 +1296,7 @@
     display: flex;
   }
 
-  /* Mobilde: bayrak + dropdown oku */
-  .languageTriggerLabelText {
-    display: none !important;
-  }
-
-  .languageCaret {
-    display: block !important;
-  }
-
+  /* Mobilde yalnızca küre ikonu */
   .languageTrigger {
     padding: 0;
     border-radius: 999px;
@@ -1242,17 +1307,6 @@
     align-items: center;
     justify-content: center;
     gap: 0.3rem;
-  }
-
-  .languageTriggerFlag {
-    width: 22px;
-    height: 22px;
-    min-width: 22px;
-    min-height: 22px;
-  }
-
-  .languageTriggerFlagInner {
-    transform: scale(1.3);
   }
 
   .wishlistTrigger {
