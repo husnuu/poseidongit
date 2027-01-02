@@ -1,5 +1,8 @@
-import { client, urlFor } from '@/lib/sanity'
-import { blogsListQuery, blogPageMetaQuery, blogPageQuery } from '@/lib/queries'
+import { client } from '@/lib/sanity'
+import { getBlogPosts } from '@/lib/blog'
+import { blogCoverUrl } from '@/lib/blog/cover'
+import type { BlogRecord } from '@/lib/blog/types'
+import { blogPageMetaQuery, blogPageQuery } from '@/lib/queries'
 import CompactBlogCard from '@/components/blog/CompactBlogCard'
 import { getSiteName } from '@/lib/seo'
 import { buildPageMetadata } from '@/lib/seo/buildPageMetadata'
@@ -18,25 +21,7 @@ import StandardPageLd from '@/components/seo/StandardPageLd'
 
 const siteName = getSiteName()
 
-interface BlogItem {
-  _id: string
-  title: string
-  slug: string
-  excerpt?: string
-  coverImage?: {
-    asset?: { _ref?: string; _type?: string }
-    url?: string
-    metadata?: { lqip?: string; dimensions?: { width: number; height: number } }
-    alt?: string
-  }
-  author?: string
-  publishDate?: string
-  readTime?: string
-  readingTime?: number | null
-  category?: string
-  tags?: string[]
-  translations?: unknown
-}
+type BlogItem = BlogRecord
 
 interface BlogPageContent {
   seo?: { metaTitle?: string | null; metaDescription?: string | null } | null
@@ -87,19 +72,15 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
   const ui = getBlogPageUiStrings(locale)
 
   let pageContent: BlogPageContent | null = null
-  let blogs: BlogItem[] = []
+  const blogs: BlogItem[] = await getBlogPosts()
 
   try {
-    const [content, list] = await Promise.all([
-      client.fetch<BlogPageContent | null>(blogPageQuery),
-      client.fetch<BlogItem[]>(blogsListQuery),
-    ])
+    const content = await client.fetch<BlogPageContent | null>(blogPageQuery)
     const mergedPage = mergeBlogPageLocale(
       (content ?? null) as unknown as Record<string, unknown> | null,
       locale,
     ) as BlogPageContent | null
     pageContent = mergedPage
-    blogs = Array.isArray(list) ? list : []
   } catch (err) {
     console.error('Blog page fetch error:', err)
   }
@@ -115,21 +96,19 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
   const emptyMsg =
     pageContent?.emptyListMessage ??
     (locale === 'tr'
-      ? 'Henüz blog yazısı yok. Sanity Studio üzerinden ekleyebilirsiniz.'
+      ? 'Henüz blog yazısı yok.'
       : locale === 'en'
-        ? 'No blog posts yet. You can add them in Sanity Studio.'
+        ? 'No blog posts yet.'
         : locale === 'de'
-          ? 'Noch keine Blogbeiträge. Sie können sie in Sanity Studio anlegen.'
-          : 'Пока нет записей в блоге. Вы можете добавить их в Sanity Studio.')
+          ? 'Noch keine Blogbeiträge.'
+          : 'Пока нет записей в блоге.')
 
   const blogCards = await Promise.all(
     (blogs ?? []).map(async (blog) => {
       const rawBlog = blog as unknown as Record<string, unknown>
       const merged = mergeBlogForLocale(rawBlog, locale) as unknown as BlogItem
       const coverImageUrl =
-        merged.coverImage?.asset != null
-          ? urlFor(merged.coverImage.asset).width(800).height(600).auto('format').url()
-          : null
+        blogCoverUrl(merged.coverImage, 1200, 800)
       const title = tourFieldHasManualTranslation(rawBlog, locale, 'title')
         ? merged.title
         : await translateText(merged.title, locale)
@@ -170,13 +149,18 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
           <h2 className="sr-only">{LISTING_HEADINGS.blog[locale]}</h2>
           {blogCards.length > 0 ? (
             <div className={styles.blogsGrid}>
-              {blogCards.map(({ id, post }) => (
+              {blogCards.map(({ id, post }, i) => (
                 <CompactBlogCard
                   key={id}
                   post={post}
                   locale={locale}
                   noImageLabel={ui.noCoverImage}
-                  imageSizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  featured={i === 0}
+                  imageSizes={
+                    i === 0
+                      ? '(max-width: 1024px) 100vw, 700px'
+                      : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
+                  }
                 />
               ))}
             </div>

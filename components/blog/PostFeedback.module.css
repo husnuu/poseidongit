@@ -3,15 +3,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1px solid #e5e9ef;
+  gap: 12px 18px;
+  min-height: 32px;
+  margin-top: 44px;
+  padding-top: 32px;
+  border-top: 1px solid #e5e7eb;
+  box-sizing: content-box;
 }
 
 .question {
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--secondary, #131719);
 }
@@ -19,29 +21,28 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 10px;
-  border: 1.5px solid var(--primary, #2168b8);
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 2px solid var(--primary, #2168b8);
+  border-radius: 7px;
   background: transparent;
   color: var(--primary, #2168b8);
   font-family: var(--font-family), sans-serif;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 
 .btn:hover {
-  background: rgba(var(--primary-rgb, 33, 104, 184), 0.07);
-  transform: translateY(-1px);
+  background: rgba(33, 104, 184, 0.06);
 }
 
 .icon {
@@ -58,8 +59,8 @@
   color: var(--primary, #2168b8);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn:hover {
-    transform: none;
+@media (max-width: 640px) {
+  .btn {
+    min-height: 40px;
   }
 }

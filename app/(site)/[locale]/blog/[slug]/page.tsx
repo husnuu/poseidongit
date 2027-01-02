@@ -4,12 +4,15 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Clock, ArrowLeft } from 'lucide-react'
 import { client, urlFor } from '@/lib/sanity'
-import { blogBySlugQuery, blogsListQuery, blogAuthorCardQuery } from '@/lib/queries'
+import { blogAuthorCardQuery } from '@/lib/queries'
+import { getBlogPost, getBlogPosts } from '@/lib/blog'
+import { blogCoverUrl } from '@/lib/blog/cover'
+import type { BlogRecord } from '@/lib/blog/types'
+import PhotoCredit from '@/components/blog/PhotoCredit'
+import BlogBody from '@/components/blog/BlogBody'
 import BlogSection from '@/components/home/BlogSection'
 import PostFeedback from '@/components/blog/PostFeedback'
 import BlogAuthorCard, { type BlogAuthorCardData } from '@/components/blog/BlogAuthorCard'
-import { PortableText } from '@portabletext/react'
-import type { PortableTextBlock } from '@portabletext/react'
 import JsonLd from '@/components/seo/JsonLd'
 import ShareButton from '@/components/ui/ShareButton'
 import { formatBlogReadTime } from '@/lib/i18n/formatBlogReadTime'
@@ -31,37 +34,9 @@ import { getBlogPageUiStrings } from '@/lib/i18n/strings/blogPage'
 import { dateLocaleForSite } from '@/lib/i18n/dateLocale'
 import { translateText, translatePortableTextBlocks, translateTextArray } from '@/lib/i18n/runtimeTranslate'
 
-interface BlogPost {
-  _id: string
-  title: string
-  slug: string
-  excerpt?: string
-  content?: PortableTextBlock[]
-  coverImage?: {
-    asset?: { _ref?: string }
-    url?: string
-    metadata?: { lqip?: string; dimensions?: { width: number; height: number } }
-    alt?: string
-  }
-  author?: string
-  authorName?: string
-  publishDate?: string
-  readTime?: string
-  readingTime?: number | null
-  category?: string
-  tags?: string[]
-  _createdAt?: string
-  _updatedAt?: string
-  translations?: unknown
-  seo?: {
-    metaTitle?: string | null
-    metaDescription?: string | null
-    ogImage?: { asset?: { _ref?: string } } | null
-  } | null
-}
+type BlogPost = BlogRecord
 
-/** Yazar fotoğrafı CMS'te yok — gerçek olmayan bir yüz uydurmak yerine isim
-    baş harflerinden (örn. "Ergun Dündar" → "ED") rozet üretiyoruz. */
+/** Yazarın Sanity'de fotoğrafı yoksa isim baş harflerinden rozet üretilir. */
 function authorInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const letters = parts.slice(0, 2).map((p) => p[0]?.toLocaleUpperCase('tr') ?? '')
@@ -70,6 +45,9 @@ function authorInitials(name: string): string {
 
 /** Yazar alanı boş yazıların imzası ve şemadaki yayıncı (Gizlilik Politikası'ndaki ticari marka). */
 const BLOG_PUBLISHER_NAME = 'Poseidon Tekne Turu'
+
+/** Depodaki kapak site içi yoldur, panelden yüklenen kapak tam adrestir. */
+const mediaUrl = (src: string) => (/^https?:\/\//.test(src) ? src : absoluteUrl(src))
 
 const UPDATED_LABEL: Record<SiteLocale, string> = {
   tr: 'Güncellendi',
@@ -92,20 +70,8 @@ function formatDate(dateString: string | undefined, dateLocale: string): string 
 }
 
 /** Blog yazıları build'de her dil için önceden üretilir (o dilin slug'ıyla; otomatik slug'lar middleware'de Türkçeye çevrilir). */
-export async function generateStaticParams({ params }: { params: { locale: string } }) {
-  const slugs = await client
-    .fetch<(string | null)[]>(
-      `*[_type == "blog" && defined(slug.current)]{
-        "s": select(
-          $locale == "en" => coalesce(translations.en.slug.current, slug.current),
-          $locale == "de" => coalesce(translations.de.slug.current, slug.current),
-          slug.current
-        )
-      }.s`,
-      { locale: params.locale }
-    )
-    .catch(() => [] as (string | null)[])
-  return slugs.filter((s): s is string => Boolean(s)).map((slug) => ({ slug }))
+export async function generateStaticParams() {
+  return (await getBlogPosts()).map((p) => ({ slug: p.slug }))
 }
 
 export async function generateMetadata({
@@ -116,7 +82,7 @@ export async function generateMetadata({
   const { slug, locale: loc } = await params
   const locale: SiteLocale = isSiteLocale(loc) ? loc : 'tr'
   const ui = getBlogPageUiStrings(locale)
-  const post = await client.fetch<BlogPost | null>(blogBySlugQuery, { slug })
+  const post = await getBlogPost(slug)
   if (!post) return { title: ui.postNotFoundTitle }
   const rawPost = post as unknown as Record<string, unknown>
   const merged = mergeBlogForLocale(rawPost, locale) as unknown as BlogPost
@@ -142,7 +108,9 @@ export async function generateMetadata({
     ? urlFor(ogFromSeo).width(1200).height(630).url()
     : merged.coverImage?.asset
       ? urlFor(merged.coverImage.asset).width(1200).height(630).url()
-      : merged.coverImage?.url || ogImageUrl({ title: translatedTitle, locale, kicker: ui.blogListTitleSuffix })
+      : merged.coverImage?.url
+        ? mediaUrl(merged.coverImage.url)
+        : ogImageUrl({ title: translatedTitle, locale, kicker: ui.blogListTitleSuffix })
   return {
     title: { absolute: title },
     description,
@@ -183,10 +151,10 @@ export default async function BlogPostPage({
   const dateLocale = dateLocaleForSite(locale)
 
   const [post, allPosts, authorCard] = await Promise.all([
-    client.fetch<BlogPost | null>(blogBySlugQuery, { slug }),
+    getBlogPost(slug),
     // "Okumaya devam et" carousel'i — ayrı bir "ilgili yazılar" alanı
     // Sanity'de yok; en yeni yazılardan mevcut olan çıkarılarak besleniyor.
-    client.fetch<BlogPost[]>(blogsListQuery).catch(() => [] as BlogPost[]),
+    getBlogPosts().catch(() => [] as BlogPost[]),
     client.fetch<BlogAuthorCardData | null>(blogAuthorCardQuery).catch(() => null),
   ])
 
@@ -209,7 +177,7 @@ export default async function BlogPostPage({
         publishDate: m.publishDate ?? null,
         readingTime: m.readingTime ?? null,
         readTime: m.readTime ?? null,
-        coverImageUrl: m.coverImage?.asset ? urlFor(m.coverImage.asset).width(800).height(600).auto('format').url() : null,
+        coverImageUrl: blogCoverUrl(m.coverImage, 800, 600),
         coverImageAlt: m.coverImage?.alt ?? null,
       }
     })
@@ -236,8 +204,13 @@ export default async function BlogPostPage({
       : merged.tags
 
   const coverUrl = merged.coverImage?.asset
-    ? urlFor(merged.coverImage.asset).width(1200).height(630).url()
+    ? urlFor(merged.coverImage.asset).width(1600).height(1000).auto('format').url()
     : merged.coverImage?.url ?? null
+  const schemaImage = merged.coverImage?.asset
+    ? urlFor(merged.coverImage.asset).width(1200).height(630).url()
+    : coverUrl
+      ? mediaUrl(coverUrl)
+      : undefined
 
   const pathSlug = typeof merged.slug === 'string' ? merged.slug : slug
   const blogListPath = withLocalePath(locale, '/blog')
@@ -258,6 +231,7 @@ export default async function BlogPostPage({
   // şema da aynı); yayın tarihi yoksa belgenin oluşturulma tarihi kullanılır.
   const authorName = merged.author?.trim() || null
   const bylineName = authorName ?? BLOG_PUBLISHER_NAME
+  const authorPhoto = authorCard?.photoUrl && authorCard.name?.trim() === bylineName ? authorCard.photoUrl : null
   const publishedAt = merged.publishDate ?? merged._createdAt ?? null
   const updatedAt = merged._updatedAt ?? null
   const showUpdated =
@@ -266,7 +240,7 @@ export default async function BlogPostPage({
     title,
     description: excerpt ?? undefined,
     url: postUrl,
-    image: coverUrl ?? undefined,
+    image: schemaImage,
     datePublished: publishedAt ?? undefined,
     dateModified: updatedAt ?? undefined,
     author: authorName ?? undefined,
@@ -274,13 +248,13 @@ export default async function BlogPostPage({
   })
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-white">
       <JsonLd data={breadcrumbSchema} />
       <JsonLd data={blogPostingSchema} />
       <article className={styles.article}>
         {/* Referansta tam breadcrumb yerine tek bir geri bağlantısı var. */}
         <Link href={blogListPath} className={styles.backLink}>
-          <ArrowLeft className={styles.backIcon} size={16} strokeWidth={2} aria-hidden />
+          <ArrowLeft className={styles.backIcon} size={17} strokeWidth={2} aria-hidden />
           {ui.blogListTitleSuffix}
         </Link>
         <header className={styles.header}>
@@ -289,15 +263,20 @@ export default async function BlogPostPage({
           {excerpt && <p className={styles.lead}>{excerpt}</p>}
 
           <div className={styles.authorRow}>
-              <span className={styles.avatar} aria-hidden>
-                {authorInitials(bylineName)}
-              </span>
+              {authorPhoto ? (
+                <Image src={authorPhoto} alt="" width={40} height={40} className={styles.avatarPhoto} />
+              ) : (
+                <span className={styles.avatar} aria-hidden>
+                  {authorInitials(bylineName)}
+                </span>
+              )}
+              <div className={styles.byline}>
               <span className={styles.authorName} translate={authorName ? undefined : 'no'}>
                 {bylineName}
               </span>
               {(publishedAt || updatedAt) && (
                 <span className={styles.updatedWrap}>
-                  <Clock className={styles.updatedIcon} size={15} strokeWidth={2} aria-hidden />
+                  <Clock className={styles.updatedIcon} size={17} strokeWidth={1.75} aria-hidden />
                   {/* "24 Eylül 2026 · 4 dk okuma" (kartla aynı yayın tarihi); sonradan
                       güncellendiyse güncelleme tarihi de yazılır (şemadaki dateModified). */}
                   <span>
@@ -315,6 +294,7 @@ export default async function BlogPostPage({
                   </span>
                 </span>
               )}
+              </div>
               <ShareButton
                 title={title}
                 description={excerpt ?? undefined}
@@ -333,18 +313,22 @@ export default async function BlogPostPage({
             <Image
               src={coverUrl}
               alt={merged.coverImage?.alt || title}
-              width={1200}
-              height={630}
+              width={1600}
+              height={1000}
+              sizes="(max-width: 840px) 100vw, 800px"
               className={styles.coverImage}
               priority
             />
           </div>
         )}
+        {coverUrl && merged.coverImage?.credit && (
+          <p className={styles.coverCredit}>
+            <PhotoCredit photo={merged.coverImage} locale={locale} />
+          </p>
+        )}
 
         {content && content.length > 0 && (
-          <div className={styles.body}>
-            <PortableText value={content} />
-          </div>
+          <BlogBody content={content} locale={locale} />
         )}
 
         {tags && tags.length > 0 && (

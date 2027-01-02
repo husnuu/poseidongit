@@ -853,27 +853,6 @@ export const siteSettingsLogoQuery = `*[_type == "siteSettings"][0]{
   }
 }`
 
-export const blogsListQuery = `*[_type == "blog"] | order(publishedAt desc) {
-  _id,
-  title,
-  "slug": slug.current,
-  excerpt,
-  coverImage{
-    asset,
-    "url": asset->url,
-    "metadata": asset->metadata { lqip, dimensions },
-    alt
-  },
-  "author": coalesce(authorName, author),
-  "publishDate": coalesce(publishedAt, publishDate),
-  readingTime,
-  readTime,
-  category,
-  tags,
-  translations,
-  seo{ metaTitle, metaDescription }
-}`
-
 export const blogPageMetaQuery = `*[_type == "blogPage"][0]{
   seo{ metaTitle, metaDescription },
   pageTranslations
@@ -906,35 +885,6 @@ export const blogAuthorCardQuery = `*[_type == "tour" && defined(host.name) && d
   "title": host.title,
   "note": coalesce(host.note, whyYouWillLove.text),
   "photoUrl": host.photo.asset->url
-}`
-
-export const blogBySlugQuery = `*[_type == "blog" && (
-  slug.current == $slug ||
-  translations.en.slug.current == $slug ||
-  translations.de.slug.current == $slug
-)][0] {
-  _id,
-  title,
-  "slug": slug.current,
-  excerpt,
-  content,
-  coverImage{
-    asset,
-    "url": asset->url,
-    "metadata": asset->metadata { lqip, dimensions },
-    alt
-  },
-  "author": coalesce(authorName, author),
-  authorName,
-  "publishDate": coalesce(publishedAt, publishDate),
-  readingTime,
-  readTime,
-  category,
-  tags,
-  translations,
-  seo{ metaTitle, metaDescription, ogImage },
-  _createdAt,
-  _updatedAt
 }`
 
 export const homePageHeroQuery = `*[_type == "homePage"][0] {
@@ -1065,18 +1015,6 @@ export const homePageHeroQuery = `*[_type == "homePage"][0] {
     enabled,
     heading,
     subtitle,
-    "posts": posts[]->{
-      _id,
-      title,
-      "slug": slug.current,
-      excerpt,
-      "publishDate": coalesce(publishedAt, publishDate),
-      // Kartlarda "· 4 dk okuma" için — blog liste/detay sorgularında zaten vardı.
-      readingTime,
-      readTime,
-      coverImage{ asset, alt },
-      translations
-    },
     ctaButton{ label, href }
   },
   routeSection{

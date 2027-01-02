@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getBlogPosts } from '@/lib/blog'
 import { client } from '@/lib/sanity'
 import { getBaseUrl } from '@/lib/seo'
 import { BUSINESS_FACTS } from '@/lib/seo/travelAgencyStructuredData'
@@ -39,9 +40,9 @@ export async function GET() {
     fetchRows(`*[_type == "cove" && defined(slug.current)] | order(title asc){
       title, "slug": slug.current, "summary": coalesce(seo.metaDescription, shortDescription, description)
     }`),
-    fetchRows(`*[_type == "blog" && defined(slug.current)] | order(publishDate desc)[0...30]{
-      title, "slug": slug.current, "summary": coalesce(seo.metaDescription, excerpt)
-    }`),
+    getBlogPosts()
+      .then((list): Row[] => list.slice(0, 30).map((p) => ({ title: p.title, slug: p.slug, summary: p.seo?.metaDescription || p.excerpt })))
+      .catch(() => [] as Row[]),
     fetchRows(`*[_type == "yachtLocation" && defined(slug.current)] | order(title asc){ title, "slug": slug.current }`),
     fetchRows(`*[_type == "ferryRoute" && isActive != false && defined(slug.current)] | order(title asc){
       title, "slug": slug.current, "summary": cardDescription

@@ -28,6 +28,9 @@ import type { FeatureBarItem } from '@/components/home/FeatureBar'
 import type { PopularToursSectionData } from '@/components/home/PopularToursSection'
 import type { PopularYachtsSectionData } from '@/components/home/PopularYachtsSection'
 import BlogSection from '@/components/home/BlogSection'
+import { getBlogPosts } from '@/lib/blog'
+import { blogCoverUrl } from '@/lib/blog/cover'
+import type { BlogRecord } from '@/lib/blog/types'
 import RouteSection from '@/components/home/RouteSection'
 import PoseidonSecure from '@/components/tour/PoseidonSecure'
 import Image from 'next/image'
@@ -316,17 +319,6 @@ type BlogSectionRaw = {
   enabled?: boolean | null
   heading?: string | null
   subtitle?: string | null
-  posts?: Array<{
-    _id: string
-    title: string | null
-    slug: string | null
-    excerpt?: string | null
-    publishDate?: string | null
-    readingTime?: number | null
-    readTime?: string | null
-    coverImage?: { asset?: { _ref: string }; alt?: string | null } | null
-    translations?: unknown
-  }> | null
   ctaButton?: { label?: string | null; href?: string | null } | null
 }
 
@@ -591,12 +583,17 @@ async function mapPopularToursToCardItems(
   return { ...raw, items: items.map((t) => applyLiveRating(t, liveRatings)) }
 }
 
+const HOME_BLOG_POST_COUNT = 5
+
+/** Ana sayfada her zaman en yeni yazılar görünür. */
 async function mapBlogSection(raw: BlogSectionRaw | null, locale: SiteLocale): Promise<BlogSectionData | null> {
-  if (!raw || !raw.posts?.length) return raw as BlogSectionData | null
+  if (!raw) return null
+  // Blog okunamazsa ana sayfanın geri kalanı etkilenmesin.
+  const latest = (await getBlogPosts().catch((): BlogRecord[] => [])).slice(0, HOME_BLOG_POST_COUNT)
   const posts = await Promise.all(
-    raw.posts.map(async (p) => {
+    latest.map(async (p) => {
       const rawPost = p as unknown as Record<string, unknown>
-      const merged = mergeBlogForLocale(rawPost, locale) as unknown as (typeof raw.posts)[number]
+      const merged = mergeBlogForLocale(rawPost, locale) as unknown as BlogRecord
       const title = tourFieldHasManualTranslation(rawPost, locale, 'title')
         ? merged.title
         : await translateText(merged.title, locale)
@@ -612,7 +609,7 @@ async function mapBlogSection(raw: BlogSectionRaw | null, locale: SiteLocale): P
         // Kartta "· 4 dk okuma" — blog liste/detay kartlarıyla aynı biçim.
         readingTime: merged.readingTime ?? null,
         readTime: merged.readTime ?? null,
-        coverImageUrl: merged.coverImage?.asset ? urlFor(merged.coverImage.asset).width(800).height(600).auto('format').url() : null,
+        coverImageUrl: blogCoverUrl(merged.coverImage, 800, 600),
         coverImageAlt: merged.coverImage?.alt ?? null,
       }
     })

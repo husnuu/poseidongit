@@ -24,6 +24,8 @@ type CompactBlogCardProps = {
   noImageLabel: string
   /** next/image sizes — anasayfa şeridi ~300px, liste gridi daha geniş olabilir */
   imageSizes?: string
+  /** Liste sayfasının ilk yazısı: masaüstünde görsel solda, metin sağda geniş kart */
+  featured?: boolean
 }
 
 const DATE_LOCALE: Record<SiteLocale, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', ru: 'ru-RU' }
@@ -55,6 +57,7 @@ export default function CompactBlogCard({
   locale = 'tr',
   noImageLabel,
   imageSizes = '(max-width: 640px) 77vw, 380px',
+  featured = false,
 }: CompactBlogCardProps) {
   const href = post.slug ? withLocalePath(locale, `/blog/${post.slug}`) : '#'
   const minutes = post.readingTime ?? (Number.parseInt(post.readTime ?? '', 10) || null)
@@ -63,10 +66,10 @@ export default function CompactBlogCard({
     .join(' · ')
 
   return (
-    <Link href={href} className={styles.card}>
+    <Link href={href} className={featured ? `${styles.card} ${styles.featured}` : styles.card}>
       <div className={styles.photo}>
         {post.coverImageUrl ? (
-          <Image src={post.coverImageUrl} alt={post.coverImageAlt || post.title || 'Blog'} fill sizes={imageSizes} />
+          <Image src={post.coverImageUrl} alt={post.coverImageAlt || post.title || 'Blog'} fill sizes={imageSizes} priority={featured} />
         ) : (
           <div className={styles.noPhoto}>{noImageLabel}</div>
         )}

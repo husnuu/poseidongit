@@ -398,6 +398,11 @@ export async function translatePortableTextBlocks<T extends { _type: string; chi
   try {
     return await Promise.all(
       blocks.map(async (block) => {
+        if (block._type === 'image') {
+          const img = block as T & { alt?: string; caption?: string }
+          const [alt, caption] = await Promise.all([translateText(img.alt, target), translateText(img.caption, target)])
+          return { ...img, alt, caption }
+        }
         if (block._type !== 'block' || !Array.isArray(block.children)) return block
         const children = await Promise.all(
           block.children.map(async (child) => {

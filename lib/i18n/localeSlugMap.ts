@@ -5,7 +5,7 @@ import data from './generated/localeSlugs.json'
  * Detay sayfalarının (tur, koy, blog, feribot) dile göre otomatik URL slug'ları.
  *
  * Kaynak: `lib/i18n/generated/localeSlugs.json` — `scripts/generate-locale-slugs.mjs`
- * her build öncesi (npm prebuild) Sanity'deki yeni belgeler için o dildeki başlıktan
+ * her build öncesi (npm prebuild) Sanity'deki yeni belgeler ve paneldeki yeni blog yazıları için o dildeki başlıktan
  * slug üretip ekler. Var olan girdiler ASLA değiştirilmez (yayındaki adresler
  * kırılmasın). Sanity'de elle çeviri slug'ı girilmiş belgeler burada yer almaz;
  * onlar eskisi gibi Sanity slug'ını kullanır. Elle slug sonradan girilirse eski

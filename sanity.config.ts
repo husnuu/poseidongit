@@ -78,6 +78,8 @@ export default defineConfig({
                   'menuItem',
                   'ferryRoute',
                   'chatbotSettings',
+                  // Blog yazıları yönetim panelinde (/admin/blog)
+                  'blog',
                 ].includes(item.getId() ?? '')
             ),
           ]),

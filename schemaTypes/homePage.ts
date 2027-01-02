@@ -563,7 +563,9 @@ export default defineType({
         }),
         defineField({
           name: 'posts',
-          title: 'Blog Yazıları',
+          title: 'Blog Yazıları (kullanılmıyor)',
+          description: 'Ana sayfada yönetim panelindeki en yeni 5 yazı otomatik gösterilir.',
+          hidden: true,
           type: 'array',
           of: [
             {

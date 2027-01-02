@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { getBlogPosts } from '@/lib/blog'
 import { client } from '@/lib/sanity'
 import { getBaseUrl } from '@/lib/seo'
 import { coveSlugRowsForLocalesQuery, tourSlugRowsForLocalesQuery } from '@/lib/queries'
@@ -84,11 +85,7 @@ async function getCoveSitemapRows(): Promise<TourLocaleRow[]> {
 
 async function getBlogEntries(): Promise<SitemapEntry[]> {
   try {
-    const list = await client.fetch<{ slug: string | null; _updatedAt: string }[]>(
-      `*[_type == "blog" && defined(slug.current)]{ "slug": slug.current, _updatedAt }`
-    )
-    return (list ?? [])
-      .filter((b): b is { slug: string; _updatedAt: string } => Boolean(b.slug))
+    return (await getBlogPosts())
       .map((b) => ({
         slug: b.slug,
         lastModified: b._updatedAt ? new Date(b._updatedAt) : new Date(),

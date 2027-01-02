@@ -131,3 +131,50 @@
     line-height: 21px;
   }
 }
+
+/* Liste sayfasının ilk (en yeni) yazısı: geniş ekranda görsel solda, metin sağda. */
+@media (min-width: 640px) {
+  .featured {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .featured {
+    flex-direction: row;
+  }
+
+  .featured .photo {
+    width: 58%;
+    aspect-ratio: 16 / 10;
+  }
+
+  .featured .body {
+    justify-content: center;
+    padding: 36px 44px;
+  }
+
+  .featured .meta {
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+
+  .featured .title {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 35px;
+  }
+
+  .featured .excerpt {
+    margin-top: 16px;
+    -webkit-line-clamp: 5;
+    font-size: 16px;
+    line-height: 27px;
+  }
+
+  .featured .more {
+    margin-top: 0;
+    padding-top: 26px;
+    font-size: 14px;
+  }
+}

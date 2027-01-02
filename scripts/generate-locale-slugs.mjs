@@ -40,8 +40,11 @@ const API_VERSION = process.env.NEXT_PUBLIC_SANITY_API_VERSION || '2024-01-01'
 const DEEPL_KEY = process.env.DEEPL_API_KEY?.trim()
 const CONTACT_EMAIL = process.env.SUPPORT_EMAIL?.trim() || 'turkeycesme@hotmail.com'
 
-/** Kanonik URL segmenti → Sanity belge tipi. */
-const TYPES = { tur: 'tour', koylar: 'cove', blog: 'blog', feribot: 'ferryRoute' }
+/** Kanonik URL segmenti → Sanity belge tipi. Blog yazıları Supabase'den okunur (fetchBlogPosts). */
+const TYPES = { tur: 'tour', koylar: 'cove', blog: null, feribot: 'ferryRoute' }
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, '')
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
 
 /** Çeviride bozulmaması gereken özel isimler (runtimeTranslate.ts ile aynı mantık). */
 const PROTECTED = ['Hantal Turizm', 'Hantal', 'Hüsnü', 'Poseidon', 'Çeşme', 'İzmir', 'Alaçatı', 'Ilıca', 'Boyalık', 'Dalyan']
@@ -61,6 +64,38 @@ async function sanityQuery(query) {
     return (await res.json()).result
   } finally {
     done()
+  }
+}
+
+async function supabaseRequest(path, init = {}) {
+  const { signal, done } = withTimeout(TIMEOUT_MS)
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      ...init,
+      signal,
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+    })
+    if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`)
+    return init.method ? null : await res.json()
+  } finally {
+    done()
+  }
+}
+
+/**
+ * Yönetim panelinden yayınlanan blog yazıları. Üretilen slug'lar satırın
+ * `locale_slugs` alanına yazılır: panel yazıları depoda durmadığı için bir
+ * sonraki build aynı adresi buradan okur. Site koduyla gelen yazıların
+ * slug'ları localeSlugs.json içinde sabittir.
+ */
+async function fetchBlogPosts() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return []
+  try {
+    return await supabaseRequest('blog_posts?status=eq.published&select=id,slug,title,locale_slugs&order=created_at.asc')
+  } catch (err) {
+    // Blog tabloları henüz kurulmamış olabilir.
+    console.warn(`[locale-slugs] panel yazıları okunamadı: ${err.message}`)
+    return []
   }
 }
 
@@ -138,7 +173,7 @@ async function main() {
   const failed = []
 
   for (const [segment, type] of Object.entries(TYPES)) {
-    const docs = await sanityQuery(
+    const docs = !type ? await fetchBlogPosts() : await sanityQuery(
       `*[_type == "${type}" && defined(slug.current) && !(_id in path("drafts.**"))]{
         "slug": slug.current, title,
         "t": { ${LOCALES.map((l) => `"${l}": { "title": translations.${l}.title, "slug": translations.${l}.slug.current }`).join(', ')} }
@@ -146,7 +181,9 @@ async function main() {
     )
     const auto = (map.auto[segment] ??= {})
     for (const doc of docs ?? []) {
+      const pinned = doc.locale_slugs ?? {}
       for (const locale of LOCALES) {
+        if (pinned[locale]) (auto[doc.slug] ??= {})[locale] = pinned[locale]
         const manualSlug = doc.t?.[locale]?.slug?.trim()
         const existing = auto[doc.slug]?.[locale]
         if (manualSlug) {
@@ -176,6 +213,13 @@ async function main() {
         for (let n = 2; taken.has(slug); n++) slug = `${slugify(title, locale, 56)}-${n}`
         ;(auto[doc.slug] ??= {})[locale] = slug
         added.push(`${segment}/${doc.slug} [${locale}] → ${slug}   (${title})`)
+      }
+      // Panel yazısı: adresler satırda sabitlenir.
+      const current = auto[doc.slug] ?? {}
+      if (!type && LOCALES.some((l) => current[l] && current[l] !== pinned[l])) {
+        await supabaseRequest(`blog_posts?id=eq.${doc.id}`, { method: 'PATCH', body: JSON.stringify({ locale_slugs: { ...pinned, ...current } }) }).catch((err) =>
+          console.warn(`[locale-slugs] ${doc.slug} adresleri kaydedilemedi: ${err.message}`)
+        )
       }
     }
   }

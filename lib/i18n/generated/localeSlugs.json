@@ -1,6 +1,26 @@
 {
   "auto": {
     "blog": {
+      "alacati-gezi-rehberi": {
+        "de": "alacati-reisefuehrer",
+        "en": "alacati-travel-guide",
+        "ru": "alacati-putevoditel"
+      },
+      "cesme-3-gunluk-tatil-plani": {
+        "de": "3-tage-in-cesme-reiseplan",
+        "en": "3-day-cesme-itinerary",
+        "ru": "cesme-za-3-dnya-plan-poezdki"
+      },
+      "cesme-de-gezilecek-yerler": {
+        "de": "sehenswuerdigkeiten-in-cesme",
+        "en": "places-to-visit-in-cesme",
+        "ru": "chto-posmotret-v-cesme"
+      },
+      "cesme-de-ne-yenir": {
+        "de": "was-isst-man-in-cesme",
+        "en": "what-to-eat-in-cesme",
+        "ru": "chto-poprobovat-v-cesme"
+      },
       "cesme-de-tekne-turu-mu-beach-club-mi": {
         "de": "bootstour-oder-beach-club-bei-cesme",
         "en": "boat-tour-or-beach-club-at-cesme",
@@ -15,6 +35,16 @@
         "de": "cesme-bootstour-ratgeber-alles-was-sie-wissen-muessen",
         "en": "cesme-boat-tour-guide-everything-you-need-to-know",
         "ru": "ekskursiya-na-lodke-cesme-vse-chto-vam-nuzhno-znat"
+      },
+      "cesme-tekne-turuna-giderken-yaniniza-neler-almalisiniz": {
+        "de": "cesme-was-sollten-sie-bei-einer-bootstour-mitnehmen",
+        "en": "cesme-what-should-you-bring-on-a-boat-tour-2027-guide",
+        "ru": "cesme-chto-vzyat-s-soboy-na-morskuyu-progulku-putevoditel"
+      },
+      "cesme-ye-ne-zaman-gidilir": {
+        "de": "beste-reisezeit-fuer-cesme",
+        "en": "best-time-to-visit-cesme",
+        "ru": "kogda-luchshe-ekhat-v-cesme"
       }
     },
     "feribot": {

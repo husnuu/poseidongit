@@ -22,6 +22,10 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ]
 
+/** Tanımsız ya da bozuk adres build'i durdurmasın. */
+const supabaseRaw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? ''
+const supabaseUrl = URL.canParse(supabaseRaw) ? new URL(supabaseRaw) : null
+
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, './'),
   // "X-Powered-By: Next.js" başlığı — gerekli değil, gereksiz teknoloji
@@ -65,6 +69,17 @@ const nextConfig: NextConfig = {
         hostname: 'cdn.sanity.io',
         pathname: '/images/**',
       },
+      // Yönetim panelinden yüklenen blog fotoğrafları (Supabase Storage).
+      ...(supabaseUrl
+        ? [
+            {
+              protocol: supabaseUrl.protocol.replace(':', '') as 'http' | 'https',
+              hostname: supabaseUrl.hostname,
+              port: supabaseUrl.port,
+              pathname: '/storage/v1/object/public/blog-photos/**',
+            },
+          ]
+        : []),
     ],
     // Modern formatlar (CWV/LCP için daha küçük dosya boyutu).
     formats: ['image/avif', 'image/webp'],
