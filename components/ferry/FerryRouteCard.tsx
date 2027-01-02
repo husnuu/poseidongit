@@ -29,7 +29,7 @@ export type FerryRouteListItem = {
   island?: IslandKey | null
 }
 
-const VIEW_LABEL: Record<SiteLocale, string> = { tr: 'İncele', en: 'View', de: 'Ansehen', ru: 'Смотреть' }
+const VIEW_LABEL: Record<SiteLocale, string> = { tr: 'Seferi görüntüle', en: 'View trip', de: 'Fahrt ansehen', ru: 'Смотреть рейс' }
 
 const FAVORITE_LABEL: Record<SiteLocale, string> = {
   tr: 'Favorilere ekle',

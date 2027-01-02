@@ -284,6 +284,7 @@
 
 /* ── Fiyat ve düğme ── */
 .footer {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -510,5 +511,46 @@
 
   [data-card-slide] > .yacht {
     min-height: 538px;
+  }
+}
+
+/* Dar kartta düğme yazısı ("Tekneyi görüntüle") fiyata yaslanmasın. */
+@container (max-width: 290px) {
+  .cta {
+    min-width: 0;
+    padding: 0 11px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+}
+
+@container (max-width: 252px) {
+  .cta {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .priceValue {
+    font-size: 18px;
+  }
+}
+
+@container (max-width: 225px) {
+  .cta {
+    padding: 0 6px;
+    font-size: 10px;
+  }
+
+  .priceValue {
+    font-size: 16px;
+  }
+}
+
+/* Üç sütunlu küçük masaüstü/tablet: büyük fiyat düğmeye yer bıraksın. */
+@media (min-width: 640px) {
+  @container (max-width: 270px) {
+    .priceValue {
+      font-size: 20px;
+    }
   }
 }

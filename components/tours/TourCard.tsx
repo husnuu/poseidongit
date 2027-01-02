@@ -72,7 +72,7 @@ const FAVORITE_LABEL: Record<SiteLocale, string> = {
 }
 
 const FROM_LABEL: Record<SiteLocale, string> = { tr: 'Başlangıç', en: 'From', de: 'Ab', ru: 'От' }
-const VIEW_LABEL: Record<SiteLocale, string> = { tr: 'İncele', en: 'View', de: 'Ansehen', ru: 'Смотреть' }
+const VIEW_LABEL: Record<SiteLocale, string> = { tr: 'Turu görüntüle', en: 'View tour', de: 'Tour ansehen', ru: 'Смотреть тур' }
 
 const POPULAR_LABEL: Record<SiteLocale, string> = {
   tr: 'En çok tercih edilen',
