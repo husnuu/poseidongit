@@ -245,7 +245,7 @@ export async function markBookingPaid(
     const { data: row, error: fetchErr } = await supabase.from('bookings').select('*').eq('id', bookingId).single()
     if (!fetchErr && row) {
       try {
-        await runBookingPaidEmailSideEffects(bookingId, row as SupabaseBookingRow)
+        await runBookingPaidEmailSideEffects(bookingId, row as SupabaseBookingRow, { cardPayment: true })
       } catch (e) {
         console.error('[payment] Paid email side effects failed', {
           bookingId,

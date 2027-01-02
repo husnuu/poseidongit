@@ -1,3 +1,4 @@
+import { parseIdentityInput, saveIdentity } from '@/lib/parasut/identity'
 import { NextResponse } from 'next/server'
 import { client } from '@/lib/sanity'
 import { yachtDepositPageQuery } from '@/lib/queries'
@@ -122,6 +123,10 @@ export async function POST(request: Request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: api.invalidEmail }, { status: 400 })
     }
+    const identity = parseIdentityInput(b.invoiceTckn)
+    if (identity.kind === 'invalid') {
+      return NextResponse.json({ error: 'T.C. kimlik numarası geçersiz.' }, { status: 400 })
+    }
 
     const secret = process.env.TURNSTILE_SECRET_KEY?.trim()
     if (secret) {
@@ -224,6 +229,7 @@ export async function POST(request: Request) {
     }
 
     const bookingId = String(inserted.id)
+    await saveIdentity(bookingId, identity)
     let config
     try {
       config = loadNestpayConfig()

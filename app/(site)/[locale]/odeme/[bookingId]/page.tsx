@@ -111,6 +111,7 @@ export default async function PaymentLinkPage({
           label={copy.payNowCta}
           processingLabel={copy.processing}
           errorFallback={copy.errorGeneric}
+          locale={locale}
         />
         <p className={styles.secure}>
           <LockKeyhole strokeWidth={1.75} aria-hidden />

@@ -13,6 +13,7 @@ import FloatingTextarea from '@/components/ui/FloatingTextarea'
 import PhoneField from '@/components/ui/PhoneField'
 import YachtCalendar from '@/components/yacht/YachtCalendar'
 import PaymentLoadingOverlay from '@/components/booking/PaymentLoadingOverlay'
+import InvoiceTcknField, { useInvoiceTckn } from '@/components/invoice/InvoiceTcknField'
 import { submitNestpayForm } from '@/lib/nestpay/submitPaymentForm'
 import { withLocalePath } from '@/lib/i18n/paths'
 import type { YachtDepositPageUi } from '@/lib/i18n/strings/yachtDepositPage'
@@ -55,6 +56,8 @@ export default function YachtDepositCheckoutForm({
   const [error, setError] = useState<string | null>(null)
   const [charterDate, setCharterDate] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
+
+  const invoice = useInvoiceTckn()
 
   const termsHref = withLocalePath(locale, '/yasal/mesafeli-satis-sozlesmesi')
 
@@ -105,6 +108,7 @@ export default function YachtDepositCheckoutForm({
       return
     }
     setDateError(null)
+    if (!invoice.validate()) return
 
     if (siteKey && !turnstileToken) {
       setError(ui.turnstileError)
@@ -131,6 +135,7 @@ export default function YachtDepositCheckoutForm({
           termsAccepted: true,
           locale,
           turnstileToken: turnstileToken ?? undefined,
+          ...invoice.payload,
         }),
       })
       const json = (await res.json()) as {
@@ -226,6 +231,7 @@ export default function YachtDepositCheckoutForm({
             <FloatingInput id="yd-yacht" label={ui.yachtNameLabel} {...register('yachtName')} />
           ) : null}
           <FloatingTextarea id="yd-msg" label={ui.messageLabel} rows={3} {...register('message')} />
+          <InvoiceTcknField state={invoice} locale={locale} />
 
           <div className={bookingStyles.termsCard}>
             <label className={bookingStyles.termsRow}>

@@ -10,6 +10,7 @@ import type { SupabaseBookingRow } from '@/lib/bookingsSupabase'
 import { isYachtDepositBooking } from '@/lib/yachtDepositBooking'
 import { yachtDepositBookingLocale } from '@/lib/yachtDepositDefaults'
 import { sendBookingConfirmationWhatsApp } from '@/lib/whatsapp/notifications'
+import { willMailInvoice } from '@/lib/parasut/connection'
 import { isAdminIssuedBooking } from '@/lib/paymentLinks/shared'
 
 /**
@@ -18,8 +19,13 @@ import { isAdminIssuedBooking } from '@/lib/paymentLinks/shared'
  */
 export async function runBookingPaidEmailSideEffects(
   bookingId: string,
-  data: SupabaseBookingRow
+  data: SupabaseBookingRow,
+  /** Kart ödemesiyse fatura da kesilir; panelden elle "ödendi" yapılan kayıtta kesilmez. */
+  options: { cardPayment?: boolean } = {}
 ): Promise<void> {
+  const invoiceFollows = options.cardPayment
+    ? await willMailInvoice(isYachtDepositBooking(data) ? 'yacht' : 'tour')
+    : false
   if (isYachtDepositBooking(data)) {
     const paidNow = Number(data.paid_now ?? data.total_price ?? 0)
     const locale = yachtDepositBookingLocale(
@@ -42,6 +48,7 @@ export async function runBookingPaidEmailSideEffects(
           (locale === 'tr' ? 'Yat kiralama kapora' : 'Private yacht charter deposit')
       ),
       locale: locale === 'tr' ? 'tr' : 'en',
+      invoiceFollows,
     })
     return
   }
@@ -155,6 +162,7 @@ export async function runBookingPaidEmailSideEffects(
     tourImageUrl,
     pickup,
     siteBaseUrl,
+    invoiceFollows,
     ...(mealPreference && { mealPreference }),
     ...(additionalTravelers.length > 0 && { additionalTravelers }),
   })

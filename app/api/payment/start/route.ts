@@ -2,11 +2,13 @@
  * POST /api/payment/start
  *
  * Rezervasyon oluşturulduktan sonra NestPay ödeme formunu başlatır.
- * Body: { bookingId: string; token?: string }
+ * Body: { bookingId: string; token?: string; invoiceTckn?: string }
  * Yanıt: { action: string; fields: Record<string, string> }
  *
  * `token` (rezervasyonun erişim tokenı) yalnızca ödeme linki sayfasından gelir: kart
  * denemesi başarısız olmuş kayıt aynı linkten yeniden denenebilsin diye kullanılır.
+ *
+ * `invoiceTckn`: müşteri faturasını kendi T.C. kimlik numarasına isterse (boş metin = vazgeçti).
  *
  * Güvenlik: tutar asla client'tan alınmaz — DB'den çekilir.
  */
@@ -19,6 +21,7 @@ import { todayStrIstanbul } from '@/lib/istanbulTime'
 import { buildPaymentFormFields, loadNestpayConfig } from '@/lib/nestpay/hash'
 import { rateLimitResponse } from '@/lib/rateLimit'
 import { PRIVATE_TOUR_CLASS_ID } from '@/lib/sanity/privateTour'
+import { parseIdentityInput, saveIdentity } from '@/lib/parasut/identity'
 
 export const runtime = 'nodejs'
 
@@ -40,13 +43,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Geçersiz istek.' }, { status: 400 })
   }
 
-  const { bookingId, token } = body as Record<string, unknown>
+  const { bookingId, token, invoiceTckn } = body as Record<string, unknown>
 
   if (typeof bookingId !== 'string' || !bookingId.trim()) {
     return NextResponse.json({ error: 'bookingId zorunludur.' }, { status: 400 })
   }
 
   const id = bookingId.trim()
+
+  const identity = parseIdentityInput(invoiceTckn)
+  if (identity.kind === 'invalid') {
+    return NextResponse.json({ error: 'T.C. kimlik numarası geçersiz.' }, { status: 400 })
+  }
 
   // Ödeme linki: önceki kart denemesi başarısızsa kayıt `failed` kalır. Linkin sahibi
   // (token doğrulanır) yeniden denediğinde kayıt tekrar ödeme bekler duruma alınır.
@@ -118,6 +126,8 @@ export async function POST(request: NextRequest) {
     console.error('[payment/start] NestPay config hatası', err)
     return NextResponse.json({ error: 'Ödeme sistemi yapılandırılamadı.' }, { status: 500 })
   }
+
+  await saveIdentity(snapshot.id, identity)
 
   const result = buildPaymentFormFields(
     {

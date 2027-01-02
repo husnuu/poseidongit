@@ -48,6 +48,7 @@ import {
   supportContact,
   type EmailRow,
 } from '@/lib/emailLayout'
+import { INVOICE_FOLLOWS } from '@/lib/parasut/invoiceEmail'
 import { buildPaymentLinkEmail } from '@/lib/paymentLinks/emailTemplate'
 import { buildPaymentLinkMessage, stripMessageMarkup } from '@/lib/paymentLinks/message'
 
@@ -110,6 +111,8 @@ export interface BookingEmailPayload {
   mapLink?: string
   /** Opsiyonel: toplanma noktası statik harita görseli (whereSection.mapEmbedUrl'den türetilir). */
   mapImageUrl?: string
+  /** Resmi fatura ayrı e-postayla gidecekse ödeme bölümüne not düşülür. */
+  invoiceFollows?: boolean
   /** Opsiyonel: e-postaya CID ile eklenmiş QR görselinin content-id'si (varsa biniş kartında gösterilir). */
   qrCid?: string
 }
@@ -130,17 +133,26 @@ export async function sendCustomerEmail(options: {
   subject: string
   html: string
   text?: string
+  attachments?: { filename: string; content: Buffer }[]
+  /** Aynı anahtarla ikinci istek e-postayı yeniden göndermez (Resend, 24 saat). */
+  idempotencyKey?: string
   logContext?: string
 }): Promise<{ ok: true; id: string | null } | { ok: false; error: string }> {
   const resend = getResend()
   if (!resend) return { ok: false, error: 'RESEND_API_KEY tanımlı değil' }
-  const { data, error } = await resend.emails.send({
-    from: getFrom(),
-    to: [options.to],
-    subject: options.subject,
-    html: options.html,
-    ...(options.text ? { text: options.text } : {}),
-  })
+  const { data, error } = await resend.emails.send(
+    {
+      from: getFrom(),
+      to: [options.to],
+      subject: options.subject,
+      html: options.html,
+      ...(options.text ? { text: options.text } : {}),
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+    },
+    options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
+  )
+  // Aynı anahtarlı ilk istek kabul edilmiş demektir: e-posta zaten gitti.
+  if (error?.name === 'invalid_idempotent_request') return { ok: true, id: null }
   if (error) {
     console.error('[email] gönderilemedi:', options.logContext ?? '', error)
     return { ok: false, error: error.message || 'E-posta gönderilemedi' }
@@ -907,7 +919,8 @@ function buildBookingEmailHtml(p: BookingEmailPayload, { isPaid }: { isPaid: boo
           remainingAmount > 0 && { icon: 'receipt', label: t.remainingRow, value: money(remainingAmount) },
           { icon: 'wallet', label: t.totalRow, value: money(p.totalPrice), strong: true },
         ]) +
-        (remainingAmount > 0 ? gap(18) + emailSmall(esc(t.bulletCashRemaining)) : ''),
+        (remainingAmount > 0 ? gap(18) + emailSmall(esc(t.bulletCashRemaining)) : '') +
+        (p.invoiceFollows ? gap(remainingAmount > 0 ? 8 : 18) + emailSmall(esc(INVOICE_FOLLOWS[loc])) : ''),
     ],
   })
 }
@@ -1315,6 +1328,8 @@ export type YachtDepositPaidEmailPayload = {
   pageTitle: string
   charterDate?: string
   locale?: 'tr' | 'en'
+  /** Resmi fatura ayrı e-postayla gidecek. */
+  invoiceFollows?: boolean
   customer: {
     firstName: string
     lastName: string
@@ -1350,7 +1365,7 @@ function buildYachtDepositCustomerEmailHtml(p: YachtDepositPaidEmailPayload): st
         },
         { icon: 'edit', label: isEn ? 'Your note' : 'Notunuz', value: p.customer.note ?? '' },
         { icon: 'card', label: isEn ? 'Amount paid' : 'Ödenen tutar', value: emailMoney(p.amount, p.currency, loc), strong: true },
-      ]),
+      ]) + (p.invoiceFollows ? gap(18) + emailSmall(esc(INVOICE_FOLLOWS[loc])) : ''),
     ],
   })
 }

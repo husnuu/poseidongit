@@ -14,6 +14,7 @@ import {
   MessageSquareHeart,
   ChefHat,
   QrCode,
+  ReceiptText,
   ShoppingBag,
   SlidersHorizontal,
   TrendingUp,
@@ -51,6 +52,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/bookings', label: 'Rezervasyonlar', icon: CalendarCheck },
       { href: '/admin/gun-sonu', label: 'Gün sonu', icon: BarChart3 },
+      { href: '/admin/faturalar', label: 'Faturalar', icon: ReceiptText },
       { href: '/admin/cikti-listesi', label: 'Çıktı listesi', icon: ClipboardList },
       { href: '/admin/yorumlar', label: 'Misafir yorumları', icon: MessageSquareHeart },
       { href: '/biletci', label: 'Biletçi paneli', icon: Ticket, external: true },

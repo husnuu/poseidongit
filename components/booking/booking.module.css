@@ -368,6 +368,10 @@
   opacity: 0.92;
 }
 
+.invoiceField {
+  margin-top: 12px;
+}
+
 .optionalFieldWrap label,
 .optionalFieldWrap [class*='Floating'] {
   color: #94a3b8;

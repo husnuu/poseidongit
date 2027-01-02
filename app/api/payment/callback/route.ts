@@ -25,8 +25,11 @@ import {
 } from '@/lib/services/bookingService'
 import { isQrPaymentOid } from '@/lib/qrMenu/config'
 import { processQrPaymentResponse } from '@/lib/qrMenu/payment'
+import { readExpectedCharge, scheduleInvoice } from '@/lib/parasut/invoices'
 
 export const runtime = 'nodejs'
+/** Yanıt hemen döner; süre, arkasından hazırlanan fatura içindir. */
+export const maxDuration = 120
 
 function parseFormData(formData: FormData): Record<string, string> {
   const out: Record<string, string> = {}
@@ -124,6 +127,8 @@ export async function POST(request: NextRequest) {
   const terminalStates = new Set(['paid', 'confirmed', 'refunded', 'cancelled', 'failed', 'overbooked'])
   if (terminalStates.has(currentStatus) && isPaymentApproved(params)) {
     console.info('[payment/callback] Rezervasyon zaten terminal durumda — işlem yok', { oid, currentStatus })
+    // Tarayıcı dönüşünün imzası doğrulanamadıysa faturayı bu imzalı bildirim sıraya alır.
+    if (hashOk) scheduleInvoice({ oid, params, hashOk, expected: null })
     return ok()
   }
 
@@ -135,6 +140,7 @@ export async function POST(request: NextRequest) {
   if (approved && accepted3D) {
     if (currentStatus !== 'paid' && currentStatus !== 'confirmed') {
       try {
+        const expected = await readExpectedCharge(oid)
         await markBookingPaid(oid, {
           authCode: params['AuthCode'] ?? '',
           hostRefNum: params['HostRefNum'] ?? '',
@@ -143,6 +149,7 @@ export async function POST(request: NextRequest) {
           rawCallback: params,
         })
         console.info('[payment/callback] Rezervasyon ödendi olarak işaretlendi', { oid })
+        scheduleInvoice({ oid, params, hashOk, expected })
       } catch (err) {
         console.error('[payment/callback] DB güncelleme hatası (paid)', { oid, err })
       }

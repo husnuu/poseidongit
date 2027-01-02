@@ -745,6 +745,10 @@ textarea.input {
   margin-top: 20px;
 }
 
+.invoiceField {
+  margin-top: 20px;
+}
+
 .secure {
   display: flex;
   align-items: flex-start;

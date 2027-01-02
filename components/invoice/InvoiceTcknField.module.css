@@ -1,0 +1,12 @@
+.field {
+  text-align: left;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--primary, #2168b8);
+}

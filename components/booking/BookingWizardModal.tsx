@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useInvoiceTckn } from '@/components/invoice/InvoiceTcknField'
 import { submitNestpayForm } from '@/lib/nestpay/submitPaymentForm'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { withLocalePath } from '@/lib/i18n/paths'
@@ -139,6 +140,11 @@ export default function BookingWizardModal({
      hizmet yoksa sınıf/ekstra adımı (2) tamamen atlanır: kişi & tarih → bilgiler. */
   /* Özel tur: grup fiyatı, sınıf/ekstra yok, ödeme yok — kişi & tarih → bilgiler → talep gönder. */
   const isPrivate = useMemo(() => isPrivateTour(tour), [tour])
+  // Yalnızca ödemenin burada başladığı akışta: özel tur ve kapıda ödemede fatura bu adımda
+  // kesilmez, widget'ta ise müşteri seçimi ödeme sayfasında yapar.
+  const invoice = useInvoiceTckn(
+    state.step === 3 && !isPrivate && !tour.cashPaymentEnabled && !embedPartnerSlug
+  )
   /* Özel turda Sanity'de tekne listesi varsa 2. adım tekne seçimidir (bkz. lib/sanity/privateBoats.ts). */
   const privateBoats = useMemo(() => (isPrivate ? privateBoatOptions(tour) : []), [tour, isPrivate])
   const hasBoatStep = privateBoats.length > 0
@@ -493,7 +499,7 @@ export default function BookingWizardModal({
         const payRes = await fetch('/api/payment/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bookingId: data.bookingId }),
+          body: JSON.stringify({ bookingId: data.bookingId, ...invoice.payload }),
         })
         const payText = await payRes.text()
         let payData: { action?: string; fields?: Record<string, string>; error?: string } = {}
@@ -514,7 +520,7 @@ export default function BookingWizardModal({
         setSubmitting(false)
       }
     }
-  }, [state, tour, canProceedStep1, canProceedStep2, canProceedStep3, goNext, ui, locale, isPrivate, embedPartnerSlug, selectedBoat])
+  }, [state, tour, canProceedStep1, canProceedStep2, canProceedStep3, goNext, ui, locale, isPrivate, embedPartnerSlug, selectedBoat, invoice.payload])
 
   const { ctaLabel, ctaDisabled } = useMemo(() => {
     let label: string
@@ -759,6 +765,7 @@ export default function BookingWizardModal({
                     ctaLabel={ctaLabel}
                     ctaDisabled={ctaDisabled}
                     ui={ui}
+                    invoice={invoice}
                     termsHref="https://cesmetekneturu.net/yasal/mesafeli-satis-sozlesmesi"
                     termsAndConditionsHref="https://cesmetekneturu.net/yasal/sartlar-ve-kosullar"
                   />

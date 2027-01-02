@@ -16,6 +16,7 @@ import type { BookingWizardUi } from '@/lib/i18n/bookingWizardUi'
 import { useBookingPassengerValidation } from '../hooks/useBookingPassengerValidation'
 import { isPrivateTour } from '@/lib/sanity/privateTour'
 import { isFirstClassKey } from '@/lib/sanity/bookingPricing'
+import InvoiceTcknField, { type InvoiceTcknState } from '@/components/invoice/InvoiceTcknField'
 import LegalDocModal from '@/components/legal/LegalDocModal'
 import MealOptionSelect from './MealOptionSelect'
 import { isTourMealMenuActive, tourMealOptions } from './MealPreferenceFields'
@@ -47,6 +48,8 @@ interface Step3CustomerInfoProps {
   ctaLabel: string
   ctaDisabled: boolean
   ui: BookingWizardUi
+  /** Kart ödemesi olmayan akışlarda (özel tur, kapıda ödeme) `available` false kalır. */
+  invoice: InvoiceTcknState
   termsHref?: string
   /** Şartlar ve Koşullar sayfası linki (Mesafeli Satış Sözleşmesi'nden ayrı). */
   termsAndConditionsHref?: string
@@ -63,6 +66,7 @@ export default function Step3CustomerInfo({
   ctaLabel,
   ctaDisabled,
   ui,
+  invoice,
   termsHref = '/terms',
   termsAndConditionsHref = '/yasal/sartlar-ve-kosullar',
 }: Step3CustomerInfoProps) {
@@ -205,7 +209,8 @@ export default function Step3CustomerInfo({
   })()
 
   const handlePayClick = () => {
-    if (!attemptSubmit()) return
+    const invoiceOk = invoice.validate()
+    if (!attemptSubmit() || !invoiceOk) return
     if (!termsAccepted) return
     onNext()
   }
@@ -322,6 +327,7 @@ export default function Step3CustomerInfo({
                 defaultCountry="TR"
               />
             </div>
+            <InvoiceTcknField state={invoice} locale={ui.locale} className={styles.invoiceField} />
           </article>
         </div>
 

@@ -26,8 +26,11 @@ import {
 } from '@/lib/services/bookingService'
 import { isQrPaymentOid } from '@/lib/qrMenu/config'
 import { processQrPaymentResponse, redirectPathForOutcome } from '@/lib/qrMenu/payment'
+import { readExpectedCharge, scheduleInvoice } from '@/lib/parasut/invoices'
 
 export const runtime = 'nodejs'
+/** Yanıt hemen döner; süre, arkasından hazırlanan fatura içindir. */
+export const maxDuration = 120
 
 function parseFormData(formData: FormData): Record<string, string> {
   const out: Record<string, string> = {}
@@ -125,6 +128,7 @@ export async function POST(request: NextRequest) {
         'overbooked',
       ])
       if (currentStatus && !blockPaidTransition.has(currentStatus)) {
+        const expected = await readExpectedCharge(oid)
         await markBookingPaid(oid, {
           authCode: params['AuthCode'] ?? '',
           hostRefNum: params['HostRefNum'] ?? '',
@@ -133,6 +137,7 @@ export async function POST(request: NextRequest) {
           rawCallback: params,
         })
         console.info('[payment/result] Rezervasyon ödendi olarak işaretlendi', { oid })
+        scheduleInvoice({ oid, params, hashOk, expected })
       } else {
         console.info('[payment/result] Ödeme onayı yok sayıldı (rezervasyon artık pending değil)', {
           oid,
