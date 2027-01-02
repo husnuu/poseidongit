@@ -53,3 +53,10 @@
     left: 4px;
   }
 }
+
+/* Telefonda hemen altındaki bölümle (tur programı) ara, başlığın altındaki arayla aynı görünsün. */
+@media (max-width: 639px) {
+  .wrapper {
+    margin-bottom: -24px;
+  }
+}

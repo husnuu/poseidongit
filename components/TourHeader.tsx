@@ -1,13 +1,14 @@
 'use client'
 
 import { useMemo } from 'react'
-import { CalendarCheck2, ChevronRight, Clock, MapPin, Smartphone, ThumbsUp, Users, Utensils, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarCheck2, Clock, MapPin, Smartphone, ThumbsUp, Users, Utensils, Zap, type LucideIcon } from 'lucide-react'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { resolveTourRatingLabel } from '@/lib/i18n/ratingLabels'
 import { getTourPageUi } from '@/lib/i18n/tourPageUi'
 import { LUNCH_INCLUDED_LABEL } from '@/lib/i18n/tourLunchIncluded'
 import DemandNotice from '@/components/booking/DemandNotice'
 import type { TourHeaderFacts } from '@/lib/tourHeaderFacts'
+import FactLink from '@/components/FactLink'
 import styles from './TourHeader.module.css'
 
 /** Tur kartlarındaki (TourCard.tsx) yıldız ikonuyla birebir aynı şekil/renk. */
@@ -80,7 +81,8 @@ export function TourHeader({
   return (
     <header className={styles.header}>
       <h1 className={styles.title}>
-        <span className={styles.titlePrimary}>{title}</span>
+        {/* Tire önceki kelimeye bağlı: alt satır tireyle başlamasın. */}
+        <span className={styles.titlePrimary}>{title.replace(/\s+([–—-])\s+/g, '\u00a0$1 ')}</span>
       </h1>
 
       <div>
@@ -116,10 +118,7 @@ export function TourHeader({
           {meetingLocation && (
             <Fact icon={MapPin}>
               {facts?.meetingHref ? (
-                <a href={facts.meetingHref} className={styles.factLink}>
-                  {tourUi.departureMetaLabel} {meetingLocation}
-                  <ChevronRight className={styles.factChevron} strokeWidth={2} aria-hidden />
-                </a>
+                <FactLink href={facts.meetingHref} text={`${tourUi.departureMetaLabel} ${meetingLocation}`} />
               ) : (
                 <>
                   {tourUi.departureMetaLabel} {meetingLocation}

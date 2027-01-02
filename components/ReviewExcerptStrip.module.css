@@ -41,7 +41,7 @@
   gap: 4px 8px;
   margin: 8px 0 0;
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: #3d4651;
 }
@@ -74,7 +74,6 @@
 @media (max-width: 639px) {
   .rating {
     margin-top: 12px;
-    font-size: 16px;
   }
 }
 

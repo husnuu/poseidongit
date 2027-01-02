@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Info, MapPin, Wallet } from 'lucide-react'
+import { CalendarDays, Info, MapPin, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import YachtTypeGlyph from '@/components/yacht/YachtTypeGlyph'
 import { yachtTypeLabel, type YachtRentalDocument } from '@/lib/yachtTypes'
@@ -6,6 +6,7 @@ import { effectiveYachtRentalModes } from '@/lib/yachtRentalModes'
 import { yachtDepositPercent } from '@/lib/yachtDetailContent'
 import type { SiteLocale } from '@/lib/i18n/config'
 import { getYachtUi } from '@/lib/i18n/yachtUi'
+import FactLink from '@/components/FactLink'
 import styles from '@/components/TourHeader.module.css'
 
 function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -60,10 +61,7 @@ export default function YachtHeader({
         {departure ? (
           <Fact icon={<MapPin {...icon} />}>
             {marinaHref ? (
-              <a href={marinaHref} className={styles.factLink}>
-                {ui.headerDeparture} {departure}
-                <ChevronRight className={styles.factChevron} strokeWidth={2} aria-hidden />
-              </a>
+              <FactLink href={marinaHref} text={`${ui.headerDeparture} ${departure}`} />
             ) : (
               <>
                 {ui.headerDeparture} {departure}

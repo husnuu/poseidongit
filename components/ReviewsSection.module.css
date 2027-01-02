@@ -149,7 +149,7 @@
 .reviewerName {
   font-family: var(--font-family), sans-serif;
   font-style: normal;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.4;
   font-weight: 700;
   color: var(--secondary, #131719);
@@ -177,7 +177,7 @@
 .reviewTitle {
   margin: 8px 0 0;
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   font-weight: 700;
   color: var(--secondary, #131719);
@@ -190,7 +190,7 @@
 .cardDesc {
   margin: 8px 0 0;
   font-family: var(--font-family), sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   font-weight: 500;
   color: #58595b;
@@ -204,7 +204,7 @@
   border: none;
   background: none;
   font-family: var(--font-family), sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: 700;
   color: var(--primary, #2168b8);
@@ -232,7 +232,7 @@
   background: none;
   color: var(--primary, #2168b8);
   font-family: var(--font-family), sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.4;
   font-weight: 700;
   text-align: left;
@@ -258,21 +258,11 @@
 }
 
 @media (max-width: 640px) {
-  .reviewTitle,
-  .cardDesc {
-    font-size: 16px;
-  }
-
   .readMore {
     margin-top: 10px;
-    font-size: 15px;
   }
 
   .actions {
     margin-top: 30px;
-  }
-
-  .action {
-    font-size: 16.5px;
   }
 }
